@@ -801,10 +801,6 @@ aside,.side{display:flex;flex-direction:column}
 .toast-box,.t-box{animation:toastIn .35s cubic-bezier(.2,.9,.2,1) both}
 @keyframes toastIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
 
-
-.mig-tabs .btn.on{background:var(--oscuro);color:#fff;border-color:var(--oscuro)}
-.mig-panel{animation:cardIn .35s ease both}
-
 </style>
 </head>
 <body class="logged-out">
@@ -1296,60 +1292,13 @@ aside,.side{display:flex;flex-direction:column}
    </div>
    <div style="margin-top:16px"><button class="btn p" onclick="guardarSoporte()">➕ Registrar Caso</button></div>
  </div>
- <div class="card wo" id="cardMigracionSoporte">
-   <h3>🔄 Migrar información a Soporte</h3>
-   <p class="help" style="margin-top:0">Elige el origen de los datos. Las opciones <b>no se reemplazan entre sí</b>: puedes usar Excel, API o scraping según el caso.</p>
-   <div class="mig-tabs" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">
-     <button type="button" class="btn sm p" id="migTabExcel" onclick="mostrarModoMigracion('excel')">📊 Excel / Forms</button>
-     <button type="button" class="btn sm" id="migTabApi" onclick="mostrarModoMigracion('api')">🔌 API / JSON</button>
-     <button type="button" class="btn sm" id="migTabScrape" onclick="mostrarModoMigracion('scrape')">🌐 Web scraping</button>
-     <button type="button" class="btn sm" id="migTabPa" onclick="mostrarModoMigracion('pa')">⚡ Power Automate</button>
-   </div>
-
-   <div id="migPanelExcel" class="mig-panel">
-     <p class="help">Exporta respuestas desde Microsoft Forms (Excel) o usa la plantilla. Ideal para cargas masivas.</p>
-     <div class="bar">
-       <input type="file" id="formsFileInput" class="in" accept=".xlsx,.xls,.csv" onchange="procesarExcelForms(this)" style="width:min(320px,100%)">
-       <button class="btn" onclick="descargarPlantillaForms()">Descargar plantilla</button>
-       <span id="statusForms" style="font-weight:bold;color:var(--ok)"></span>
-     </div>
-   </div>
-
-   <div id="migPanelApi" class="mig-panel hide">
-     <p class="help">Pega una URL que devuelva <b>JSON</b> (array de objetos) o un endpoint de Power Automate / Azure / tu API. Se mapearán los mismos campos que Forms.</p>
-     <div class="grid" style="grid-template-columns:1fr auto;gap:10px;align-items:end">
-       <div><label>URL de la API (GET JSON)</label><input class="in" id="sopApiUrl" placeholder="https://…/respuestas.json" style="width:100%"></div>
-       <button class="btn p" onclick="importarSoporteDesdeAPI()">Importar desde API</button>
-     </div>
-     <div style="margin-top:10px"><label>O pega JSON aquí</label><textarea class="in" id="sopApiJson" rows="4" placeholder='[{"Nombres completos":"…","Número de Documento3":"…"}]' style="width:100%;font-family:ui-monospace,monospace;font-size:12px"></textarea>
-       <button class="btn sm" style="margin-top:8px" onclick="importarSoporteDesdeJSONPegado()">Importar JSON pegado</button>
-     </div>
-     <span id="statusApi" style="font-weight:bold;color:var(--ok)"></span>
-   </div>
-
-   <div id="migPanelScrape" class="mig-panel hide">
-     <p class="help">Obtiene una página pública o un CSV publicado (p. ej. enlace de Excel en la nube en formato CSV). <b>Limitación:</b> el navegador bloquea sitios sin CORS; si falla, usa un proxy o exporta a Excel.</p>
-     <div class="grid" style="grid-template-columns:1fr auto;gap:10px;align-items:end">
-       <div><label>URL pública (HTML con tabla o CSV)</label><input class="in" id="sopScrapeUrl" placeholder="https://…/export.csv" style="width:100%"></div>
-       <button class="btn p" onclick="importarSoporteDesdeScrape()">Extraer e importar</button>
-     </div>
-     <div class="bar" style="margin-top:8px">
-       <label class="chip-t"><input type="checkbox" id="sopScrapeProxy" checked><span>Usar proxy CORS (allorigins)</span></label>
-     </div>
-     <span id="statusScrape" style="font-weight:bold;color:var(--ok)"></span>
-   </div>
-
-   <div id="migPanelPa" class="mig-panel hide">
-     <div style="padding:12px 14px;border-radius:12px;background:#f0f7ff;border:1px solid #b3d4f5;font-size:13px;line-height:1.55;color:#1b3a5c">
-       <b>Power Automate</b> empuja cada respuesta de Forms a Supabase (<code>sis_config</code> → <code>sync_soporte</code>).
-       Configura el flujo una vez; el sistema solo <b>refresca</b> desde la base.
-       <div class="bar" style="margin-top:10px">
-         <button class="btn p sm" onclick="refrescarSoportesDesdeServidor()">🔄 Actualizar desde servidor ahora</button>
-         <button class="btn sm" onclick="toggleAutoRefreshSoporte()">⏱️ Auto cada 1 min: <span id="sopAutoLbl">OFF</span></button>
-       </div>
-       <p class="help" style="margin:10px 0 0">Guía completa del flujo más abajo en esta conversación / documentación del equipo.</p>
-     </div>
-     <span id="statusPa" style="font-weight:bold;color:var(--ok)"></span>
+ <div class="card wo" id="cardFormsExcel">
+   <h3>📥 Cargar Excel de Forms</h3>
+   <div class="bar">
+     <input type="file" id="formsFileInput" class="in" accept=".xlsx,.xls,.csv" onchange="procesarExcelForms(this)" style="width:300px">
+     <button class="btn" onclick="descargarPlantillaForms()">Descargar Plantilla Forms</button>
+     <span class="sp"></span>
+     <span id="statusForms" style="font-weight:bold;color:var(--ok)"></span>
    </div>
  </div>
  <div class="card">
@@ -5220,169 +5169,6 @@ function mapearFilaForms(row) {
     meta: { rol, facultad, programa, correo, celular, semestre, modalidad, formsId: formsId || null }
   };
 }
-
-/* ===== Migración Soporte: modos Excel / API / Scraping / PA ===== */
-let _sopAutoTimer = null;
-function mostrarModoMigracion(modo) {
-  ['excel','api','scrape','pa'].forEach(m => {
-    const p = $('migPanel' + m.charAt(0).toUpperCase() + m.slice(1));
-    if (p) p.classList.toggle('hide', m !== modo);
-    const t = $('migTab' + (m === 'excel' ? 'Excel' : m === 'api' ? 'Api' : m === 'scrape' ? 'Scrape' : 'Pa'));
-    if (t) t.classList.toggle('p', m === modo);
-  });
-}
-function _importarFilasSoporte(rows, origenLabel) {
-  let count = 0, actualizados = 0;
-  (rows || []).forEach(row => {
-    const item = mapearFilaForms(row);
-    if (!item.nombre && !item.doc) return;
-    if (!item.nombre) item.nombre = 'Sin nombre';
-    if (!item.doc) item.doc = 's/d';
-    item.origen = item.origen || origenLabel || 'import';
-    if (!(item.canales || []).length) item.canales = ['Forms'];
-    const idx = SOPORTES.findIndex(s =>
-      (item.meta?.formsId && (s.id === item.id || s.meta?.formsId === item.meta.formsId)) ||
-      (s.doc === item.doc && s.motivo === item.motivo && String(s.fecha) === String(item.fecha))
-    );
-    if (idx >= 0) { SOPORTES[idx] = { ...SOPORTES[idx], ...item }; actualizados++; }
-    else { SOPORTES.push(item); count++; }
-  });
-  if (count + actualizados > 0) {
-    saveSoportes(); renderSoportes();
-  }
-  return { count, actualizados };
-}
-async function importarSoporteDesdeAPI() {
-  if (SESSION && !puedeEditar('vSoporte') && SESSION?.rol !== 'administrador') { toast('⛔ Sin permiso'); return; }
-  const url = ($('sopApiUrl')?.value || '').trim();
-  if (!url) { toast('Indica la URL de la API'); return; }
-  $('statusApi').textContent = '⏳ Consultando API…';
-  try {
-    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    let data = await res.json();
-    if (data && !Array.isArray(data) && Array.isArray(data.value)) data = data.value;
-    if (data && !Array.isArray(data) && Array.isArray(data.data)) data = data.data;
-    if (!Array.isArray(data)) throw new Error('La respuesta no es un array JSON');
-    const { count, actualizados } = _importarFilasSoporte(data, 'api');
-    $('statusApi').textContent = `✅ API: ${count} nuevos, ${actualizados} actualizados`;
-    toast(`✅ API: ${count} nuevos · ${actualizados} actualizados`);
-  } catch (e) {
-    console.error(e);
-    $('statusApi').textContent = '❌ ' + (e.message || e);
-    toast('❌ API: ' + (e.message || e) + ' — Si es CORS, usa Power Automate o Excel.');
-  }
-}
-function importarSoporteDesdeJSONPegado() {
-  if (SESSION && !puedeEditar('vSoporte') && SESSION?.rol !== 'administrador') { toast('⛔ Sin permiso'); return; }
-  try {
-    let data = JSON.parse($('sopApiJson')?.value || '[]');
-    if (!Array.isArray(data) && data.value) data = data.value;
-    if (!Array.isArray(data)) throw new Error('Debe ser un array');
-    const { count, actualizados } = _importarFilasSoporte(data, 'api-paste');
-    $('statusApi').textContent = `✅ JSON: ${count} nuevos, ${actualizados} actualizados`;
-    toast(`✅ JSON: ${count} nuevos · ${actualizados} actualizados`);
-  } catch (e) {
-    toast('❌ JSON inválido: ' + (e.message || e));
-  }
-}
-async function importarSoporteDesdeScrape() {
-  if (SESSION && !puedeEditar('vSoporte') && SESSION?.rol !== 'administrador') { toast('⛔ Sin permiso'); return; }
-  let url = ($('sopScrapeUrl')?.value || '').trim();
-  if (!url) { toast('Indica la URL'); return; }
-  $('statusScrape').textContent = '⏳ Extrayendo…';
-  try {
-    const useProxy = $('sopScrapeProxy')?.checked;
-    const fetchUrl = useProxy
-      ? 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url)
-      : url;
-    const res = await fetch(fetchUrl);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    const raw = await res.text();
-    let rows = [];
-    if (ct.includes('json') || raw.trim().startsWith('[') || raw.trim().startsWith('{')) {
-      let data = JSON.parse(raw);
-      if (!Array.isArray(data) && data.value) data = data.value;
-      rows = Array.isArray(data) ? data : [];
-    } else if (url.toLowerCase().includes('.csv') || raw.includes(',') && raw.split('\n').length > 1) {
-      rows = _csvToObjects(raw);
-    } else {
-      rows = _htmlTablesToObjects(raw);
-    }
-    if (!rows.length) throw new Error('No se detectaron filas (tabla/CSV/JSON)');
-    const { count, actualizados } = _importarFilasSoporte(rows, 'scrape');
-    $('statusScrape').textContent = `✅ Scraping: ${count} nuevos, ${actualizados} actualizados (${rows.length} filas leídas)`;
-    toast(`✅ Scraping: ${count} nuevos · ${actualizados} actualizados`);
-  } catch (e) {
-    console.error(e);
-    $('statusScrape').textContent = '❌ ' + (e.message || e);
-    toast('❌ Scraping falló: ' + (e.message || e) + '. Prueba Excel o API con CORS.');
-  }
-}
-function _csvToObjects(text) {
-  const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
-  if (lines.length < 2) return [];
-  const split = (line) => {
-    const out = []; let cur = ''; let q = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"') { q = !q; continue; }
-      if (ch === ',' && !q) { out.push(cur); cur = ''; continue; }
-      cur += ch;
-    }
-    out.push(cur);
-    return out.map(s => s.trim());
-  };
-  const headers = split(lines[0]);
-  return lines.slice(1).map(line => {
-    const cols = split(line);
-    const o = {};
-    headers.forEach((h, i) => { o[h] = cols[i] || ''; });
-    return o;
-  });
-}
-function _htmlTablesToObjects(html) {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  const table = doc.querySelector('table');
-  if (!table) return [];
-  const trs = [...table.querySelectorAll('tr')];
-  if (trs.length < 2) return [];
-  const headers = [...trs[0].querySelectorAll('th,td')].map(c => c.textContent.trim());
-  return trs.slice(1).map(tr => {
-    const cols = [...tr.querySelectorAll('td,th')].map(c => c.textContent.trim());
-    const o = {};
-    headers.forEach((h, i) => { o[h || ('col' + i)] = cols[i] || ''; });
-    return o;
-  }).filter(o => Object.values(o).some(v => v));
-}
-async function refrescarSoportesDesdeServidor() {
-  try {
-    $('statusPa').textContent = '⏳ Sincronizando…';
-    const changed = await syncPullAll();
-    renderSoportes();
-    $('statusPa').textContent = changed ? '✅ Datos actualizados desde Supabase' : '✅ Sin cambios nuevos';
-    toast(changed ? '✅ Soporte actualizado' : 'Sin cambios en el servidor');
-  } catch (e) {
-    $('statusPa').textContent = '❌ ' + (e.message || e);
-    toast('❌ No se pudo sincronizar');
-  }
-}
-function toggleAutoRefreshSoporte() {
-  if (_sopAutoTimer) {
-    clearInterval(_sopAutoTimer);
-    _sopAutoTimer = null;
-    if ($('sopAutoLbl')) $('sopAutoLbl').textContent = 'OFF';
-    toast('Auto-actualización desactivada');
-    return;
-  }
-  _sopAutoTimer = setInterval(() => { refrescarSoportesDesdeServidor(); }, 60 * 1000);
-  if ($('sopAutoLbl')) $('sopAutoLbl').textContent = 'ON';
-  toast('⏱️ Auto cada 1 minuto activado');
-  refrescarSoportesDesdeServidor();
-}
-
-
 function procesarExcelForms(input) {
   if (SESSION?.rol === 'agente_mesa') { toast('⛔ No tienes permiso para importar Forms'); input.value = ''; return; }
   if (SESSION && !puedeEditar('vSoporte')) { toast('⛔ Sin permiso'); return; }
@@ -5394,8 +5180,22 @@ function procesarExcelForms(input) {
       const workbook = XLSX.read(data, { type: 'array' });
       const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
-      const { count, actualizados } = _importarFilasSoporte(rows, 'forms-excel');
+      let count = 0, actualizados = 0;
+      rows.forEach(row => {
+        const item = mapearFilaForms(row);
+        if (!item.nombre && !item.doc) return;
+        if (!item.nombre) item.nombre = 'Sin nombre';
+        if (!item.doc) item.doc = 's/d';
+        // Evitar duplicados por Forms Id o doc+motivo+fecha
+        const idx = SOPORTES.findIndex(s =>
+          (item.meta?.formsId && (s.id === item.id || s.meta?.formsId === item.meta.formsId)) ||
+          (s.doc === item.doc && s.motivo === item.motivo && s.fecha === item.fecha)
+        );
+        if (idx >= 0) { SOPORTES[idx] = { ...SOPORTES[idx], ...item }; actualizados++; }
+        else { SOPORTES.push(item); count++; }
+      });
       if (count + actualizados > 0) {
+        saveSoportes(); renderSoportes();
         $('statusForms').textContent = `✅ ${count} nuevos, ${actualizados} actualizados desde Forms.`;
         lanzarNotificacion('Soporte Forms', `Importación: ${count} nuevos · ${actualizados} actualizados`);
         toast(`✅ Forms: ${count} nuevos · ${actualizados} actualizados`);
