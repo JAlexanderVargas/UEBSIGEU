@@ -1136,26 +1136,11 @@ aside,.side{display:flex;flex-direction:column}
   </div>
   <div class="card wo" style="border-left: 4px solid var(--naranja);">
    <h3>📥 Carga Masiva del Censo (Excel)</h3>
-   <p class="help" style="margin-top:0">Tres formas de carga. Usa la que coincida con el archivo del sistema principal.</p>
-   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:10px">
-     <div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff">
-       <b>👥 Excel personas</b>
-       <p class="help" style="margin:6px 0 10px">Total de votantes. Una fila por persona con <b>Rol</b>. Si hay varios roles en la celda (ej. "Estudiante; Docente"), cuenta <b>1 persona</b> y suma en cada rol.</p>
-       <input type="file" id="fileCensoPersonas" class="in" accept=".xlsx,.xls,.csv" onchange="procesarExcelCensoPersonas(this)" style="width:100%">
-     </div>
-     <div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff">
-       <b>🏛 Excel facultad · personas</b>
-       <p class="help" style="margin:6px 0 10px">Columnas: <b>Rol, Modalidad, Facultad, Programa</b>. Agrupa por facultad y cuenta por rol.</p>
-       <input type="file" id="fileCensoFacultad" class="in" accept=".xlsx,.xls,.csv" onchange="procesarExcelCensoFacultad(this)" style="width:100%">
-     </div>
-     <div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:#f7fbf8">
-       <b>📊 Excel agregado</b>
-       <p class="help" style="margin:6px 0 10px">Formato clásico: Facultad + cantidades (Estudiantes, Docentes, Egresados…).</p>
-       <input type="file" id="fileCenso" class="in" accept=".xlsx,.xls,.csv" onchange="procesarExcelCenso(this)" style="width:100%">
-     </div>
-   </div>
-   <div class="bar" style="margin-top:12px">
-     <button class="btn" onclick="descargarPlantillaCenso()">📄 Descargar plantillas (3 hojas)</button>
+   <p class="help" style="margin-top:0">Acepta <b>formato agregado</b> (Facultad + cantidades por rol) o <b>formato detallado</b> del sistema principal (una fila por persona: se agrupa automáticamente).</p>
+   <div class="bar">
+     <input type="file" id="fileCenso" class="in" accept=".xlsx,.xls,.csv" onchange="procesarExcelCenso(this)" style="width:300px">
+     <button class="btn" onclick="descargarPlantillaCenso()">Descargar Plantilla</button>
+     <span class="sp"></span>
      <span id="statusCenso" style="font-weight:bold;color:var(--ok)"></span>
    </div>
    <div class="kpis" id="kpisCensoFac" style="margin-top:16px"></div>
@@ -4828,23 +4813,29 @@ function procesarExcelCenso(input) {
       let totalHab = 0, incCount = 0, deshab = 0;
 
       if (formato === 'detallado') {
-        // Una fila por persona → agrupar; multi-rol no infla total de personas
-        const bag = {};
-        deshab = 0;
+        // Una fila por persona → agrupar por facultad y rol
+        const bag = {}; // fac -> {est,doc,egr,inc,des}
         rows.forEach(row => {
           const r = _censoKeys(row);
           const facStr = normFacultad(String(r.facultad || r.dependencia || r.unidad || r.programa || 'Sin facultad'));
           if (!facStr) return;
-          if (!bag[facStr]) bag[facStr] = _emptyBagBag();
-          const estado = r.estado || r.habilitado || r.situacion || 'habilitado';
-          if (_esDeshabilitadoCenso(estado)) { bag[facStr].des++; deshab++; return; }
-          const roles = _rolesDesdeCelda(r.rol || r.tipoderol || r.perfil || r.tipo || r.roles || '');
-          _contarPersonaEnBag(bag, facStr, roles, '', '');
+          if (!bag[facStr]) bag[facStr] = { est: 0, doc: 0, egr: 0, inc: 0, des: 0 };
+          const rol = String(r.rol || r.tipoderol || r.perfil || r.tipo || '').toLowerCase();
+          const estado = String(r.estado || r.habilitado || r.situacion || 'habilitado').toLowerCase();
+          const esDes = /deshabil|inactiv|exclu|no habil|bloque/.test(estado) || estado === '0' || estado === 'no' || estado === 'false';
+          if (esDes) { bag[facStr].des++; deshab++; return; }
+          if (/docente|profesor|catedrat/.test(rol)) bag[facStr].doc++;
+          else if (/egresad|graduad|alumni/.test(rol)) bag[facStr].egr++;
+          else if (/presenso|inclusi|especial/.test(rol)) bag[facStr].inc++;
+          else bag[facStr].est++; // estudiante / default
         });
-        // Convertir bag al flujo de abajo vía _aplicar y return temprano
-        _aplicarCensoResumen(bag, deshab, 'Detallado (sistema principal)');
-        input.value = '';
-        return;
+        Object.keys(bag).forEach(fac => {
+          const b = bag[fac];
+          const total = b.est + b.doc + b.egr + b.inc;
+          CENSO_DATA.push({ fac, est: b.est, doc: b.doc, egr: b.egr, inc: b.inc, total, deshabilitados: b.des });
+          totalHab += total;
+          incCount += b.inc;
+        });
       } else {
         // Formato agregado original
         rows.forEach(row => {
@@ -4882,172 +4873,13 @@ function procesarExcelCenso(input) {
   };
   reader.readAsArrayBuffer(file);
 }
-
-function _rolCensoBucket(rol) {
-  const r = String(rol || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (/docente|profesor|catedrat/.test(r)) return 'doc';
-  if (/egresad|graduad|alumni/.test(r)) return 'egr';
-  if (/presenso|inclusi|especial/.test(r)) return 'inc';
-  if (/estudiant|alumno|pregrado|posgrado|estudiante/.test(r) || !r.trim()) return 'est';
-  // texto suelto: intentar detectar varias menciones
-  if (/docente/.test(r)) return 'doc';
-  return 'est';
-}
-/** Una celda puede traer 2+ roles (cualquier orden). Devuelve buckets únicos: est/doc/egr/inc */
-function _rolesDesdeCelda(rolRaw) {
-  let s = String(rolRaw || '').trim();
-  if (!s) return ['est'];
-  // Separadores comunes: , ; / | y saltos de línea
-  const parts = s.split(/[,;\/\|\n\r]+/).map(x => x.trim()).filter(Boolean);
-  const list = parts.length ? parts : [s];
-  const set = new Set();
-  list.forEach(p => {
-    // también detectar si en un solo fragmento vienen varias palabras clave
-    const low = p.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    let hit = false;
-    if (/docente|profesor|catedrat/.test(low)) { set.add('doc'); hit = true; }
-    if (/egresad|graduad|alumni/.test(low)) { set.add('egr'); hit = true; }
-    if (/presenso|inclusi|especial/.test(low)) { set.add('inc'); hit = true; }
-    if (/estudiant|alumno|pregrado|posgrado/.test(low)) { set.add('est'); hit = true; }
-    if (!hit) set.add(_rolCensoBucket(p));
-  });
-  return set.size ? [...set] : ['est'];
-}
-function _esDeshabilitadoCenso(estado) {
-  const e = String(estado || 'habilitado').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return /deshabil|inactiv|exclu|no habil|bloque/.test(e) || e === '0' || e === 'no' || e === 'false';
-}
-function _emptyBagBag() {
-  return { est: 0, doc: 0, egr: 0, inc: 0, des: 0, personas: 0, mods: {}, progs: {} };
-}
-/**
- * bag[fac] = { est, doc, egr, inc, des, personas, mods, progs }
- * personas = personas únicas habilitadas
- * est/doc/egr/inc pueden sumar más que personas si alguien tiene varios roles
- */
-function _aplicarCensoResumen(bag, deshab, label) {
-  CENSO_DATA = [];
-  let totalPersonas = 0, sumRoles = 0, incCount = 0;
-  Object.keys(bag).sort().forEach(fac => {
-    const b = bag[fac];
-    const personas = Number(b.personas) || 0;
-    const est = b.est || 0, doc = b.doc || 0, egr = b.egr || 0, inc = b.inc || 0;
-    // total de la fila = personas únicas (no suma de roles)
-    CENSO_DATA.push({
-      fac, est, doc, egr, inc,
-      total: personas,
-      deshabilitados: b.des || 0,
-      rolesAsignaciones: est + doc + egr + inc,
-      modalidades: b.mods || {},
-      programas: b.progs || {}
-    });
-    totalPersonas += personas;
-    sumRoles += est + doc + egr + inc;
-    incCount += inc;
-  });
-  saveCenso();
-  if (!VOTANTES.totalCenso || VOTANTES.totalCenso === 0) VOTANTES.totalCenso = totalPersonas + deshab;
-  VOTANTES.totalHabilitados = totalPersonas;
-  VOTANTES.fechaCorte = new Date().toISOString();
-  saveVotantes();
-  renderCensoData();
-  const extra = sumRoles > totalPersonas
-    ? ` · ${sumRoles} asignaciones de rol (multi-rol)`
-    : '';
-  const msg = `✅ ${label}: ${totalPersonas} personas · ${CENSO_DATA.length} facultades` + (deshab ? ` · ${deshab} deshabilitados` : '') + extra;
-  if ($('statusCenso')) { $('statusCenso').textContent = msg; $('statusCenso').style.color = 'var(--ok)'; }
-  lanzarNotificacion('Censo cargado', msg);
-  toast(msg);
-  return { totalPersonas, deshab, facs: CENSO_DATA.length, sumRoles };
-}
-function _contarPersonaEnBag(bag, fac, roles, mod, prog) {
-  if (!bag[fac]) bag[fac] = _emptyBagBag();
-  bag[fac].personas++;
-  const uniq = [...new Set(roles)];
-  uniq.forEach(k => { if (bag[fac][k] != null) bag[fac][k]++; });
-  if (mod) bag[fac].mods[mod] = (bag[fac].mods[mod] || 0) + 1;
-  if (prog) bag[fac].progs[prog] = (bag[fac].progs[prog] || 0) + 1;
-}
-/** Excel personas: total votantes; cada fila es una persona con Rol (puede traer varios roles) */
-function procesarExcelCensoPersonas(input) {
-  if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
-  const file = input.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    try {
-      const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-      const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
-      if (!rows.length) { toast('El archivo está vacío'); return; }
-      const hasFac = rows.some(row => {
-        const r = _censoKeys(row);
-        return !!(r.facultad || r.dependencia || r.unidad);
-      });
-      const bag = {};
-      let deshab = 0;
-      rows.forEach(row => {
-        const r = _censoKeys(row);
-        const fac = hasFac
-          ? normFacultad(String(r.facultad || r.dependencia || r.unidad || 'Sin facultad'))
-          : 'Censo general';
-        const estado = r.estado || r.habilitado || r.situacion || 'habilitado';
-        if (_esDeshabilitadoCenso(estado)) {
-          if (!bag[fac]) bag[fac] = _emptyBagBag();
-          bag[fac].des++;
-          deshab++;
-          return;
-        }
-        const roles = _rolesDesdeCelda(r.rol || r.tipoderol || r.perfil || r.tipo || r.roles || '');
-        _contarPersonaEnBag(bag, fac, roles, '', '');
-      });
-      _aplicarCensoResumen(bag, deshab, 'Personas (con rol)');
-      input.value = '';
-    } catch (err) { console.error(err); toast('Error al procesar Excel de personas'); }
-  };
-  reader.readAsArrayBuffer(file);
-}
-/** Excel facultad-personas: Rol, Modalidad, Facultad, Programa (Rol puede ser múltiple) */
-function procesarExcelCensoFacultad(input) {
-  if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
-  const file = input.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    try {
-      const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-      const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
-      if (!rows.length) { toast('El archivo está vacío'); return; }
-      const bag = {};
-      let deshab = 0;
-      rows.forEach(row => {
-        const r = _censoKeys(row);
-        const fac = normFacultad(String(r.facultad || r.dependencia || r.unidad || 'Sin facultad'));
-        const estado = r.estado || r.habilitado || r.situacion || 'habilitado';
-        if (_esDeshabilitadoCenso(estado)) {
-          if (!bag[fac]) bag[fac] = _emptyBagBag();
-          bag[fac].des++;
-          deshab++;
-          return;
-        }
-        const roles = _rolesDesdeCelda(r.rol || r.tipoderol || r.perfil || r.roles || '');
-        const mod = String(r.modalidad || r.modalida || '').trim();
-        const prog = String(r.programa || r.programas || r.carrera || '').trim();
-        _contarPersonaEnBag(bag, fac, roles, mod, prog);
-      });
-      _aplicarCensoResumen(bag, deshab, 'Facultad · personas');
-      input.value = '';
-    } catch (err) { console.error(err); toast('Error al procesar Excel facultad-personas'); }
-  };
-  reader.readAsArrayBuffer(file);
-}
-
 function descargarPlantillaCenso() {
   const wb = XLSX.utils.book_new();
-  const personas = [['Documento', 'Nombre', 'Rol', 'Estado'], ['1005183471', 'Omar David Jaraba', 'Estudiante', 'Habilitado'], ['10102030', 'Ana López', 'Docente', 'Habilitado'], ['10112233', 'Luis Pérez', 'Estudiante; Docente; Egresado', 'Habilitado'], ['10998877', 'Carla Ruiz', 'Estudiante', 'Deshabilitado']];
-  const facPers = [['Rol', 'Modalidad', 'Facultad', 'Programa', 'Documento', 'Nombre', 'Estado'], ['Estudiante', 'Presencial', 'Facultad de Medicina', 'Medicina', '1005183471', 'Omar David Jaraba', 'Habilitado'], ['Docente', 'Presencial', 'Facultad de Ingeniería', 'Sistemas', '10102030', 'Ana López', 'Habilitado'], ['Estudiante', 'Virtual', 'Facultad de Medicina', 'Medicina', '10112233', 'Luis Pérez', 'Deshabilitado'], ['Egresado', 'Presencial', 'Facultad de Psicología', 'Psicología', '10445566', 'María Gómez', 'Habilitado']];
   const agreg = [['Facultad', 'Estudiantes', 'Docentes', 'Egresados', 'Presenso / Inclusiones', 'Deshabilitados'], ['Facultad de Ingeniería', 1200, 150, 80, 5, 12], ['Facultad de Medicina', 800, 300, 40, 2, 8]];
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(personas), '1_Personas_Rol');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(facPers), '2_Facultad_Personas');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(agreg), '3_Agregado_Cantidades');
-  XLSX.writeFile(wb, 'plantilla-censo-3-formatos.xlsx');
+  const det = [['Documento', 'Nombre', 'Rol', 'Facultad', 'Programa', 'Estado'], ['1005183471', 'Omar David Jaraba', 'Estudiante', 'Facultad de Medicina', 'Medicina', 'Habilitado'], ['10102030', 'Ana López', 'Docente', 'Facultad de Ingeniería', 'Sistemas', 'Habilitado'], ['10112233', 'Luis Pérez', 'Estudiante', 'Facultad de Medicina', 'Medicina', 'Deshabilitado']];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(agreg), 'Agregado');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(det), 'Detallado_SistemaPrincipal');
+  XLSX.writeFile(wb, 'plantilla-censo-ambos-formatos.xlsx');
 }
 function guardarVotantes() {
   if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
