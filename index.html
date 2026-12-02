@@ -817,6 +817,12 @@ aside,.side{display:flex;flex-direction:column}
 .dlg-sop-bd label{font-weight:700;font-size:12.5px;color:#3d5c4e;display:block;margin-bottom:4px}
 .dlg-sop-ft{padding:12px 20px 18px;display:flex;gap:10px;justify-content:flex-end;background:#fff;border-radius:0 0 18px 18px;border-top:1px solid var(--line)}
 
+
+.pass-wrap{position:relative;display:block}
+.pass-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:transparent;cursor:pointer;font-size:16px;line-height:1;padding:6px;opacity:.7;border-radius:8px}
+.pass-eye:hover{opacity:1;background:rgba(11,59,44,.08)}
+.pass-eye.on{opacity:1}
+
 </style>
 </head>
 <body class="logged-out">
@@ -832,9 +838,13 @@ aside,.side{display:flex;flex-direction:column}
     <label style="font-size:12.5px;font-weight:600;color:var(--mut);display:block;margin-bottom:4px;">Usuario o correo</label>
     <input class="in" id="loginUser" autocomplete="username" style="width:100%;margin-bottom:12px;">
     <label style="font-size:12.5px;font-weight:600;color:var(--mut);display:block;margin-bottom:4px;">Contraseña</label>
-    <input class="in" id="loginPass" type="password" autocomplete="current-password" style="width:100%;margin-bottom:16px;">
+    <div class="pass-wrap" style="position:relative;margin-bottom:16px">
+      <input class="in" id="loginPass" type="password" autocomplete="current-password" style="width:100%;padding-right:44px">
+      <button type="button" class="pass-eye" onclick="togglePassVisibility('loginPass', this)" title="Mostrar u ocultar" aria-label="Ver contraseña">👁</button>
+    </div>
     <div id="loginErr" style="color:var(--alert-line);font-size:12.5px;margin-bottom:10px;min-height:16px;"></div>
     <button class="btn p" id="loginBtn" style="width:100%;padding:12px;font-weight:800" onclick="doLogin()">Ingresar</button>
+    <button class="reset-link hide" id="btnRegistroPublico" onclick="abrirRegistroPublico()">📝 Solicitar registro</button>
     <button class="reset-link" onclick="abrirResetDesdeLogin()">¿Olvidaste tu contraseña?</button>
     <div id="loginLoad" class="hide" style="text-align:center;margin-top:10px;color:var(--mut);font-size:12px;">Conectando con el servidor...</div>
   </div>
@@ -1124,12 +1134,13 @@ aside,.side{display:flex;flex-direction:column}
       <h3>📊 Avance de habilitación</h3>
       <div class="progress-container" style="margin-bottom:0"><div class="progress-bar-bg"><div class="progress-bar-fill" id="barVotantes" style="width:0%">0%</div></div></div>
       <p class="help" style="margin-top:12px">Fecha y hora de corte: <b id="lblFechaCorte">No definida</b></p>
+      <p class="help" style="margin-top:6px">El <b>censo base comunidad</b> es la cifra de posibles votantes (manual o archivos de TH / Egresados / estudiantes). Se compara con las personas habilitadas cargadas para ver la diferencia.</p>
     </div>
     <div class="card wo">
       <h3>⚙️ Configuración Manual del Censo</h3>
       <div style="display:grid;gap:12px">
-        <div><label>Total de personas en el censo base</label><input class="in" type="number" min="0" id="inpTotalCenso" placeholder="Ej. 5000" style="width:100%"></div>
-        <div><label>Personas habilitadas totales</label><input class="in" type="number" min="0" id="inpTotalHabilitados" placeholder="Ej. 4500" style="width:100%"></div>
+        <div><label>Censo base comunidad (posibles votantes)</label><input class="in" type="number" min="0" id="inpTotalCenso" placeholder="Ej. 5000" style="width:100%"></div>
+        <div><label>Personas habilitadas (total verdadero)</label><input class="in" type="number" min="0" id="inpTotalHabilitados" placeholder="Ej. 4500" style="width:100%"></div>
         <button class="btn p" onclick="guardarVotantes()" style="margin-top:8px">💾 Guardar Totales</button>
       </div>
     </div>
@@ -1467,7 +1478,11 @@ aside,.side{display:flex;flex-direction:column}
         <div><label>Usuario</label><input class="in" id="u_new_user"></div>
         <div><label>Nombre completo</label><input class="in" id="u_new_nombre"></div>
         <div><label>Correo electrónico</label><input class="in" id="u_new_email" type="email"></div>
-        <div><label>Contraseña</label><input class="in" id="u_new_pass" type="password"></div>
+        <div><label>Contraseña</label>
+      <div class="pass-wrap" style="position:relative">
+        <input class="in" id="u_new_pass" type="password" style="width:100%;padding-right:44px">
+        <button type="button" class="pass-eye" onclick="togglePassVisibility('u_new_pass', this)" title="Mostrar u ocultar">👁</button>
+      </div></div>
         <div><label>Rol</label>
           <select class="in" id="u_new_rol" onchange="actualizarPermisosUI('u_new',true)">
             <option value="administrador">Administrador</option>
@@ -1499,6 +1514,22 @@ aside,.side{display:flex;flex-direction:column}
         <label for="u_new_enviar_correo" style="margin:0; font-weight:600; font-size:13px; cursor:pointer;">Enviar credenciales por correo al crear</label>
       </div>
       <div style="margin-top:12px;"><button class="btn p" onclick="crearUsuario()">➕ Crear usuario</button></div>
+      <div class="card" style="margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between">
+          <div>
+            <b>🚪 Registro público</b>
+            <p class="help" style="margin:4px 0 0">Si está activo, en el login aparece “Solicitar registro”. Toda solicitud requiere tu aprobación y asignación de permisos.</p>
+          </div>
+          <label class="chip-t" style="cursor:pointer"><input type="checkbox" id="chkRegistroPublico" onchange="toggleRegistroPublico(this.checked)"> <span>Habilitar registro</span></label>
+        </div>
+        <div id="boxRegPendientes" style="margin-top:12px">
+          <b style="font-size:13px">Solicitudes pendientes</b>
+          <div class="wrap" style="margin-top:8px"><table class="tbl-pro" style="min-width:100%">
+            <thead><tr><th>Fecha</th><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Motivo</th><th class="c">Acción</th></tr></thead>
+            <tbody id="tablaRegPendientes"></tbody>
+          </table></div>
+        </div>
+      </div>
     </div>
     <div class="wrap"><table class="tbl-pro" style="min-width:100%">
       <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Módulos</th><th>Estado</th><th class="c">Acción</th></tr></thead>
@@ -1587,9 +1618,15 @@ aside,.side{display:flex;flex-direction:column}
       <label>Usuario</label>
       <input class="in" id="resetUser" placeholder="nombre de usuario" style="width:100%;margin-bottom:12px">
       <label>Nueva contraseña</label>
-      <input class="in" id="resetPass1" type="password" placeholder="Mínimo 6 caracteres" style="width:100%;margin-bottom:12px">
+      <div class="pass-wrap" style="position:relative;margin-bottom:12px">
+      <input class="in" id="resetPass1" type="password" placeholder="Mínimo 6 caracteres" style="width:100%;padding-right:44px">
+      <button type="button" class="pass-eye" onclick="togglePassVisibility('resetPass1', this)">👁</button>
+    </div>
       <label>Confirmar contraseña</label>
-      <input class="in" id="resetPass2" type="password" style="width:100%">
+      <div class="pass-wrap" style="position:relative">
+      <input class="in" id="resetPass2" type="password" style="width:100%;padding-right:44px">
+      <button type="button" class="pass-eye" onclick="togglePassVisibility('resetPass2', this)">👁</button>
+    </div>
       <div id="resetManualMsg" style="font-size:12.5px;margin-top:10px;min-height:18px;"></div>
       <div style="margin-top:16px"><button class="btn p" onclick="cambiarPassManual()">🔧 Cambiar contraseña</button></div>
     </div>
@@ -1745,7 +1782,9 @@ const TEXTO_ACTA_DEFECTO = [
    ESTADO
    ===================================================================== */
 let D = []; CRON = []; FIRMAS = [];
-let VOTANTES = { totalCenso: 0, totalHabilitados: 0, fechaCorte: '', historial: [] };
+let VOTANTES = { totalCenso: 0, totalHabilitados: 0, totalInhabilitados: 0, multiRol: 0, totalRegistrosRol: 0, combos: {}, fechaCorte: '', historial: [] };
+let APP_SETTINGS = { registroPublico: false };
+let REGISTROS_PENDIENTES = [];
 let CENSO_DATA = []; SOPORTES = []; ORG_ACTIVOS = [];
 let CRON_APROB = { ronda: 1, locked: false, required: [], approvals: [] };
 let SESSION = null; LOG = []; ELECCIONES_CERRADAS = false; USERS_CACHE = [];
@@ -1862,13 +1901,15 @@ window.addEventListener('unhandledrejection', ev => _reportarErrorGlobal(ev.reas
 const SYNC_KEYS = {
   cand_v2: 'candidatos', cronograma_v2: 'cronograma', votantes_v2: 'votantes',
   censo_data_v1: 'censo', org_activos_v1: 'org_activos', soporte_data_v1: 'soporte',
-  config_listas_v1: 'config_listas',
+  config_listas_v1: 'config_listas', app_settings_v1: 'app_settings', registros_pend_v1: 'registros_pend',
   cron_aprob_v1: 'cron_aprob'
 };
 const _syncGet = {
   cand_v2: () => D, cronograma_v2: () => CRON, votantes_v2: () => VOTANTES,
   censo_data_v1: () => CENSO_DATA, org_activos_v1: () => ORG_ACTIVOS, soporte_data_v1: () => SOPORTES,
   config_listas_v1: () => ({ facultades: FACULTADES, tiposCron: TIPO_STYLE, novedades: NOV, errores: ERRORS, etapas: ETAPAS_BASE }),
+  app_settings_v1: () => APP_SETTINGS,
+  registros_pend_v1: () => REGISTROS_PENDIENTES,
   cron_aprob_v1: () => CRON_APROB
 };
 
@@ -1944,6 +1985,8 @@ async function syncPullAll() {
     apply('censo_data_v1', v => { if (Array.isArray(v)) CENSO_DATA = v; });
     apply('org_activos_v1', v => { if (Array.isArray(v)) { ORG_ACTIVOS = v.length ? v : Object.keys(ORG); if (!v.length) setTimeout(saveOrgActivos, 0); } });
     apply('soporte_data_v1', v => { if (Array.isArray(v)) SOPORTES = v; });
+    apply('app_settings_v1', v => { if (v && typeof v === 'object') APP_SETTINGS = Object.assign(APP_SETTINGS, v); });
+    apply('registros_pend_v1', v => { if (Array.isArray(v)) REGISTROS_PENDIENTES = v; });
     apply('config_listas_v1', v => {
       if (!v || typeof v !== 'object') return;
       if (Array.isArray(v.facultades) && v.facultades.length) FACULTADES = v.facultades;
@@ -2170,6 +2213,170 @@ document.addEventListener('keydown', e => {
   if (t.id === 'loginUser' && !document.getElementById('loginPass').value) { document.getElementById('loginPass').focus(); return; }
   doLogin();
 });
+
+function togglePassVisibility(id, btn) {
+  const el = $(id);
+  if (!el) return;
+  const show = el.type === 'password';
+  el.type = show ? 'text' : 'password';
+  if (btn) { btn.textContent = show ? '🙈' : '👁'; btn.classList.toggle('on', show); }
+}
+
+function saveAppSettings() {
+  try { localStorage.setItem('elecciones_app_settings_v1', JSON.stringify(APP_SETTINGS)); } catch (e) {}
+  try { _syncPush('app_settings_v1'); } catch (e) {}
+}
+function saveRegistrosPendientes() {
+  try { localStorage.setItem('elecciones_registros_pend_v1', JSON.stringify(REGISTROS_PENDIENTES)); } catch (e) {}
+  try { _syncPush('registros_pend_v1'); } catch (e) {}
+}
+function loadAppSettingsLocal() {
+  try {
+    const raw = localStorage.getItem('elecciones_app_settings_v1');
+    if (raw) APP_SETTINGS = Object.assign(APP_SETTINGS, JSON.parse(raw));
+  } catch (e) {}
+  try {
+    const raw = localStorage.getItem('elecciones_registros_pend_v1');
+    if (raw) REGISTROS_PENDIENTES = JSON.parse(raw) || [];
+  } catch (e) {}
+  actualizarUIRegistroPublico();
+}
+function actualizarUIRegistroPublico() {
+  const on = !!(APP_SETTINGS && APP_SETTINGS.registroPublico);
+  const btn = $('btnRegistroPublico');
+  if (btn) btn.classList.toggle('hide', !on);
+  const ck = $('chkRegistroPublico');
+  if (ck) ck.checked = on;
+  renderRegistrosPendientes();
+}
+function toggleRegistroPublico(on) {
+  if (SESSION?.rol !== 'administrador') { toast('⛔ Solo administrador'); actualizarUIRegistroPublico(); return; }
+  APP_SETTINGS.registroPublico = !!on;
+  saveAppSettings();
+  actualizarUIRegistroPublico();
+  toast(on ? '✅ Registro público habilitado' : 'Registro público deshabilitado');
+}
+function abrirRegistroPublico() {
+  if (!(APP_SETTINGS && APP_SETTINGS.registroPublico)) { toast('Registro no disponible'); return; }
+  ['regUser','regNombre','regEmail','regPass1','regPass2','regMotivo'].forEach(id => { if ($(id)) $(id).value = ''; });
+  $('dlgRegistroPublico').showModal();
+}
+async function enviarSolicitudRegistro() {
+  const username = ($('regUser')?.value || '').trim().toLowerCase();
+  const nombre = ($('regNombre')?.value || '').trim();
+  const email = ($('regEmail')?.value || '').trim();
+  const p1 = $('regPass1')?.value || '';
+  const p2 = $('regPass2')?.value || '';
+  const motivo = ($('regMotivo')?.value || '').trim();
+  if (!username || !nombre || !email || !p1) { toast('Completa usuario, nombre, correo y contraseña'); return; }
+  if (p1.length < 6) { toast('Contraseña mínimo 6 caracteres'); return; }
+  if (p1 !== p2) { toast('Las contraseñas no coinciden'); return; }
+  if (REGISTROS_PENDIENTES.some(r => r.username === username || r.email === email)) {
+    toast('Ya existe una solicitud con ese usuario o correo'); return;
+  }
+  // hash simple client-side marker — server will store on approve via crearUsuario path
+  const solicitud = {
+    id: 'reg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    username, nombre, email, motivo,
+    passPlain: p1, // solo en tránsito pendiente; se borra al aprobar/rechazar
+    fecha: new Date().toISOString(),
+    estado: 'pendiente'
+  };
+  REGISTROS_PENDIENTES.push(solicitud);
+  saveRegistrosPendientes();
+  try { $('dlgRegistroPublico').close(); } catch (e) {}
+  toast('✅ Solicitud enviada. Un administrador debe aprobarla.');
+  lanzarNotificacion('Registro', 'Nueva solicitud de ' + nombre);
+}
+function renderRegistrosPendientes() {
+  const tb = $('tablaRegPendientes');
+  if (!tb) return;
+  const list = (REGISTROS_PENDIENTES || []).filter(r => r.estado === 'pendiente');
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="6" class="empty">No hay solicitudes pendientes.</td></tr>';
+    return;
+  }
+  tb.innerHTML = list.map(r => `<tr>
+    <td style="white-space:nowrap;font-size:12px">${esc(r.fecha ? new Date(r.fecha).toLocaleString('es-CO') : '—')}</td>
+    <td><b>${esc(r.username)}</b></td>
+    <td>${esc(r.nombre)}</td>
+    <td style="font-size:12.5px">${esc(r.email)}</td>
+    <td style="font-size:12.5px;max-width:180px">${esc(r.motivo || '—')}</td>
+    <td class="c" style="white-space:nowrap">
+      <button class="btn sm p" onclick="abrirAprobarRegistro('${r.id}')">Aprobar</button>
+      <button class="btn sm" onclick="rechazarRegistro('${r.id}')">Rechazar</button>
+    </td></tr>`).join('');
+}
+function abrirAprobarRegistro(id) {
+  if (SESSION?.rol !== 'administrador') { toast('⛔ Solo administrador'); return; }
+  const r = REGISTROS_PENDIENTES.find(x => x.id === id);
+  if (!r) return;
+  $('aprReg_id').value = id;
+  $('aprRegSub').textContent = r.nombre + ' · @' + r.username + ' · ' + r.email;
+  if ($('aprReg_rol')) $('aprReg_rol').value = 'lectura';
+  try { actualizarPermisosUI('aprReg', true); } catch (e) {}
+  $('dlgAprobarRegistro').showModal();
+}
+async function confirmarAprobarRegistro() {
+  if (SESSION?.rol !== 'administrador') { toast('⛔ Solo administrador'); return; }
+  const id = $('aprReg_id').value;
+  const r = REGISTROS_PENDIENTES.find(x => x.id === id);
+  if (!r) return;
+  if (!supabaseClient) { toast('Sin conexión Supabase'); return; }
+  const rol = $('aprReg_rol')?.value || 'lectura';
+  let mods = [];
+  let fac = '';
+  try {
+    const leidos = leerPermisos('aprReg');
+    mods = leidos.mods || [];
+    fac = leidos.fac || '';
+  } catch (e) {
+    console.warn(e);
+  }
+  if (rol === 'fac_prog' && !fac) { toast('Selecciona la facultad'); return; }
+  if ((rol === 'editor' || rol === 'lectura') && !modulosDeLista(mods).length) {
+    toast('Selecciona al menos un módulo'); return;
+  }
+  try {
+    const pass = r.passPlain || '';
+    if (!pass) { toast('La solicitud no tiene contraseña guardada; pide al usuario registrarse de nuevo'); return; }
+    try {
+      await supabaseClient.auth.signUp({ email: r.email, password: pass, options: { data: { nombre: r.nombre } } });
+    } catch (authErr) {
+      console.warn('Auth signup:', authErr);
+    }
+    const insertData = {
+      [CONFIG.col_user]: r.username,
+      [CONFIG.col_nombre]: r.nombre,
+      [CONFIG.col_pass]: pass,
+      [CONFIG.col_rol]: rol,
+      [CONFIG.col_modulos]: mods,
+      [CONFIG.col_activo]: true,
+      email: r.email
+    };
+    const { error } = await supabaseClient.from(CONFIG.tabla_usuarios).insert([insertData]);
+    if (error) throw error;
+    REGISTROS_PENDIENTES = REGISTROS_PENDIENTES.filter(x => x.id !== id);
+    saveRegistrosPendientes();
+    try { $('dlgAprobarRegistro').close(); } catch (e) {}
+    await cargarUsuariosDeSupabase();
+    try { renderUsuarios(); } catch (e) {}
+    renderRegistrosPendientes();
+    toast('✅ Usuario aprobado y creado con permisos');
+    try { registrarLog('Aprobar registro', 'Usuarios', r.username); } catch (e) {}
+  } catch (e) {
+    console.error(e);
+    toast('❌ No se pudo crear: ' + (e.message || e));
+  }
+}
+function rechazarRegistro(id) {
+  if (SESSION?.rol !== 'administrador') { toast('⛔ Solo administrador'); return; }
+  REGISTROS_PENDIENTES = REGISTROS_PENDIENTES.filter(x => x.id !== id);
+  saveRegistrosPendientes();
+  renderRegistrosPendientes();
+  toast('Solicitud rechazada');
+}
+
 
 async function doLogin() {
   if ($('loginBtn').disabled) return;
@@ -2479,6 +2686,8 @@ function actualizarBannerCierre() {
    USUARIOS
    ===================================================================== */
 async function abrirUsuarios() {
+  try { actualizarUIRegistroPublico(); } catch (e) {}
+
   if (SESSION?.rol !== 'administrador') { toast('Solo administrador'); return; }
   actualizarPermisosUI('u_new', true);
   renderMatrizRoles();
@@ -4751,13 +4960,30 @@ function renderCensoData() {
   $('lblFechaCorte').textContent = VOTANTES.fechaCorte ? new Date(VOTANTES.fechaCorte).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' }) : 'No definida';
   const filas = CENSO_DATA.map(d => ({ ...d, t: (d.est || 0) + (d.doc || 0) + (d.egr || 0) + (d.inc || 0) })).sort((a, b) => b.t - a.t);
   const mayor = filas[0];
-  const deshab = Math.max(0, total - hab);
-  const pctDes = total > 0 ? Math.round((deshab / total) * 100) : 0;
-  $('censoKpisTop').innerHTML = kpiCard('Censo base', fmt(total), null, pct, 'está habilitado', 'd', 'users')
-    + kpiCard('Habilitados', fmt(hab), total ? fmt(total) : null, pct, 'del censo base', 'g', 'ok')
-    + kpiCard('Deshabilitados', fmt(deshab), total ? fmt(total) : null, pctDes, 'del censo base', 'r', 'alert')
-    + kpiCard('Presenso / Inclusiones', fmt(tInc), null, hab ? Math.round(tInc / hab * 100) : 0, 'de los habilitados', 'o', 'pct')
-    + kpiCard('Facultades', fmt(CENSO_DATA.length), null, mayor ? sh(mayor.t) : 0, mayor ? 'del total en ' + esc(cleanFac(mayor.fac)) : 'sin datos', 'b', 'build');
+  let inhArchivo = Number(VOTANTES.totalInhabilitados) || 0;
+  if (!inhArchivo) CENSO_DATA.forEach(d => { inhArchivo += d.deshabilitados || 0; });
+  const deshabCalc = Math.max(0, total - hab);
+  // Preferir inhabilitados del archivo; si no hay, diferencia base − habilitados
+  const inh = inhArchivo || deshabCalc;
+  const pctDes = total > 0 ? Math.round((inh / total) * 100) : 0;
+  const multiRol = Number(VOTANTES.multiRol) || CENSO_DATA.reduce((a, d) => a + (d.multiRol || 0), 0);
+  const regRol = Number(VOTANTES.totalRegistrosRol) || totalReg;
+  const difBase = total - hab; // positivo: base mayor que habilitados cargados
+  const pctDif = total > 0 ? Math.round(Math.abs(difBase) / total * 100) : 0;
+  $('censoKpisTop').innerHTML =
+      kpiCard('Censo base comunidad', fmt(total), null, null, 'posibles votantes (manual o archivo de área)', 'd', 'users')
+    + kpiCard('Personas únicas habilitadas', fmt(hab), total ? fmt(total) : null, pct, 'total verdadero · 1 fila = 1 persona', 'g', 'ok')
+    + kpiCard('Registros de rol (suma)', fmt(regRol), null, null, 'puede ser mayor: multi-rol cuenta en cada rol', 'b', 'chart')
+    + kpiCard('Solo 1 rol', fmt(Math.max(0, hab - multiRol)), hab ? fmt(hab) : null, hab ? Math.round(Math.max(0,hab-multiRol)/Math.max(hab,1)*100) : 0, 'personas con un único rol', 't', 'users')
+    + kpiCard('Con 2 o más roles', fmt(multiRol), hab ? fmt(hab) : null, hab ? Math.round(multiRol/Math.max(hab,1)*100) : 0, 'combinaciones Docente+Estudiante+…', 'p', 'users')
+    + kpiCard('Inhabilitados', fmt(inh), total ? fmt(total) : null, pctDes, 'no habilitados para votar', 'r', 'alert')
+    + kpiCard('Diferencia base − habilitados', fmt(difBase), null, pctDif, difBase >= 0 ? 'aún no cargados o fuera de base' : 'habilitados superan la base', difBase >= 0 ? 'o' : 't', 'pct')
+    + kpiCard('Cobertura del base', fmt(pct) + '%', null, pct, hab + ' de ' + fmt(total) + ' del censo base', pct >= 90 ? 'g' : (pct >= 60 ? 'o' : 'r'), 'pct')
+    + kpiCard('Estudiantes (rol)', fmt(tEst), null, regRol ? Math.round(tEst/Math.max(regRol,1)*100) : 0, 'asignaciones de rol estudiante', 'b', 'users')
+    + kpiCard('Docentes (rol)', fmt(tDoc), null, regRol ? Math.round(tDoc/Math.max(regRol,1)*100) : 0, 'asignaciones de rol docente', 'p', 'users')
+    + kpiCard('Egresados (rol)', fmt(tEgr), null, regRol ? Math.round(tEgr/Math.max(regRol,1)*100) : 0, 'asignaciones de rol egresado', 't', 'users')
+    + kpiCard('Presenso / Inclusiones', fmt(tInc), null, hab ? Math.round(tInc/Math.max(hab,1)*100) : 0, 'casos especiales', 'o', 'pct')
+    + kpiCard('Facultades / unidades', fmt(CENSO_DATA.length), null, mayor ? sh(mayor.t) : 0, mayor ? 'mayor volumen: ' + esc(cleanFac(mayor.fac)) : 'sin desglose', 'b', 'build');
   if (CENSO_DATA.length === 0) {
     $('kpisCensoFac').innerHTML = '<p class="empty" style="grid-column:1/-1">No hay datos de censo cargados.</p>';
     $('tablaCensoDetalle').innerHTML = '<tr><td colspan="8" class="empty">Sin datos.</td></tr>';
@@ -4766,10 +4992,20 @@ function renderCensoData() {
     if (chartCensoRolInstance) { chartCensoRolInstance.destroy(); chartCensoRolInstance = null; }
     return;
   }
-  $('kpisCensoFac').innerHTML = kpiCard('Estudiantes', fmt(tEst), null, sh(tEst), 'del total registrado', 'b', 'users')
-    + kpiCard('Docentes', fmt(tDoc), null, sh(tDoc), 'del total registrado', 'p', 'users')
-    + kpiCard('Egresados', fmt(tEgr), null, sh(tEgr), 'del total registrado', 't', 'users')
-    + kpiCard('Total registrado', fmt(totalReg), null, null, 'estudiantes + docentes + egresados + inclusiones', 'g', 'chart');
+    const combos = VOTANTES.combos || {};
+  const comboEntries = Object.entries(combos).sort((a,b) => b[1]-a[1]);
+  const comboLabel = { est:'Solo Estudiante', doc:'Solo Docente', egr:'Solo Egresado', inc:'Inclusión',
+    'doc+est':'Docente + Estudiante', 'doc+egr':'Docente + Egresado', 'egr+est':'Egresado + Estudiante',
+    'doc+egr+est':'Docente + Estudiante + Egresado' };
+  const comboHtml = comboEntries.slice(0, 8).map(([k,v]) => {
+    const lab = comboLabel[k] || k.replace(/est/g,'Estudiante').replace(/doc/g,'Docente').replace(/egr/g,'Egresado').replace(/\\+/g,' + ');
+    return kpiCard(lab, fmt(v), hab ? fmt(hab) : null, hab ? Math.round(v/Math.max(hab,1)*100) : 0, 'personas con esta combinación', 'd', 'users');
+  }).join('');
+  $('kpisCensoFac').innerHTML = kpiCard('Asignaciones Estudiante', fmt(tEst), null, sh(tEst), 'no es # de personas si hay multi-rol', 'b', 'users')
+    + kpiCard('Asignaciones Docente', fmt(tDoc), null, sh(tDoc), 'no es # de personas si hay multi-rol', 'p', 'users')
+    + kpiCard('Asignaciones Egresado', fmt(tEgr), null, sh(tEgr), 'no es # de personas si hay multi-rol', 't', 'users')
+    + kpiCard('Suma asignaciones de rol', fmt(totalReg), fmt(hab), hab ? Math.round(totalReg/Math.max(hab,1)*100) : 0, 'vs ' + fmt(hab) + ' personas únicas', 'g', 'chart')
+    + comboHtml;
   chartCensoFacInstance = nuevoChart('chartCensoFac', chartCensoFacInstance, {
     type: 'bar',
     data: {
@@ -4839,7 +5075,7 @@ function procesarExcelCenso(input) {
           const estado = r.estado || r.habilitado || r.situacion || 'habilitado';
           if (_esDeshabilitadoCenso(estado)) { bag[facStr].des++; deshab++; return; }
           const roles = _rolesDesdeCelda(r.rol || r.tipoderol || r.perfil || r.tipo || r.roles || '');
-          _contarPersonaEnBag(bag, facStr, roles, '', '');
+          _contarPersonaEnBag(bag, facStr, roles, '', '', _cantidadFilaCenso(r));
         });
         // Convertir bag al flujo de abajo vía _aplicar y return temprano
         _aplicarCensoResumen(bag, deshab, 'Detallado (sistema principal)');
@@ -4897,28 +5133,29 @@ function _rolCensoBucket(rol) {
 function _rolesDesdeCelda(rolRaw) {
   let s = String(rolRaw || '').trim();
   if (!s) return ['est'];
-  // Separadores comunes: , ; / | y saltos de línea
-  const parts = s.split(/[,;\/\|\n\r]+/).map(x => x.trim()).filter(Boolean);
-  const list = parts.length ? parts : [s];
+  s = s.replace(/\s+y\s+/gi, ',').replace(/\s+e\s+/gi, ',');
+  const lowAll = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const set = new Set();
-  list.forEach(p => {
-    // también detectar si en un solo fragmento vienen varias palabras clave
-    const low = p.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    let hit = false;
-    if (/docente|profesor|catedrat/.test(low)) { set.add('doc'); hit = true; }
-    if (/egresad|graduad|alumni/.test(low)) { set.add('egr'); hit = true; }
-    if (/presenso|inclusi|especial/.test(low)) { set.add('inc'); hit = true; }
-    if (/estudiant|alumno|pregrado|posgrado/.test(low)) { set.add('est'); hit = true; }
-    if (!hit) set.add(_rolCensoBucket(p));
-  });
+  // Combinaciones: Docente, Estudiante, Egresado (cualquier orden)
+  if (/docente|profesor|catedrat/.test(lowAll)) set.add('doc');
+  if (/egresad|graduad|alumni/.test(lowAll)) set.add('egr');
+  if (/presenso|inclusi|especial/.test(lowAll)) set.add('inc');
+  if (/estudiant|alumno|pregrado|posgrado/.test(lowAll)) set.add('est');
+  if (set.size) return [...set];
+  s.split(/[,;\/\|\n\r+]+/).map(x => x.trim()).filter(Boolean).forEach(p => set.add(_rolCensoBucket(p)));
   return set.size ? [...set] : ['est'];
 }
+function _cantidadFilaCenso(r) {
+  const n = Number(r.cantidad || r.total || r.conteo || r.count || r.personas || r.n || r.num || r.frecuencia || 0);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 1;
+}
+
 function _esDeshabilitadoCenso(estado) {
   const e = String(estado || 'habilitado').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return /deshabil|inactiv|exclu|no habil|bloque/.test(e) || e === '0' || e === 'no' || e === 'false';
 }
 function _emptyBagBag() {
-  return { est: 0, doc: 0, egr: 0, inc: 0, des: 0, personas: 0, mods: {}, progs: {} };
+  return { est: 0, doc: 0, egr: 0, inc: 0, des: 0, personas: 0, multiRol: 0, mods: {}, progs: {}, combos: {} };
 }
 /**
  * bag[fac] = { est, doc, egr, inc, des, personas, mods, progs }
@@ -4927,46 +5164,66 @@ function _emptyBagBag() {
  */
 function _aplicarCensoResumen(bag, deshab, label) {
   CENSO_DATA = [];
-  let totalPersonas = 0, sumRoles = 0, incCount = 0;
+  let totalPersonas = 0, sumRoles = 0, incCount = 0, multiRol = 0, inh = 0;
   Object.keys(bag).sort().forEach(fac => {
     const b = bag[fac];
     const personas = Number(b.personas) || 0;
     const est = b.est || 0, doc = b.doc || 0, egr = b.egr || 0, inc = b.inc || 0;
-    // total de la fila = personas únicas (no suma de roles)
+    const mr = b.multiRol || 0;
+    const d = b.des || 0;
     CENSO_DATA.push({
       fac, est, doc, egr, inc,
       total: personas,
-      deshabilitados: b.des || 0,
+      deshabilitados: d,
+      multiRol: mr,
       rolesAsignaciones: est + doc + egr + inc,
       modalidades: b.mods || {},
-      programas: b.progs || {}
+      programas: b.progs || {},
+      combos: b.combos || {}
     });
     totalPersonas += personas;
     sumRoles += est + doc + egr + inc;
+    multiRol += mr;
+    inh += d;
     incCount += inc;
   });
+  if (deshab && !inh) inh = deshab;
   saveCenso();
-  if (!VOTANTES.totalCenso || VOTANTES.totalCenso === 0) VOTANTES.totalCenso = totalPersonas + deshab;
+  // Censo base comunidad: no pisar si el usuario ya lo puso a mano
+  if (!VOTANTES.totalCenso || VOTANTES.totalCenso === 0) {
+    VOTANTES.totalCenso = totalPersonas + inh;
+  }
   VOTANTES.totalHabilitados = totalPersonas;
+  VOTANTES.totalInhabilitados = inh;
+  VOTANTES.multiRol = multiRol;
+  VOTANTES.totalRegistrosRol = sumRoles;
+  VOTANTES.combos = {};
+  CENSO_DATA.forEach(d => {
+    Object.entries(d.combos || {}).forEach(([k,v]) => { VOTANTES.combos[k] = (VOTANTES.combos[k] || 0) + v; });
+  });
   VOTANTES.fechaCorte = new Date().toISOString();
   saveVotantes();
   renderCensoData();
-  const extra = sumRoles > totalPersonas
-    ? ` · ${sumRoles} asignaciones de rol (multi-rol)`
-    : '';
-  const msg = `✅ ${label}: ${totalPersonas} personas · ${CENSO_DATA.length} facultades` + (deshab ? ` · ${deshab} deshabilitados` : '') + extra;
+  const extra = multiRol ? ` · ${multiRol} con 2+ roles` : '';
+  const msg = `✅ ${label}: ${totalPersonas} personas · ${sumRoles} registros de rol` + (inh ? ` · ${inh} inhabilitados` : '') + extra;
   if ($('statusCenso')) { $('statusCenso').textContent = msg; $('statusCenso').style.color = 'var(--ok)'; }
   lanzarNotificacion('Censo cargado', msg);
   toast(msg);
-  return { totalPersonas, deshab, facs: CENSO_DATA.length, sumRoles };
+  return { totalPersonas, deshab: inh, facs: CENSO_DATA.length, sumRoles, multiRol };
 }
-function _contarPersonaEnBag(bag, fac, roles, mod, prog) {
+function _contarPersonaEnBag(bag, fac, roles, mod, prog, cantidad) {
   if (!bag[fac]) bag[fac] = _emptyBagBag();
-  bag[fac].personas++;
+  const n = Math.max(1, Number(cantidad) || 1);
+  bag[fac].personas += n;
   const uniq = [...new Set(roles)];
-  uniq.forEach(k => { if (bag[fac][k] != null) bag[fac][k]++; });
-  if (mod) bag[fac].mods[mod] = (bag[fac].mods[mod] || 0) + 1;
-  if (prog) bag[fac].progs[prog] = (bag[fac].progs[prog] || 0) + 1;
+  if (uniq.length >= 2) bag[fac].multiRol = (bag[fac].multiRol || 0) + n;
+  uniq.forEach(k => { if (bag[fac][k] != null) bag[fac][k] += n; });
+  // combo key for stats
+  const combo = uniq.slice().sort().join('+') || 'est';
+  bag[fac].combos = bag[fac].combos || {};
+  bag[fac].combos[combo] = (bag[fac].combos[combo] || 0) + n;
+  if (mod) bag[fac].mods[mod] = (bag[fac].mods[mod] || 0) + n;
+  if (prog) bag[fac].progs[prog] = (bag[fac].progs[prog] || 0) + n;
 }
 /** Excel personas: total votantes; cada fila es una persona con Rol (puede traer varios roles) */
 function procesarExcelCensoPersonas(input) {
@@ -4997,7 +5254,7 @@ function procesarExcelCensoPersonas(input) {
           return;
         }
         const roles = _rolesDesdeCelda(r.rol || r.tipoderol || r.perfil || r.tipo || r.roles || '');
-        _contarPersonaEnBag(bag, fac, roles, '', '');
+        _contarPersonaEnBag(bag, fac, roles, '', '', _cantidadFilaCenso(r));
       });
       _aplicarCensoResumen(bag, deshab, 'Personas (con rol)');
       input.value = '';
@@ -5030,7 +5287,7 @@ function procesarExcelCensoFacultad(input) {
         const roles = _rolesDesdeCelda(r.rol || r.tipoderol || r.perfil || r.roles || '');
         const mod = String(r.modalidad || r.modalida || '').trim();
         const prog = String(r.programa || r.programas || r.carrera || '').trim();
-        _contarPersonaEnBag(bag, fac, roles, mod, prog);
+        _contarPersonaEnBag(bag, fac, roles, mod, prog, _cantidadFilaCenso(r));
       });
       _aplicarCensoResumen(bag, deshab, 'Facultad · personas');
       input.value = '';
@@ -6712,6 +6969,71 @@ function _guardar(nombre, modulo) {
   <div class="dlg-sop-ft">
     <button class="btn" onclick="dlgEditSoporte.close()">Cancelar</button>
     <button class="btn p" onclick="guardarEditSoporte()">💾 Guardar cambios</button>
+  </div>
+</dialog>
+
+
+<dialog id="dlgRegistroPublico">
+  <div class="dlg-sop-hd"><h3>📝 Solicitud de registro</h3>
+    <p style="margin:4px 0 0;opacity:.85;font-size:12.5px">Tu cuenta quedará pendiente hasta que un administrador la apruebe y asigne permisos.</p>
+  </div>
+  <div class="dlg-sop-bd">
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+      <div><label>Usuario deseado</label><input class="in" id="regUser" style="width:100%"></div>
+      <div><label>Nombre completo</label><input class="in" id="regNombre" style="width:100%"></div>
+    </div>
+    <div><label>Correo institucional</label><input class="in" id="regEmail" type="email" style="width:100%"></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+      <div><label>Contraseña</label>
+        <div class="pass-wrap" style="position:relative">
+          <input class="in" id="regPass1" type="password" style="width:100%;padding-right:44px">
+          <button type="button" class="pass-eye" onclick="togglePassVisibility('regPass1', this)">👁</button>
+        </div>
+      </div>
+      <div><label>Confirmar contraseña</label>
+        <div class="pass-wrap" style="position:relative">
+          <input class="in" id="regPass2" type="password" style="width:100%;padding-right:44px">
+          <button type="button" class="pass-eye" onclick="togglePassVisibility('regPass2', this)">👁</button>
+        </div>
+      </div>
+    </div>
+    <div><label>Motivo / área (opcional)</label><input class="in" id="regMotivo" placeholder="Ej. Facultad de Medicina · apoyo electoral" style="width:100%"></div>
+    <p class="help" style="margin:0">No eliges permisos aquí: el administrador los asigna al aprobar.</p>
+  </div>
+  <div class="dlg-sop-ft">
+    <button class="btn" onclick="dlgRegistroPublico.close()">Cancelar</button>
+    <button class="btn p" onclick="enviarSolicitudRegistro()">Enviar solicitud</button>
+  </div>
+</dialog>
+<dialog id="dlgAprobarRegistro">
+  <div class="dlg-sop-hd"><h3>✅ Aprobar registro y permisos</h3><p style="margin:4px 0 0;opacity:.85;font-size:12.5px" id="aprRegSub">—</p></div>
+  <div class="dlg-sop-bd">
+    <input type="hidden" id="aprReg_id">
+    <div><label>Rol del sistema</label>
+      <select class="in" id="aprReg_rol" onchange="actualizarPermisosUI('aprReg',true)" style="width:100%">
+        <option value="lectura">Lectura</option>
+        <option value="editor">Editor</option>
+        <option value="agente_mesa">Agente Mesa de Servicio</option>
+        <option value="coordinador">Coordinador Electoral</option>
+        <option value="auditor">Auditor</option>
+        <option value="th">Talento Humano</option>
+        <option value="egresados">Egresados</option>
+        <option value="sec_general">Secretaría General</option>
+        <option value="fac_prog">Facultad / Programa</option>
+      </select>
+    </div>
+    <div id="aprReg_perm" class="perm-box"></div>
+    <div style="margin-top:8px"><label style="font-weight:700">Módulos</label>
+      <div id="aprReg_mods" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;"></div>
+    </div>
+    <div id="aprReg_cronbox" class="hide" style="margin-top:8px">
+      <label style="font-weight:700">Cronograma visible</label>
+      <div id="aprReg_cron" class="cron-radio"></div>
+    </div>
+  </div>
+  <div class="dlg-sop-ft">
+    <button class="btn" onclick="dlgAprobarRegistro.close()">Cancelar</button>
+    <button class="btn p" onclick="confirmarAprobarRegistro()">Crear usuario aprobado</button>
   </div>
 </dialog>
 
