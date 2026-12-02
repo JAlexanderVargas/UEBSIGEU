@@ -5503,7 +5503,7 @@ function renderAnalitica() {
   const personasCenso = Number(VOTANTES.totalPersonasUnicas) || (votantes + (Number(VOTANTES.totalInhabilitados) || 0));
   $('analKpis').innerHTML = kpiCard('Personas en el censo', hayCenso ? fmt(personasCenso) : 'Sin censo', null, null, hayCenso ? 'únicas · habilitadas + inhabilitadas' : 'carga el censo', 't', 'users')
     + kpiCard('Votantes habilitados', hayCenso ? fmt(votantes) : 'Sin censo', hayCenso ? fmt(personasCenso) : null, hayCenso ? pc(votantes, personasCenso) : null, hayCenso ? 'del censo pueden votar' : 'carga el censo', 'd', 'users')
-    + kpiCard('Votos emitidos', fmt(emitidos), hayCenso ? fmt(votantes) : null, participacion, 'de participación', 'g', 'vote')
+    + kpiCard('Votos emitidos', fmt(emitidos), hayCenso ? fmt(votantes) : null, participacion, (hayCenso && emitidos > votantes) ? '⚠️ votos emitidos superan a los habilitados: revisa votos o censo' : 'de participación', (hayCenso && emitidos > votantes) ? 'r' : 'g', 'vote')
     + kpiCard('Votos válidos', fmt(validos), fmt(emitidos), pc(validos, emitidos), 'del total emitido', 'b', 'ok')
     + kpiCard('Votos en blanco', fmt(blancos), fmt(emitidos), pc(blancos, emitidos), 'del total emitido', 'p', 'file')
     + kpiCard('Abstención', hayCenso ? fmt(abstencion) : '—', null, hayCenso ? 100 - participacion : null, 'sin votar', 'o', 'alert')
