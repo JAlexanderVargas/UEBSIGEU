@@ -4193,7 +4193,7 @@ async function genActa() {
     if (data) firmasDB = data;
   }
   const firmaItemHTML = (imgSrc, nombre, cargo) => `
-    <div class="acta-firma-item">
+    <div class="acta-firma-item" data-key="${_attr(_kFirmante(nombre))}">
       <div class="firma-img-wrap">${imgSrc ? `<img src="${imgSrc}" alt="Firma">` : ''}</div>
       <div class="firma-linea"></div>
       <div class="firma-nombre">${esc(nombre || '')}</div>
@@ -4295,9 +4295,12 @@ function actualizarEstadoQR(data) {
   });
 }
 setInterval(() => {
+  if (document.hidden) return;
   const qc = document.getElementById('qrContainer');
-  if (qc && !qc.classList.contains('hide') && !document.hidden) cargarFirmasSupabase();
-}, 8000);
+  const hayActa = document.querySelector('.acta-firma-item[data-key]');
+  if ((qc && !qc.classList.contains('hide')) || hayActa) cargarFirmasSupabase();
+}, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && document.querySelector('.acta-firma-item[data-key]')) cargarFirmasSupabase(); });
 function enviarEnlacePorCorreo() {
   if (!emailjsReady) { toast('EmailJS no configurado'); return; }
   const correo = prompt("Ingresa el correo al que deseas enviar el enlace de firma:");
@@ -4318,12 +4321,42 @@ function enviarEnlacePorCorreo() {
     if (btn) { btn.disabled = false; btn.textContent = '📧 Enviar link por correo'; }
   });
 }
+/* Coloca/quita las firmas directamente en el acta ya generada, sin regenerarla ni recargarla */
+function actualizarFirmasEnActa(data) {
+  const items = [...document.querySelectorAll('.acta-firma-item[data-key]')];
+  if (!items.length) return;
+  const porKey = {};
+  (data || []).forEach(d => { porKey[_kFirmante(d.firmante)] = d; }); // ordenadas asc: gana la última
+  const vistos = new Set();
+  items.forEach(it => {
+    const k = it.dataset.key; vistos.add(k);
+    const wrap = it.querySelector('.firma-img-wrap'); if (!wrap) return;
+    const d = porKey[k], img = wrap.querySelector('img');
+    if (!d || !d.firma_base64) { if (img) img.remove(); return; }
+    if (!img) { const im = document.createElement('img'); im.alt = 'Firma'; im.src = d.firma_base64; wrap.appendChild(im); }
+    else if (img.getAttribute('src') !== d.firma_base64) img.src = d.firma_base64;
+  });
+  // firmantes que no estaban en la lista configurada: se agregan al bloque de firmas del acta
+  const cont = document.getElementById('actaOut');
+  const bloques = cont ? cont.querySelectorAll('.acta-firmas') : [];
+  const ultimo = bloques.length ? bloques[bloques.length - 1] : null;
+  if (!ultimo) return;
+  Object.keys(porKey).forEach(k => {
+    if (vistos.has(k) || !porKey[k].firma_base64) return;
+    const d = porKey[k];
+    const el = document.createElement('div');
+    el.className = 'acta-firma-item'; el.dataset.key = k;
+    el.innerHTML = `<div class="firma-img-wrap"><img src="${d.firma_base64}" alt="Firma"></div><div class="firma-linea"></div><div class="firma-nombre">${esc(d.firmante || '')}</div><div class="firma-cargo">${esc(d.cargo || '')}</div>`;
+    ultimo.appendChild(el);
+  });
+}
 async function cargarFirmasSupabase() {
   if (!supabaseClient) return;
   const actaId = getActaId();
   const { data, error } = await supabaseClient.from(CONFIG.tabla_firmas).select('*').eq('acta_id', actaId).order('fecha', { ascending: true });
   if (error) { console.warn(error); return; }
   actualizarEstadoQR(data);
+  try { actualizarFirmasEnActa(data); } catch (e) { console.warn(e); }
   const grid = $('firmasGridDigital');
   if (!grid) return;
   if (data.length === 0) { grid.innerHTML = '<p class="empty" style="grid-column:1/-1">Aún no hay firmas registradas.</p>'; return; }
@@ -4509,7 +4542,7 @@ async function docsConstruirActa() {
       if (data) firmasDB = data;
     } catch (e) { console.warn(e); }
   }
-  const item = (img, nombre, cargo) => `<div class="acta-firma-item"><div class="firma-img-wrap">${img ? `<img src="${img}" alt="Firma">` : ''}</div><div class="firma-linea"></div><div class="firma-nombre">${esc(nombre || '')}</div><div class="firma-cargo">${esc(cargo || '')}</div></div>`;
+  const item = (img, nombre, cargo) => `<div class="acta-firma-item" data-key="${_attr(_kFirmante(nombre))}"><div class="firma-img-wrap">${img ? `<img src="${img}" alt="Firma">` : ''}</div><div class="firma-linea"></div><div class="firma-nombre">${esc(nombre || '')}</div><div class="firma-cargo">${esc(cargo || '')}</div></div>`;
   const ord = firmasOrdenadas(firmasDB);
   let firmasHTML = '<div class="acta-firmas">' + ord.map(f => item(f.imgBase64, f.nombre, f.cargo)).join('');
   if (!ord.length) firmasHTML += item(null, 'Nombre', 'Cargo') + item(null, 'Nombre', 'Cargo');
@@ -4999,7 +5032,7 @@ function descargarPlantillaVotos() {
    ===================================================================== */
 const fmt = n => Number(n || 0).toLocaleString('es-CO');
 const KPI_ICO = { ok: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>', users: '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>', clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', alert: '<svg viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>', vote: '<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V6l4-3 4 3v5M9 15h6"/></svg>', chart: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>', trophy: '<svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>', build: '<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></svg>', pct: '<svg viewBox="0 0 24 24"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>', file: '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h6"/></svg>', phone: '<svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>' };
-const _PRC = { g: ['#0B7A4B', '#6CBE28', '#e3f4ea'], b: ['#1f6fd1', '#5aa9f5', '#e4f0fd'], p: ['#7d3c98', '#c07ad9', '#f1e4f7'], o: ['#d9730d', '#f7b84b', '#fdebd9'], r: ['#d1433a', '#f08a82', '#fde7e5'], t: ['#1a9a86', '#5fd3c0', '#dcf3ef'], d: ['#0B3B2C', '#3d6b5a', '#eaf1ed'] };
+const _PRC = { g: ['#0B7A4B', '#6CBE28', '#e3f4ea'], b: ['#1f6fd1', '#5aa9f5', '#e4f0fd'], p: ['#7d3c98', '#c07ad9', '#f1e4f7'], o: ['#d9730d', '#f7b84b', '#fdebd9'], r: ['#d1433a', '#f08a82', '#fde7e5'], t: ['#1a9a86', '#5fd3c0', '#dcf3ef'], d: ['#0B3B2C', '#3d6b5a', '#eaf1ed'], k: ['#d6336c', '#f783ac', '#fde4ee'], i: ['#4c4fd6', '#8c8ff0', '#e7e8fc'], y: ['#b08900', '#e6c34a', '#faf3d3'], l: ['#5c940d', '#a6d84b', '#eef7d6'], c: ['#0b8ea8', '#4fc8e0', '#d9f2f8'], m: ['#a61e8f', '#e072cf', '#f8e0f3'], n: ['#8d5524', '#c98f5a', '#f4e6d9'], s: ['#4a5d73', '#8fa3b8', '#e5eaf0'], v: ['#6741d9', '#a58af0', '#ebe5fc'], e: ['#e8590c', '#ff9a5c', '#ffe8d9'], u: ['#1c3d7a', '#5b82c4', '#dfe8f6'], w: ['#2b8a3e', '#74c987', '#dff3e4'] };
 function kpiCard(label, num, of, pct, foot, color, ico) {
   const c = _PRC[color] || _PRC.d;
   return `<div class="kpi-card" style="--acc:${c[0]};--acc2:${c[1]};--soft:${c[2]}"><div class="kpi-top"><span class="kpi-label">${label}</span><span class="kpi-ico">${KPI_ICO[ico] || ''}</span></div><div class="kpi-num">${num}${of !== null && of !== undefined ? `<small>de ${of}</small>` : ''}</div>${pct === null ? '' : `<div class="kpi-bar"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>`}<div class="kpi-foot">${pct === null ? '' : `<b>${pct}%</b> `}${foot}</div></div>`;
@@ -5078,23 +5111,21 @@ function renderCensoData() {
   const pHab = n => hab ? Math.round(n / Math.max(hab, 1) * 100) : 0;
   $('censoKpisTop').innerHTML =
       kpiCard('Censo base comunidad', fmt(total), null, null, 'posibles votantes (manual o archivo de área)', 'd', 'users')
-    + kpiCard('Total personas registradas', fmt(personasTot), total ? fmt(total) : null, total ? Math.min(100, Math.round(personasTot / total * 100)) : null, '1 persona = 1 registro, aunque tenga 2 o 3 roles (habilitadas + inhabilitadas)', 't', 'users')
+    + kpiCard('Total personas registradas', fmt(personasTot), total ? fmt(total) : null, total ? Math.min(100, Math.round(personasTot / total * 100)) : null, '1 persona = 1 registro, aunque tenga 2 o 3 roles (habilitadas + inhabilitadas)', 'u', 'users')
     + kpiCard('Personas únicas habilitadas', fmt(hab), total ? fmt(total) : null, pct, 'pueden votar · 1 persona cuenta una sola vez', 'g', 'ok')
     + kpiCard('Inhabilitados', fmt(inh), total ? fmt(total) : null, pctDes, 'no habilitados para votar', 'r', 'alert')
-    + kpiCard('Solo 1 rol', fmt(solo1), hab ? fmt(hab) : null, pHab(solo1), 'personas con un único rol', 't', 'users')
+    + kpiCard('Solo 1 rol', fmt(solo1), hab ? fmt(hab) : null, pHab(solo1), 'personas con un único rol', 'c', 'users')
     + kpiCard('Con 2 roles', fmt(conDos), hab ? fmt(hab) : null, pHab(conDos), 'ej. Docente + Estudiante (cuentan 1 vez)', 'p', 'users')
-    + kpiCard('Con 3 o más roles', fmt(conTres), hab ? fmt(hab) : null, pHab(conTres), 'ej. Docente + Estudiante + Egresado (cuentan 1 vez)', 'p', 'users')
-    + kpiCard('Con 2 o más roles', fmt(multiRol), hab ? fmt(hab) : null, pHab(multiRol), 'total de personas multi-rol', 'p', 'users')
+    + kpiCard('Con 3 o más roles', fmt(conTres), hab ? fmt(hab) : null, pHab(conTres), 'ej. Docente + Estudiante + Egresado (cuentan 1 vez)', 'm', 'users')
     + kpiCard('Registros de rol (suma)', fmt(regRol), null, null, 'puede ser mayor que las personas: multi-rol cuenta en cada rol', 'b', 'chart')
-    + (filasArch ? kpiCard('Filas del archivo', fmt(filasArch), null, null, 'filas leídas del Excel (antes de unificar personas)', 'd', 'file') : '')
+    + (filasArch ? kpiCard('Filas del archivo', fmt(filasArch), null, null, 'filas leídas del Excel (antes de unificar personas)', 's', 'file') : '')
     + (filasArch ? kpiCard('Filas repetidas unificadas', fmt(dupl), filasArch ? fmt(filasArch) : null, filasArch ? Math.round(dupl / filasArch * 100) : 0, 'mismo documento en varias filas → 1 persona', 'o', 'file') : '')
-    + kpiCard('Diferencia base − habilitados', fmt(difBase), null, pctDif, difBase >= 0 ? 'aún no cargados o fuera de base' : 'habilitados superan la base', difBase >= 0 ? 'o' : 't', 'pct')
-    + kpiCard('Cobertura del base', fmt(pct) + '%', null, pct, hab + ' de ' + fmt(total) + ' del censo base', pct >= 90 ? 'g' : (pct >= 60 ? 'o' : 'r'), 'pct')
-    + kpiCard('Estudiantes (rol)', fmt(tEst), null, regRol ? Math.round(tEst/Math.max(regRol,1)*100) : 0, 'asignaciones de rol estudiante', 'b', 'users')
-    + kpiCard('Docentes (rol)', fmt(tDoc), null, regRol ? Math.round(tDoc/Math.max(regRol,1)*100) : 0, 'asignaciones de rol docente', 'p', 'users')
+    + kpiCard('Diferencia base − habilitados', fmt(difBase), null, pctDif, difBase >= 0 ? 'aún no cargados o fuera de base' : 'habilitados superan la base', 'y', 'pct')
+    + kpiCard('Estudiantes (rol)', fmt(tEst), null, regRol ? Math.round(tEst/Math.max(regRol,1)*100) : 0, 'asignaciones de rol estudiante', 'i', 'users')
+    + kpiCard('Docentes (rol)', fmt(tDoc), null, regRol ? Math.round(tDoc/Math.max(regRol,1)*100) : 0, 'asignaciones de rol docente', 'v', 'users')
     + kpiCard('Egresados (rol)', fmt(tEgr), null, regRol ? Math.round(tEgr/Math.max(regRol,1)*100) : 0, 'asignaciones de rol egresado', 't', 'users')
-    + kpiCard('Presenso / Inclusiones', fmt(tInc), null, hab ? Math.round(tInc/Math.max(hab,1)*100) : 0, 'casos especiales', 'o', 'pct')
-    + kpiCard('Facultades / unidades', fmt(CENSO_DATA.length), null, mayor && tPers ? Math.round(mayor.p / tPers * 100) : 0, mayor ? 'mayor volumen: ' + esc(cleanFac(mayor.fac)) + ' (' + fmt(mayor.p) + ' personas)' : 'sin desglose', 'b', 'build');
+    + kpiCard('Presenso / Inclusiones', fmt(tInc), null, hab ? Math.round(tInc/Math.max(hab,1)*100) : 0, 'casos especiales', 'e', 'pct')
+    + kpiCard('Facultades / unidades', fmt(CENSO_DATA.length), null, mayor && tPers ? Math.round(mayor.p / tPers * 100) : 0, mayor ? 'mayor volumen: ' + esc(cleanFac(mayor.fac)) + ' (' + fmt(mayor.p) + ' personas)' : 'sin desglose', 'l', 'build');
   renderCuadreCenso({ total, hab, inh, personasTot, tEst, tDoc, tEgr, tInc, regRol, multiRol, tPers, combosV, hayDesglose: CENSO_DATA.length > 0 });
   if (CENSO_DATA.length === 0) {
     $('kpisCensoFac').innerHTML = '<p class="empty" style="grid-column:1/-1">No hay datos de censo cargados.</p>';
@@ -5109,15 +5140,12 @@ function renderCensoData() {
   const comboLabel = { est:'Solo Estudiante', doc:'Solo Docente', egr:'Solo Egresado', inc:'Inclusión',
     'doc+est':'Docente + Estudiante', 'doc+egr':'Docente + Egresado', 'egr+est':'Egresado + Estudiante',
     'doc+egr+est':'Docente + Estudiante + Egresado' };
-  const comboHtml = comboEntries.slice(0, 8).map(([k,v]) => {
+  const _cc = ['k','w','e','u','y','c','l','s'];
+  const comboHtml = comboEntries.slice(0, 8).map(([k,v], ix) => {
     const lab = comboLabel[k] || k.replace(/est/g,'Estudiante').replace(/doc/g,'Docente').replace(/egr/g,'Egresado').replace(/\\+/g,' + ');
-    return kpiCard(lab, fmt(v), hab ? fmt(hab) : null, hab ? Math.round(v/Math.max(hab,1)*100) : 0, 'personas con esta combinación', 'd', 'users');
+    return kpiCard(lab, fmt(v), hab ? fmt(hab) : null, hab ? Math.round(v/Math.max(hab,1)*100) : 0, 'personas con esta combinación', _cc[ix % _cc.length], 'users');
   }).join('');
-  $('kpisCensoFac').innerHTML = kpiCard('Asignaciones Estudiante', fmt(tEst), null, sh(tEst), 'no es # de personas si hay multi-rol', 'b', 'users')
-    + kpiCard('Asignaciones Docente', fmt(tDoc), null, sh(tDoc), 'no es # de personas si hay multi-rol', 'p', 'users')
-    + kpiCard('Asignaciones Egresado', fmt(tEgr), null, sh(tEgr), 'no es # de personas si hay multi-rol', 't', 'users')
-    + kpiCard('Suma asignaciones de rol', fmt(totalReg), fmt(hab), hab ? Math.round(totalReg/Math.max(hab,1)*100) : 0, 'vs ' + fmt(hab) + ' personas únicas', 'g', 'chart')
-    + comboHtml;
+  $('kpisCensoFac').innerHTML = comboHtml;
   chartCensoFacInstance = nuevoChart('chartCensoFac', chartCensoFacInstance, {
     type: 'bar',
     data: {
@@ -5501,16 +5529,16 @@ function renderAnalitica() {
   const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
   const unicasCand = personasUnicas(LD.flatMap(c => ppl(c).map(([, p]) => p)));
   const personasCenso = Number(VOTANTES.totalPersonasUnicas) || (votantes + (Number(VOTANTES.totalInhabilitados) || 0));
-  $('analKpis').innerHTML = kpiCard('Personas en el censo', hayCenso ? fmt(personasCenso) : 'Sin censo', null, null, hayCenso ? 'únicas · habilitadas + inhabilitadas' : 'carga el censo', 't', 'users')
+  $('analKpis').innerHTML = kpiCard('Personas en el censo', hayCenso ? fmt(personasCenso) : 'Sin censo', null, null, hayCenso ? 'únicas · habilitadas + inhabilitadas' : 'carga el censo', 'u', 'users')
     + kpiCard('Votantes habilitados', hayCenso ? fmt(votantes) : 'Sin censo', hayCenso ? fmt(personasCenso) : null, hayCenso ? pc(votantes, personasCenso) : null, hayCenso ? 'del censo pueden votar' : 'carga el censo', 'd', 'users')
     + kpiCard('Votos emitidos', fmt(emitidos), hayCenso ? fmt(votantes) : null, participacion, (hayCenso && emitidos > votantes) ? '⚠️ votos emitidos superan a los habilitados: revisa votos o censo' : 'de participación', (hayCenso && emitidos > votantes) ? 'r' : 'g', 'vote')
     + kpiCard('Votos válidos', fmt(validos), fmt(emitidos), pc(validos, emitidos), 'del total emitido', 'b', 'ok')
     + kpiCard('Votos en blanco', fmt(blancos), fmt(emitidos), pc(blancos, emitidos), 'del total emitido', 'p', 'file')
     + kpiCard('Abstención', hayCenso ? fmt(abstencion) : '—', null, hayCenso ? 100 - participacion : null, 'sin votar', 'o', 'alert')
     + kpiCard('Fórmulas', fmt(totalCand), null, pc(aprobadas, totalCand), `aprobadas (${aprobadas})`, 't', 'chart')
-    + kpiCard('Postulaciones', fmt(totalPersonas), null, null, 'principales y suplentes (cargos)', 'b', 'users')
-    + kpiCard('Candidatos únicos', fmt(unicasCand), fmt(totalPersonas), pc(unicasCand, totalPersonas), 'personas distintas por documento', 't', 'users')
-    + kpiCard('Ganadores', fmt(ganadores), null, null, 'cargos con ganador', 'g', 'trophy');
+    + kpiCard('Postulaciones', fmt(totalPersonas), null, null, 'principales y suplentes (cargos)', 'i', 'users')
+    + kpiCard('Candidatos únicos', fmt(unicasCand), fmt(totalPersonas), pc(unicasCand, totalPersonas), 'personas distintas por documento', 'c', 'users')
+    + kpiCard('Ganadores', fmt(ganadores), null, null, 'cargos con ganador', 'y', 'trophy');
   const roles = ['Estudiante', 'Docente', 'Egresado'];
   chartRolesInstance = nuevoChart('chartRoles', chartRolesInstance, { type: 'doughnut', data: { labels: roles, datasets: [{ data: roles.map(r => LD.filter(c => c.rol === r).length), backgroundColor: ['#1f6fd1', '#7d3c98', '#1a9a86'], borderWidth: 3, borderColor: '#fff', hoverOffset: 8 }] }, options: { cutout: '66%', plugins: { legend: { position: 'bottom' }, centerText: { text: fmt(totalCand), sub: 'fórmulas' } } }, plugins: [centerText] });
   chartOrganosInstance = nuevoChart('chartOrganos', chartOrganosInstance, { type: 'bar', data: { labels: ORG_ACTIVOS.map(o => o.replace('Consejo de ', '').replace('Consejo ', '')), datasets: [{ label: 'Fórmulas', data: ORG_ACTIVOS.map(o => LD.filter(c => c.org === o).length), backgroundColor: gradBar('#1f6fd1', '#5aa9f5', false), borderRadius: 10, maxBarThickness: 56 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(11,59,44,.07)' } }, x: { grid: { display: false } } } } });
