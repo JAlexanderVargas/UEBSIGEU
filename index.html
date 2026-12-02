@@ -805,18 +805,6 @@ aside,.side{display:flex;flex-direction:column}
 .mig-tabs .btn.on{background:var(--oscuro);color:#fff;border-color:var(--oscuro)}
 .mig-panel{animation:cardIn .35s ease both}
 
-
-.sop-det{font-size:13px;line-height:1.35;color:#2a4036;margin-bottom:6px;max-width:320px}
-.sop-chips{display:flex;flex-wrap:wrap;gap:4px}
-.sop-chips .tag{font-size:11px;padding:3px 8px}
-#dlgEditSoporte{border:none;border-radius:18px;padding:0;max-width:520px;width:94vw;box-shadow:0 24px 48px -20px rgba(11,59,44,.45)}
-#dlgEditSoporte::backdrop{background:rgba(8,28,22,.45);backdrop-filter:blur(3px)}
-.dlg-sop-hd{padding:18px 20px;background:linear-gradient(120deg,#0B3B2C,#0B7A4B);color:#fff;border-radius:18px 18px 0 0}
-.dlg-sop-hd h3{margin:0;font-size:17px}
-.dlg-sop-bd{padding:18px 20px;display:flex;flex-direction:column;gap:12px;background:#f7fbf8}
-.dlg-sop-bd label{font-weight:700;font-size:12.5px;color:#3d5c4e;display:block;margin-bottom:4px}
-.dlg-sop-ft{padding:12px 20px 18px;display:flex;gap:10px;justify-content:flex-end;background:#fff;border-radius:0 0 18px 18px;border-top:1px solid var(--line)}
-
 </style>
 </head>
 <body class="logged-out">
@@ -1136,26 +1124,10 @@ aside,.side{display:flex;flex-direction:column}
   </div>
   <div class="card wo" style="border-left: 4px solid var(--naranja);">
    <h3>📥 Carga Masiva del Censo (Excel)</h3>
-   <p class="help" style="margin-top:0">Tres formas de carga. Usa la que coincida con el archivo del sistema principal.</p>
-   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:10px">
-     <div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff">
-       <b>👥 Excel personas</b>
-       <p class="help" style="margin:6px 0 10px">Total de votantes. Una fila por persona con <b>Rol</b> (Estudiante / Docente / Egresado). Opcional: Estado.</p>
-       <input type="file" id="fileCensoPersonas" class="in" accept=".xlsx,.xls,.csv" onchange="procesarExcelCensoPersonas(this)" style="width:100%">
-     </div>
-     <div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff">
-       <b>🏛 Excel facultad · personas</b>
-       <p class="help" style="margin:6px 0 10px">Columnas: <b>Rol, Modalidad, Facultad, Programa</b>. Agrupa por facultad y cuenta por rol.</p>
-       <input type="file" id="fileCensoFacultad" class="in" accept=".xlsx,.xls,.csv" onchange="procesarExcelCensoFacultad(this)" style="width:100%">
-     </div>
-     <div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:#f7fbf8">
-       <b>📊 Excel agregado</b>
-       <p class="help" style="margin:6px 0 10px">Formato clásico: Facultad + cantidades (Estudiantes, Docentes, Egresados…).</p>
-       <input type="file" id="fileCenso" class="in" accept=".xlsx,.xls,.csv" onchange="procesarExcelCenso(this)" style="width:100%">
-     </div>
-   </div>
-   <div class="bar" style="margin-top:12px">
-     <button class="btn" onclick="descargarPlantillaCenso()">📄 Descargar plantillas (3 hojas)</button>
+   <div class="bar">
+     <input type="file" id="fileCenso" class="in" accept=".xlsx,.xls,.csv" onchange="procesarExcelCenso(this)" style="width:300px">
+     <button class="btn" onclick="descargarPlantillaCenso()">Descargar Plantilla</button>
+     <span class="sp"></span>
      <span id="statusCenso" style="font-weight:bold;color:var(--ok)"></span>
    </div>
    <div class="kpis" id="kpisCensoFac" style="margin-top:16px"></div>
@@ -4793,25 +4765,6 @@ function renderCensoData() {
   $('tablaCensoDetalle').innerHTML = filas.map((d, i) => `<tr><td class="c">${rankBadge(i)}</td><td><b>${esc(d.fac)}</b></td><td class="c">${fmt(d.est)}</td><td class="c">${fmt(d.doc)}</td><td class="c">${fmt(d.egr)}</td><td class="c" style="color:var(--naranja);font-weight:700;">${fmt(d.inc)}</td><td class="c"><b>${fmt(d.t)}</b></td><td>${barCell(Math.round(d.t / maxT * 100), (totalReg ? (d.t / totalReg * 100).toFixed(1) : 0) + '%', 'g')}</td></tr>`).join('');
   $('tfootCensoDetalle').innerHTML = `<tr><td></td><td>TOTAL</td><td class="c">${fmt(tEst)}</td><td class="c">${fmt(tDoc)}</td><td class="c">${fmt(tEgr)}</td><td class="c">${fmt(tInc)}</td><td class="c">${fmt(totalReg)}</td><td>100%</td></tr>`;
 }
-function _censoKeys(row) {
-  const r = {};
-  Object.keys(row || {}).forEach(k => { r[norm(k).replace(/[^a-z0-9]/g, '')] = row[k]; });
-  return r;
-}
-function _detectCensoFormato(rows) {
-  if (!rows.length) return 'vacio';
-  const r = _censoKeys(rows[0]);
-  // Agregado: tiene columnas de cantidades
-  if (r.estudiantes != null || r.docentes != null || r.egresados != null || r.est != null || r.doc != null || r.egr != null)
-    return 'agregado';
-  // Detallado sistema principal: persona + rol/facultad
-  if (r.documento || r.numerodedocumento || r.identificacion || r.cedula || r.nombre || r.nombres || r.rol || r.tipoderol)
-    return 'detallado';
-  // Si hay facultad y un número genérico
-  if ((r.facultad || r.dependencia) && (r.total || r.cantidad || r.habilitados))
-    return 'agregado';
-  return 'agregado';
-}
 function procesarExcelCenso(input) {
   if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
   const file = input.files[0]; if (!file) return;
@@ -4823,195 +4776,42 @@ function procesarExcelCenso(input) {
       const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
       if (rows.length === 0) { toast('El archivo está vacío'); return; }
-      const formato = _detectCensoFormato(rows);
       CENSO_DATA = [];
-      let totalHab = 0, incCount = 0, deshab = 0;
-
-      if (formato === 'detallado') {
-        // Una fila por persona → agrupar por facultad y rol
-        const bag = {}; // fac -> {est,doc,egr,inc,des}
-        rows.forEach(row => {
-          const r = _censoKeys(row);
-          const facStr = normFacultad(String(r.facultad || r.dependencia || r.unidad || r.programa || 'Sin facultad'));
-          if (!facStr) return;
-          if (!bag[facStr]) bag[facStr] = { est: 0, doc: 0, egr: 0, inc: 0, des: 0 };
-          const rol = String(r.rol || r.tipoderol || r.perfil || r.tipo || '').toLowerCase();
-          const estado = String(r.estado || r.habilitado || r.situacion || 'habilitado').toLowerCase();
-          const esDes = /deshabil|inactiv|exclu|no habil|bloque/.test(estado) || estado === '0' || estado === 'no' || estado === 'false';
-          if (esDes) { bag[facStr].des++; deshab++; return; }
-          if (/docente|profesor|catedrat/.test(rol)) bag[facStr].doc++;
-          else if (/egresad|graduad|alumni/.test(rol)) bag[facStr].egr++;
-          else if (/presenso|inclusi|especial/.test(rol)) bag[facStr].inc++;
-          else bag[facStr].est++; // estudiante / default
-        });
-        Object.keys(bag).forEach(fac => {
-          const b = bag[fac];
-          const total = b.est + b.doc + b.egr + b.inc;
-          CENSO_DATA.push({ fac, est: b.est, doc: b.doc, egr: b.egr, inc: b.inc, total, deshabilitados: b.des });
-          totalHab += total;
-          incCount += b.inc;
-        });
-      } else {
-        // Formato agregado original
-        rows.forEach(row => {
-          const r = _censoKeys(row);
-          const facStr = normFacultad(String(r.facultad || r.dependencia || ''));
-          if (!facStr) return;
-          const est = Number(r.estudiantes || r.est || 0);
-          const doc = Number(r.docentes || r.doc || 0);
-          const egr = Number(r.egresados || r.egr || 0);
-          const inc = Number(r.inclusiones || r.inc || r.presenso || 0);
-          const dh = Number(r.deshabilitados || r.deshab || r.nohabilitados || 0);
-          const total = est + doc + egr + inc;
-          CENSO_DATA.push({ fac: facStr, est, doc, egr, inc, total, deshabilitados: dh });
-          totalHab += total;
-          incCount += inc;
-          deshab += dh;
-        });
-      }
-
+      let totalHab = 0, incCount = 0;
+      rows.forEach(row => {
+        const r = {};
+        Object.keys(row).forEach(k => { const key = norm(k).replace(/[^a-z]/g, ''); r[key] = row[k]; });
+        const facStr = normFacultad(String(r['facultad'] || r['dependencia'] || ''));
+        if (!facStr) return;
+        const est = Number(r['estudiantes'] || r['est'] || 0);
+        const doc = Number(r['docentes'] || r['doc'] || 0);
+        const egr = Number(r['egresados'] || r['egr'] || 0);
+        const inc = Number(r['inclusiones'] || r['inc'] || r['presenso'] || 0);
+        const total = est + doc + egr + inc;
+        CENSO_DATA.push({ fac: facStr, est, doc, egr, inc, total });
+        totalHab += total;
+        incCount += inc;
+      });
       saveCenso();
-      if (!VOTANTES.totalCenso || VOTANTES.totalCenso === 0) {
-        VOTANTES.totalCenso = totalHab + deshab;
-      }
+      if (!VOTANTES.totalCenso || VOTANTES.totalCenso === 0) { VOTANTES.totalCenso = totalHab; }
       VOTANTES.totalHabilitados = totalHab;
       VOTANTES.fechaCorte = new Date().toISOString();
       saveVotantes();
       renderCensoData();
-      const tipoTxt = formato === 'detallado' ? 'detallado (sistema principal)' : 'agregado';
-      $('statusCenso').textContent = `✅ Formato ${tipoTxt}: ${CENSO_DATA.length} facultades · ${totalHab} habilitados` + (deshab ? ` · ${deshab} deshabilitados` : '');
+      $('statusCenso').textContent = `✅ ${CENSO_DATA.length} registros procesados.`;
       $('statusCenso').style.color = 'var(--ok)';
-      lanzarNotificacion('Censo cargado', `${totalHab} habilitados (${tipoTxt}).`);
-      toast(`✅ Censo ${tipoTxt} importado`);
+      lanzarNotificacion('Censo cargado', `${totalHab} habilitados (${incCount} inclusiones).`);
       input.value = '';
     } catch (error) { console.error(error); toast('Error al procesar el archivo.'); }
   };
   reader.readAsArrayBuffer(file);
 }
-
-function _rolCensoBucket(rol) {
-  const r = String(rol || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (/docente|profesor|catedrat/.test(r)) return 'doc';
-  if (/egresad|graduad|alumni/.test(r)) return 'egr';
-  if (/presenso|inclusi|especial/.test(r)) return 'inc';
-  return 'est';
-}
-function _esDeshabilitadoCenso(estado) {
-  const e = String(estado || 'habilitado').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return /deshabil|inactiv|exclu|no habil|bloque/.test(e) || e === '0' || e === 'no' || e === 'false';
-}
-function _aplicarCensoResumen(bag, deshab, label) {
-  CENSO_DATA = [];
-  let totalHab = 0, incCount = 0;
-  Object.keys(bag).sort().forEach(fac => {
-    const b = bag[fac];
-    const total = (b.est || 0) + (b.doc || 0) + (b.egr || 0) + (b.inc || 0);
-    CENSO_DATA.push({
-      fac, est: b.est || 0, doc: b.doc || 0, egr: b.egr || 0, inc: b.inc || 0,
-      total, deshabilitados: b.des || 0, modalidades: b.mods || {}, programas: b.progs || {}
-    });
-    totalHab += total;
-    incCount += b.inc || 0;
-  });
-  saveCenso();
-  if (!VOTANTES.totalCenso || VOTANTES.totalCenso === 0) VOTANTES.totalCenso = totalHab + deshab;
-  VOTANTES.totalHabilitados = totalHab;
-  VOTANTES.fechaCorte = new Date().toISOString();
-  saveVotantes();
-  renderCensoData();
-  const msg = `✅ ${label}: ${CENSO_DATA.length} facultades · ${totalHab} habilitados` + (deshab ? ` · ${deshab} deshabilitados` : '');
-  if ($('statusCenso')) { $('statusCenso').textContent = msg; $('statusCenso').style.color = 'var(--ok)'; }
-  lanzarNotificacion('Censo cargado', msg);
-  toast(msg);
-  return { totalHab, deshab, facs: CENSO_DATA.length };
-}
-/** Excel personas: total votantes; cada fila es una persona con Rol */
-function procesarExcelCensoPersonas(input) {
-  if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
-  const file = input.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    try {
-      const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-      const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
-      if (!rows.length) { toast('El archivo está vacío'); return; }
-      const bag = { 'Censo general': { est: 0, doc: 0, egr: 0, inc: 0, des: 0, mods: {}, progs: {} } };
-      let deshab = 0;
-      rows.forEach(row => {
-        const r = _censoKeys(row);
-        const rol = r.rol || r.tipoderol || r.perfil || r.tipo || '';
-        const estado = r.estado || r.habilitado || r.situacion || 'habilitado';
-        if (_esDeshabilitadoCenso(estado)) { bag['Censo general'].des++; deshab++; return; }
-        const k = _rolCensoBucket(rol);
-        bag['Censo general'][k]++;
-      });
-      // Si hay facultad en el archivo, mejor repartir
-      const hasFac = rows.some(row => {
-        const r = _censoKeys(row);
-        return !!(r.facultad || r.dependencia || r.unidad);
-      });
-      if (hasFac) {
-        const bag2 = {};
-        deshab = 0;
-        rows.forEach(row => {
-          const r = _censoKeys(row);
-          const fac = normFacultad(String(r.facultad || r.dependencia || r.unidad || 'Sin facultad'));
-          if (!bag2[fac]) bag2[fac] = { est: 0, doc: 0, egr: 0, inc: 0, des: 0, mods: {}, progs: {} };
-          const estado = r.estado || r.habilitado || r.situacion || 'habilitado';
-          if (_esDeshabilitadoCenso(estado)) { bag2[fac].des++; deshab++; return; }
-          bag2[fac][_rolCensoBucket(r.rol || r.tipoderol || r.perfil || '')]++;
-        });
-        _aplicarCensoResumen(bag2, deshab, 'Personas (con rol)');
-      } else {
-        _aplicarCensoResumen(bag, deshab, 'Personas (con rol)');
-      }
-      input.value = '';
-    } catch (err) { console.error(err); toast('Error al procesar Excel de personas'); }
-  };
-  reader.readAsArrayBuffer(file);
-}
-/** Excel facultad-personas: Rol, Modalidad, Facultad, Programa */
-function procesarExcelCensoFacultad(input) {
-  if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
-  const file = input.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    try {
-      const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-      const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
-      if (!rows.length) { toast('El archivo está vacío'); return; }
-      const bag = {};
-      let deshab = 0;
-      rows.forEach(row => {
-        const r = _censoKeys(row);
-        const fac = normFacultad(String(r.facultad || r.dependencia || r.unidad || 'Sin facultad'));
-        if (!bag[fac]) bag[fac] = { est: 0, doc: 0, egr: 0, inc: 0, des: 0, mods: {}, progs: {} };
-        const estado = r.estado || r.habilitado || r.situacion || 'habilitado';
-        if (_esDeshabilitadoCenso(estado)) { bag[fac].des++; deshab++; return; }
-        const bucket = _rolCensoBucket(r.rol || r.tipoderol || r.perfil || '');
-        bag[fac][bucket]++;
-        const mod = String(r.modalidad || r.modalida || '').trim();
-        const prog = String(r.programa || r.programas || r.carrera || '').trim();
-        if (mod) bag[fac].mods[mod] = (bag[fac].mods[mod] || 0) + 1;
-        if (prog) bag[fac].progs[prog] = (bag[fac].progs[prog] || 0) + 1;
-      });
-      _aplicarCensoResumen(bag, deshab, 'Facultad · personas');
-      input.value = '';
-    } catch (err) { console.error(err); toast('Error al procesar Excel facultad-personas'); }
-  };
-  reader.readAsArrayBuffer(file);
-}
-
-
 function descargarPlantillaCenso() {
+  const data = [['Facultad', 'Estudiantes', 'Docentes', 'Egresados', 'Presenso / Inclusiones'], ['Facultad de Ingeniería', 1200, 150, 80, 5], ['Facultad de Medicina', 800, 300, 40, 2]];
+  const ws = XLSX.utils.aoa_to_sheet(data);
   const wb = XLSX.utils.book_new();
-  const personas = [['Documento', 'Nombre', 'Rol', 'Estado'], ['1005183471', 'Omar David Jaraba', 'Estudiante', 'Habilitado'], ['10102030', 'Ana López', 'Docente', 'Habilitado'], ['10112233', 'Luis Pérez', 'Egresado', 'Habilitado'], ['10998877', 'Carla Ruiz', 'Estudiante', 'Deshabilitado']];
-  const facPers = [['Rol', 'Modalidad', 'Facultad', 'Programa', 'Documento', 'Nombre', 'Estado'], ['Estudiante', 'Presencial', 'Facultad de Medicina', 'Medicina', '1005183471', 'Omar David Jaraba', 'Habilitado'], ['Docente', 'Presencial', 'Facultad de Ingeniería', 'Sistemas', '10102030', 'Ana López', 'Habilitado'], ['Estudiante', 'Virtual', 'Facultad de Medicina', 'Medicina', '10112233', 'Luis Pérez', 'Deshabilitado'], ['Egresado', 'Presencial', 'Facultad de Psicología', 'Psicología', '10445566', 'María Gómez', 'Habilitado']];
-  const agreg = [['Facultad', 'Estudiantes', 'Docentes', 'Egresados', 'Presenso / Inclusiones', 'Deshabilitados'], ['Facultad de Ingeniería', 1200, 150, 80, 5, 12], ['Facultad de Medicina', 800, 300, 40, 2, 8]];
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(personas), '1_Personas_Rol');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(facPers), '2_Facultad_Personas');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(agreg), '3_Agregado_Cantidades');
-  XLSX.writeFile(wb, 'plantilla-censo-3-formatos.xlsx');
+  XLSX.utils.book_append_sheet(wb, ws, 'Censo');
+  XLSX.writeFile(wb, 'plantilla-censo.xlsx');
 }
 function guardarVotantes() {
   if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
@@ -5270,90 +5070,15 @@ function editarSoporte(id) {
   if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
   const s = SOPORTES.find(x => x.id === id);
   if (!s) return;
-  const m = s.meta || {};
-  $('editSopId').value = s.id;
-  $('dlgSopSub').textContent = formatFechaSoporte(s.fecha) + (m.formsId ? ' · Forms #' + m.formsId : '');
-  $('editSopNombre').value = s.nombre || '';
-  $('editSopDoc').value = s.doc || '';
-  $('editSopMotivo').value = s.motivo || '';
-  $('editSopGestor').value = s.gestor || '';
-  $('editSopEstado').value = s.solucionado ? 'si' : 'no';
-  $('editSopRol').value = m.rol || '';
-  $('editSopFac').value = m.facultad || '';
-  $('editSopProg').value = m.programa || '';
-  $('editSopSem').value = m.semestre || '';
-  $('editSopCorreo').value = m.correo || '';
-  $('editSopCel').value = m.celular || '';
-  $('editSopObs').value = s.observaciones || '';
-  $('dlgEditSoporte').showModal();
-}
-function guardarEditSoporte() {
-  const id = $('editSopId').value;
-  const s = SOPORTES.find(x => x.id === id);
-  if (!s) return;
-  s.nombre = $('editSopNombre').value.trim() || s.nombre;
-  s.doc = $('editSopDoc').value.trim() || s.doc;
-  s.motivo = $('editSopMotivo').value.trim() || s.motivo;
-  s.gestor = $('editSopGestor').value.trim();
-  s.solucionado = $('editSopEstado').value === 'si';
-  s.observaciones = $('editSopObs').value.trim();
-  s.meta = Object.assign({}, s.meta || {}, {
-    rol: $('editSopRol').value.trim(),
-    facultad: $('editSopFac').value.trim(),
-    programa: $('editSopProg').value.trim(),
-    semestre: $('editSopSem').value.trim(),
-    correo: $('editSopCorreo').value.trim(),
-    celular: $('editSopCel').value.trim()
-  });
-  saveSoportes(); renderSoportes();
-  try { $('dlgEditSoporte').close(); } catch (e) {}
-  toast('✅ Caso actualizado');
+  const nuevaObs = prompt('Observaciones:', s.observaciones || '');
+  if (nuevaObs === null) return;
+  s.observaciones = nuevaObs.trim();
+  saveSoportes(); renderSoportes(); toast('✅ Caso actualizado');
 }
 const CANAL_INFO = { 'Teléfono': ['📞', 'b'], 'Teams': ['💬', 'p'], 'Presencial': ['🏢', 'o'], 'Correo': ['✉️', 't'], 'WhatsApp': ['🟢', 'g'], 'Forms': ['📋', 'r'] };
 const AV_COLORS = ['#0B7A4B', '#1f6fd1', '#7d3c98', '#d9730d', '#1a9a86', '#d1433a', '#5b6b73'];
 const avColor = t => AV_COLORS[[...String(t || '?')].reduce((a, ch) => a + ch.charCodeAt(0), 0) % AV_COLORS.length];
-
-function excelSerialToDate(n) {
-  const num = Number(n);
-  if (!Number.isFinite(num) || num < 20000 || num > 80000) return null;
-  // Excel serial (days since 1899-12-30) with fractional time
-  const ms = Math.round((num - 25569) * 86400 * 1000);
-  const d = new Date(ms);
-  return isNaN(d.getTime()) ? null : d;
-}
-function formatFechaSoporte(f) {
-  if (f == null || f === '') return '—';
-  if (typeof f === 'number' || (/^\d+(\.\d+)?$/.test(String(f).trim()) && Number(f) > 20000)) {
-    const d = excelSerialToDate(f);
-    if (d) return d.toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' });
-  }
-  const s = String(f).trim();
-  // ISO or yyyy-mm-dd
-  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ]?(\d{2})?:?(\d{2})?/);
-  if (iso) {
-    const d = new Date(s.includes('T') || s.includes(' ') ? s : s + 'T12:00:00');
-    if (!isNaN(d.getTime())) return d.toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' });
-  }
-  const m = s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-  if (m) {
-    const y = m[3].length === 2 ? ('20' + m[3]) : m[3];
-    return `${m[1].padStart(2,'0')}/${m[2].padStart(2,'0')}/${y}`;
-  }
-  return s.length > 22 ? s.slice(0, 20) + '…' : s;
-}
-function fechaISOsop(f) {
-  if (f == null || f === '') return '';
-  if (typeof f === 'number' || (/^\d+(\.\d+)?$/.test(String(f).trim()) && Number(f) > 20000)) {
-    const d = excelSerialToDate(f);
-    if (d) return d.toISOString().slice(0, 10);
-  }
-  const s = String(f);
-  const m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (m) return `${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
-  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return iso ? iso[0] : '';
-}
-
+function fechaISOsop(f) { const m = String(f || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}` : ''; }
 function renderSoporteDash() {
   const tot = SOPORTES.length;
   const sol = SOPORTES.filter(x => x.solucionado).length;
@@ -5389,27 +5114,8 @@ function renderSoportes() {
   const puedeBorrar = SESSION?.rol === 'administrador' || (puedeEditar('vSoporte') && !esAgente);
   if (lista.length === 0) { $('tablaSoporte').innerHTML = `<tr><td colspan="8" class="empty">${SOPORTES.length ? 'Ningún caso coincide.' : 'No hay registros aún.'}</td></tr>`; return; }
   $('tablaSoporte').innerHTML = lista.map(x => {
-    const acciones = `<button class="ic" onclick="editarSoporte('${x.id}')" title="Editar caso">✎</button>${puedeBorrar ? `<button class="ic" onclick="delSoporte('${x.id}')" title="Eliminar">🗑</button>` : ''}`;
-    const m = x.meta || {};
-    const chips = [
-      m.rol && `<span class="tag b">👤 ${esc(m.rol)}</span>`,
-      m.facultad && `<span class="tag t">🏛 ${esc(m.facultad)}</span>`,
-      m.programa && `<span class="tag p">📚 ${esc(String(m.programa).slice(0,28))}</span>`,
-      m.semestre && `<span class="tag o">Sem. ${esc(m.semestre)}</span>`,
-      m.correo && `<span class="tag g">✉️ ${esc(m.correo)}</span>`,
-      m.celular && `<span class="tag">📱 ${esc(m.celular)}</span>`
-    ].filter(Boolean).join(' ');
-    const detalle = x.observaciones || m.detalle || '';
-    const obsHtml = `${detalle ? `<div class="sop-det">${esc(detalle)}</div>` : '<span style="color:var(--mut)">—</span>'}${chips ? `<div class="sop-chips">${chips}</div>` : ''}`;
-    return `<tr>
-      <td style="white-space:nowrap;font-size:12.5px;font-weight:600;color:#3d5c4e">${esc(formatFechaSoporte(x.fecha))}</td>
-      <td><div class="sop-who"><span class="sop-av" style="background:${avColor(x.nombre)}">${esc(ini(x.nombre))}</span><div><b>${esc(x.nombre)}</b><small>${esc(x.doc)}</small></div></div></td>
-      <td style="max-width:200px"><b style="font-weight:700;color:var(--oscuro)">${esc(x.motivo)}</b></td>
-      <td>${(x.canales || []).map(c => { const i = CANAL_INFO[c] || ['•', '']; return `<span class="tag ${i[1]}">${i[0]} ${esc(c)}</span>`; }).join(' ') || '<span class="tag">N/A</span>'}</td>
-      <td style="font-size:12.5px">${esc(x.gestor) || '<span style="color:var(--mut)">No asignado</span>'}</td>
-      <td>${x.solucionado ? `<span class="pill ok" style="cursor:pointer" onclick="toggleSoporteSolucionado('${x.id}')">✔ Solucionado</span>` : `<span class="pill rev" style="cursor:pointer" onclick="toggleSoporteSolucionado('${x.id}')">⏳ Pendiente</span>`}</td>
-      <td class="sop-obs">${obsHtml}</td>
-      <td class="c" style="white-space:nowrap">${acciones}</td></tr>`;
+    const acciones = `<button class="ic" onclick="editarSoporte('${x.id}')" title="Editar observaciones">✎</button>${puedeBorrar ? `<button class="ic" onclick="delSoporte('${x.id}')" title="Eliminar">🗑</button>` : ''}`;
+    return `<tr><td style="white-space:nowrap;font-size:13px">${esc(x.fecha)}</td><td><div class="sop-who"><span class="sop-av" style="background:${avColor(x.nombre)}">${esc(ini(x.nombre))}</span><div><b>${esc(x.nombre)}</b><small>CC ${esc(x.doc)}</small></div></div></td><td>${esc(x.motivo)}</td><td>${(x.canales || []).map(c => { const i = CANAL_INFO[c] || ['•', '']; return `<span class="tag ${i[1]}">${i[0]} ${esc(c)}</span>`; }).join(' ') || '<span class="tag">N/A</span>'}</td><td>${esc(x.gestor) || '<span style="color:var(--mut)">No asignado</span>'}</td><td>${x.solucionado ? `<span class="pill ok" style="cursor:pointer" onclick="toggleSoporteSolucionado('${x.id}')" title="Clic para marcar pendiente">✔ Solucionado</span>` : `<span class="pill rev" style="cursor:pointer" onclick="toggleSoporteSolucionado('${x.id}')" title="Clic para marcar solucionado">⏳ Pendiente</span>`}</td><td class="sop-obs" title="${esc(x.observaciones || '')}">${esc(x.observaciones || '—')}</td><td class="c" style="white-space:nowrap">${acciones}</td></tr>`;
   }).join('');
   deshabilitarBotonesEdicion();
 }
@@ -5487,37 +5193,31 @@ function mapearFilaForms(row) {
   }
   if (!canales.length) canales = ['Forms'];
   const solucionado = ['si', 'sí', 'yes', 'true', '1', 'x'].includes(String(solRaw || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim());
-  const detalle = (detalleNovedad && String(detalleNovedad).trim() !== String(motivo).trim())
-    ? String(detalleNovedad).trim() : '';
-  let fechaRaw = horaFin || horaInicio || '';
-  if (fechaRaw !== '' && !isNaN(Number(fechaRaw)) && Number(fechaRaw) > 20000) {
-    /* keep serial; formatFechaSoporte lo muestra bien */
-  } else if (!fechaRaw) {
-    fechaRaw = new Date().toISOString();
-  }
+  const obsParts = [];
+  if (detalleNovedad && String(detalleNovedad).trim() !== String(motivo).trim()) obsParts.push(String(detalleNovedad).trim());
+  if (rol) obsParts.push('Rol: ' + rol);
+  if (facultad) obsParts.push('Facultad: ' + facultad);
+  if (programa) obsParts.push('Programa: ' + programa);
+  if (semestre) obsParts.push('Semestre: ' + semestre);
+  if (modalidad) obsParts.push('Modalidad: ' + modalidad);
+  if (correo) obsParts.push('Correo: ' + correo);
+  if (celular) obsParts.push('Celular: ' + celular);
+  if (correoEnviado) obsParts.push('Correo enviado: ' + correoEnviado);
+  if (fechaEnvio) obsParts.push('Fecha envío RTa: ' + fechaEnvio);
+  if (formsId) obsParts.push('Forms Id: ' + formsId);
+  const fecha = horaFin || horaInicio || new Date().toLocaleString('es-CO');
   return {
     id: formsId ? ('forms_' + String(formsId).replace(/\W/g, '_')) : uid(),
-    fecha: fechaRaw,
+    fecha: String(fecha),
     nombre: String(nombre || '').trim(),
     doc: String(doc || '').trim(),
     motivo: String(motivo || 'Reporte Forms').trim(),
     canales,
     gestor: String(gestor).trim(),
     solucionado,
-    observaciones: detalle,
+    observaciones: obsParts.join(' · '),
     origen: 'forms',
-    meta: {
-      rol: rol || '',
-      facultad: facultad || '',
-      programa: programa || '',
-      correo: correo || '',
-      celular: celular || '',
-      semestre: semestre || '',
-      modalidad: modalidad || '',
-      formsId: formsId || null,
-      correoEnviado: correoEnviado || '',
-      fechaEnvio: fechaEnvio || ''
-    }
+    meta: { rol, facultad, programa, correo, celular, semestre, modalidad, formsId: formsId || null }
   };
 }
 
@@ -6645,39 +6345,5 @@ function _guardar(nombre, modulo) {
 }
 [['addFirma', 'vAct'], ['delFirma', 'vAct'], ['updateFirma', 'vAct'], ['toggleDelegado', 'vAct'], ['eliminarFirma', 'vAct'], ['guardarTextoActa', 'vAct'], ['restaurarTextoActa', 'vAct'], ['generarEnlaceFirma', 'vAct'], ['generarQRGrupal', 'vAct'], ['enviarEnlacePorCorreo', 'vAct']].forEach(([f, m]) => _guardar(f, m));
 </script>
-
-<dialog id="dlgEditSoporte">
-  <div class="dlg-sop-hd"><h3>✏️ Editar caso de soporte</h3><p style="margin:4px 0 0;opacity:.85;font-size:12.5px" id="dlgSopSub">—</p></div>
-  <div class="dlg-sop-bd">
-    <input type="hidden" id="editSopId">
-    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
-      <div><label>Nombre</label><input class="in" id="editSopNombre" style="width:100%"></div>
-      <div><label>Documento</label><input class="in" id="editSopDoc" style="width:100%"></div>
-    </div>
-    <div><label>Motivo</label><input class="in" id="editSopMotivo" style="width:100%"></div>
-    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
-      <div><label>Gestionado por</label><input class="in" id="editSopGestor" style="width:100%"></div>
-      <div><label>Estado</label><select class="in" id="editSopEstado" style="width:100%"><option value="no">Pendiente</option><option value="si">Solucionado</option></select></div>
-    </div>
-    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
-      <div><label>Rol</label><input class="in" id="editSopRol" style="width:100%"></div>
-      <div><label>Facultad</label><input class="in" id="editSopFac" style="width:100%"></div>
-    </div>
-    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
-      <div><label>Programa</label><input class="in" id="editSopProg" style="width:100%"></div>
-      <div><label>Semestre</label><input class="in" id="editSopSem" style="width:100%"></div>
-    </div>
-    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
-      <div><label>Correo</label><input class="in" id="editSopCorreo" style="width:100%"></div>
-      <div><label>Celular</label><input class="in" id="editSopCel" style="width:100%"></div>
-    </div>
-    <div><label>Detalle / observaciones</label><textarea class="in" id="editSopObs" rows="3" style="width:100%"></textarea></div>
-  </div>
-  <div class="dlg-sop-ft">
-    <button class="btn" onclick="dlgEditSoporte.close()">Cancelar</button>
-    <button class="btn p" onclick="guardarEditSoporte()">💾 Guardar cambios</button>
-  </div>
-</dialog>
-
 </body>
 </html>
