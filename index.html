@@ -817,12 +817,6 @@ aside,.side{display:flex;flex-direction:column}
 .dlg-sop-bd label{font-weight:700;font-size:12.5px;color:#3d5c4e;display:block;margin-bottom:4px}
 .dlg-sop-ft{padding:12px 20px 18px;display:flex;gap:10px;justify-content:flex-end;background:#fff;border-radius:0 0 18px 18px;border-top:1px solid var(--line)}
 
-
-.pass-wrap{position:relative;display:block}
-.pass-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:transparent;cursor:pointer;font-size:16px;line-height:1;padding:6px;opacity:.7;border-radius:8px}
-.pass-eye:hover{opacity:1;background:rgba(11,59,44,.08)}
-.pass-eye.on{opacity:1}
-
 </style>
 </head>
 <body class="logged-out">
@@ -838,10 +832,7 @@ aside,.side{display:flex;flex-direction:column}
     <label style="font-size:12.5px;font-weight:600;color:var(--mut);display:block;margin-bottom:4px;">Usuario o correo</label>
     <input class="in" id="loginUser" autocomplete="username" style="width:100%;margin-bottom:12px;">
     <label style="font-size:12.5px;font-weight:600;color:var(--mut);display:block;margin-bottom:4px;">Contraseña</label>
-    <div class="pass-wrap" style="position:relative;margin-bottom:16px">
-      <input class="in" id="loginPass" type="password" autocomplete="current-password" style="width:100%;padding-right:44px">
-      <button type="button" class="pass-eye" onclick="togglePassVisibility('loginPass', this)" title="Mostrar u ocultar" aria-label="Ver contraseña">👁</button>
-    </div>
+    <input class="in" id="loginPass" type="password" autocomplete="current-password" style="width:100%;margin-bottom:16px;">
     <div id="loginErr" style="color:var(--alert-line);font-size:12.5px;margin-bottom:10px;min-height:16px;"></div>
     <button class="btn p" id="loginBtn" style="width:100%;padding:12px;font-weight:800" onclick="doLogin()">Ingresar</button>
     <button class="reset-link" onclick="abrirResetDesdeLogin()">¿Olvidaste tu contraseña?</button>
@@ -1133,13 +1124,12 @@ aside,.side{display:flex;flex-direction:column}
       <h3>📊 Avance de habilitación</h3>
       <div class="progress-container" style="margin-bottom:0"><div class="progress-bar-bg"><div class="progress-bar-fill" id="barVotantes" style="width:0%">0%</div></div></div>
       <p class="help" style="margin-top:12px">Fecha y hora de corte: <b id="lblFechaCorte">No definida</b></p>
-      <p class="help" style="margin-top:6px">El <b>censo base comunidad</b> es la cifra de posibles votantes (manual o archivos de TH / Egresados / estudiantes). Se compara con las personas habilitadas cargadas para ver la diferencia.</p>
     </div>
     <div class="card wo">
       <h3>⚙️ Configuración Manual del Censo</h3>
       <div style="display:grid;gap:12px">
-        <div><label>Censo base comunidad (posibles votantes)</label><input class="in" type="number" min="0" id="inpTotalCenso" placeholder="Ej. 5000" style="width:100%"></div>
-        <div><label>Personas habilitadas (total verdadero)</label><input class="in" type="number" min="0" id="inpTotalHabilitados" placeholder="Ej. 4500" style="width:100%"></div>
+        <div><label>Total de personas en el censo base</label><input class="in" type="number" min="0" id="inpTotalCenso" placeholder="Ej. 5000" style="width:100%"></div>
+        <div><label>Personas habilitadas totales</label><input class="in" type="number" min="0" id="inpTotalHabilitados" placeholder="Ej. 4500" style="width:100%"></div>
         <button class="btn p" onclick="guardarVotantes()" style="margin-top:8px">💾 Guardar Totales</button>
       </div>
     </div>
@@ -1477,11 +1467,7 @@ aside,.side{display:flex;flex-direction:column}
         <div><label>Usuario</label><input class="in" id="u_new_user"></div>
         <div><label>Nombre completo</label><input class="in" id="u_new_nombre"></div>
         <div><label>Correo electrónico</label><input class="in" id="u_new_email" type="email"></div>
-        <div><label>Contraseña</label>
-      <div class="pass-wrap" style="position:relative">
-        <input class="in" id="u_new_pass" type="password" style="width:100%;padding-right:44px">
-        <button type="button" class="pass-eye" onclick="togglePassVisibility('u_new_pass', this)" title="Mostrar u ocultar">👁</button>
-      </div></div>
+        <div><label>Contraseña</label><input class="in" id="u_new_pass" type="password"></div>
         <div><label>Rol</label>
           <select class="in" id="u_new_rol" onchange="actualizarPermisosUI('u_new',true)">
             <option value="administrador">Administrador</option>
@@ -1601,15 +1587,9 @@ aside,.side{display:flex;flex-direction:column}
       <label>Usuario</label>
       <input class="in" id="resetUser" placeholder="nombre de usuario" style="width:100%;margin-bottom:12px">
       <label>Nueva contraseña</label>
-      <div class="pass-wrap" style="position:relative;margin-bottom:12px">
-      <input class="in" id="resetPass1" type="password" placeholder="Mínimo 6 caracteres" style="width:100%;padding-right:44px">
-      <button type="button" class="pass-eye" onclick="togglePassVisibility('resetPass1', this)">👁</button>
-    </div>
+      <input class="in" id="resetPass1" type="password" placeholder="Mínimo 6 caracteres" style="width:100%;margin-bottom:12px">
       <label>Confirmar contraseña</label>
-      <div class="pass-wrap" style="position:relative">
-      <input class="in" id="resetPass2" type="password" style="width:100%;padding-right:44px">
-      <button type="button" class="pass-eye" onclick="togglePassVisibility('resetPass2', this)">👁</button>
-    </div>
+      <input class="in" id="resetPass2" type="password" style="width:100%">
       <div id="resetManualMsg" style="font-size:12.5px;margin-top:10px;min-height:18px;"></div>
       <div style="margin-top:16px"><button class="btn p" onclick="cambiarPassManual()">🔧 Cambiar contraseña</button></div>
     </div>
@@ -1765,7 +1745,7 @@ const TEXTO_ACTA_DEFECTO = [
    ESTADO
    ===================================================================== */
 let D = []; CRON = []; FIRMAS = [];
-let VOTANTES = { totalCenso: 0, totalHabilitados: 0, totalInhabilitados: 0, multiRol: 0, totalRegistrosRol: 0, fechaCorte: '', historial: [] };
+let VOTANTES = { totalCenso: 0, totalHabilitados: 0, fechaCorte: '', historial: [] };
 let CENSO_DATA = []; SOPORTES = []; ORG_ACTIVOS = [];
 let CRON_APROB = { ronda: 1, locked: false, required: [], approvals: [] };
 let SESSION = null; LOG = []; ELECCIONES_CERRADAS = false; USERS_CACHE = [];
@@ -2191,13 +2171,6 @@ document.addEventListener('keydown', e => {
   doLogin();
 });
 
-function togglePassVisibility(id, btn) {
-  const el = $(id);
-  if (!el) return;
-  const show = el.type === 'password';
-  el.type = show ? 'text' : 'password';
-  if (btn) { btn.textContent = show ? '🙈' : '👁'; btn.classList.toggle('on', show); }
-}
 async function doLogin() {
   if ($('loginBtn').disabled) return;
   const u = $('loginUser').value.trim();
@@ -4778,25 +4751,13 @@ function renderCensoData() {
   $('lblFechaCorte').textContent = VOTANTES.fechaCorte ? new Date(VOTANTES.fechaCorte).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' }) : 'No definida';
   const filas = CENSO_DATA.map(d => ({ ...d, t: (d.est || 0) + (d.doc || 0) + (d.egr || 0) + (d.inc || 0) })).sort((a, b) => b.t - a.t);
   const mayor = filas[0];
-  let inhArchivo = Number(VOTANTES.totalInhabilitados) || 0;
-  if (!inhArchivo) CENSO_DATA.forEach(d => { inhArchivo += d.deshabilitados || 0; });
-  const deshabCalc = Math.max(0, total - hab);
-  // Preferir inhabilitados del archivo; si no hay, diferencia base − habilitados
-  const inh = inhArchivo || deshabCalc;
-  const pctDes = total > 0 ? Math.round((inh / total) * 100) : 0;
-  const multiRol = Number(VOTANTES.multiRol) || CENSO_DATA.reduce((a, d) => a + (d.multiRol || 0), 0);
-  const regRol = Number(VOTANTES.totalRegistrosRol) || totalReg;
-  const difBase = total - hab; // positivo: base mayor que habilitados cargados
-  const pctDif = total > 0 ? Math.round(Math.abs(difBase) / total * 100) : 0;
-  $('censoKpisTop').innerHTML =
-      kpiCard('Censo base comunidad', fmt(total), null, null, 'manual o por archivo de área', 'd', 'users')
-    + kpiCard('Total personas (verdadero)', fmt(hab), total ? fmt(total) : null, pct, 'habilitadas únicas', 'g', 'ok')
-    + kpiCard('Total registros de rol', fmt(regRol), null, hab ? Math.round(regRol / Math.max(hab, 1) * 100) : 0, 'asignaciones (multi-rol suma más)', 'b', 'chart')
-    + kpiCard('Personas con 2+ roles', fmt(multiRol), hab ? fmt(hab) : null, hab ? Math.round(multiRol / Math.max(hab, 1) * 100) : 0, 'del total de personas', 'p', 'users')
-    + kpiCard('Inhabilitados', fmt(inh), total ? fmt(total) : null, pctDes, 'del censo base', 'r', 'alert')
-    + kpiCard('Diferencia base vs habilitados', fmt(Math.abs(difBase)), null, pctDif, difBase >= 0 ? 'base − habilitados' : 'habilitados > base', difBase >= 0 ? 'o' : 't', 'pct')
-    + kpiCard('Presenso / Inclusiones', fmt(tInc), null, hab ? Math.round(tInc / Math.max(hab, 1) * 100) : 0, 'de los habilitados', 'o', 'pct')
-    + kpiCard('Facultades', fmt(CENSO_DATA.length), null, mayor ? sh(mayor.t) : 0, mayor ? 'tope en ' + esc(cleanFac(mayor.fac)) : 'sin datos', 'b', 'build');
+  const deshab = Math.max(0, total - hab);
+  const pctDes = total > 0 ? Math.round((deshab / total) * 100) : 0;
+  $('censoKpisTop').innerHTML = kpiCard('Censo base', fmt(total), null, pct, 'está habilitado', 'd', 'users')
+    + kpiCard('Habilitados', fmt(hab), total ? fmt(total) : null, pct, 'del censo base', 'g', 'ok')
+    + kpiCard('Deshabilitados', fmt(deshab), total ? fmt(total) : null, pctDes, 'del censo base', 'r', 'alert')
+    + kpiCard('Presenso / Inclusiones', fmt(tInc), null, hab ? Math.round(tInc / hab * 100) : 0, 'de los habilitados', 'o', 'pct')
+    + kpiCard('Facultades', fmt(CENSO_DATA.length), null, mayor ? sh(mayor.t) : 0, mayor ? 'del total en ' + esc(cleanFac(mayor.fac)) : 'sin datos', 'b', 'build');
   if (CENSO_DATA.length === 0) {
     $('kpisCensoFac').innerHTML = '<p class="empty" style="grid-column:1/-1">No hay datos de censo cargados.</p>';
     $('tablaCensoDetalle').innerHTML = '<tr><td colspan="8" class="empty">Sin datos.</td></tr>';
@@ -4957,7 +4918,7 @@ function _esDeshabilitadoCenso(estado) {
   return /deshabil|inactiv|exclu|no habil|bloque/.test(e) || e === '0' || e === 'no' || e === 'false';
 }
 function _emptyBagBag() {
-  return { est: 0, doc: 0, egr: 0, inc: 0, des: 0, personas: 0, multiRol: 0, mods: {}, progs: {} };
+  return { est: 0, doc: 0, egr: 0, inc: 0, des: 0, personas: 0, mods: {}, progs: {} };
 }
 /**
  * bag[fac] = { est, doc, egr, inc, des, personas, mods, progs }
@@ -4966,53 +4927,43 @@ function _emptyBagBag() {
  */
 function _aplicarCensoResumen(bag, deshab, label) {
   CENSO_DATA = [];
-  let totalPersonas = 0, sumRoles = 0, incCount = 0, multiRol = 0, inh = 0;
+  let totalPersonas = 0, sumRoles = 0, incCount = 0;
   Object.keys(bag).sort().forEach(fac => {
     const b = bag[fac];
     const personas = Number(b.personas) || 0;
     const est = b.est || 0, doc = b.doc || 0, egr = b.egr || 0, inc = b.inc || 0;
-    const mr = b.multiRol || 0;
-    const d = b.des || 0;
+    // total de la fila = personas únicas (no suma de roles)
     CENSO_DATA.push({
       fac, est, doc, egr, inc,
       total: personas,
-      deshabilitados: d,
-      multiRol: mr,
+      deshabilitados: b.des || 0,
       rolesAsignaciones: est + doc + egr + inc,
       modalidades: b.mods || {},
       programas: b.progs || {}
     });
     totalPersonas += personas;
     sumRoles += est + doc + egr + inc;
-    multiRol += mr;
-    inh += d;
     incCount += inc;
   });
-  if (deshab && !inh) inh = deshab;
   saveCenso();
-  // Censo base comunidad: no pisar si el usuario ya lo puso a mano
-  if (!VOTANTES.totalCenso || VOTANTES.totalCenso === 0) {
-    VOTANTES.totalCenso = totalPersonas + inh;
-  }
+  if (!VOTANTES.totalCenso || VOTANTES.totalCenso === 0) VOTANTES.totalCenso = totalPersonas + deshab;
   VOTANTES.totalHabilitados = totalPersonas;
-  VOTANTES.totalInhabilitados = inh;
-  VOTANTES.multiRol = multiRol;
-  VOTANTES.totalRegistrosRol = sumRoles;
   VOTANTES.fechaCorte = new Date().toISOString();
   saveVotantes();
   renderCensoData();
-  const extra = multiRol ? ` · ${multiRol} con 2+ roles` : '';
-  const msg = `✅ ${label}: ${totalPersonas} personas · ${sumRoles} registros de rol` + (inh ? ` · ${inh} inhabilitados` : '') + extra;
+  const extra = sumRoles > totalPersonas
+    ? ` · ${sumRoles} asignaciones de rol (multi-rol)`
+    : '';
+  const msg = `✅ ${label}: ${totalPersonas} personas · ${CENSO_DATA.length} facultades` + (deshab ? ` · ${deshab} deshabilitados` : '') + extra;
   if ($('statusCenso')) { $('statusCenso').textContent = msg; $('statusCenso').style.color = 'var(--ok)'; }
   lanzarNotificacion('Censo cargado', msg);
   toast(msg);
-  return { totalPersonas, deshab: inh, facs: CENSO_DATA.length, sumRoles, multiRol };
+  return { totalPersonas, deshab, facs: CENSO_DATA.length, sumRoles };
 }
 function _contarPersonaEnBag(bag, fac, roles, mod, prog) {
   if (!bag[fac]) bag[fac] = _emptyBagBag();
   bag[fac].personas++;
   const uniq = [...new Set(roles)];
-  if (uniq.length >= 2) bag[fac].multiRol = (bag[fac].multiRol || 0) + 1;
   uniq.forEach(k => { if (bag[fac][k] != null) bag[fac][k]++; });
   if (mod) bag[fac].mods[mod] = (bag[fac].mods[mod] || 0) + 1;
   if (prog) bag[fac].progs[prog] = (bag[fac].progs[prog] || 0) + 1;
