@@ -662,6 +662,24 @@ body.logged-in #topbar { display: flex; }
 
 #loginScreen .in { padding: 12px; }
 #btnVerUsuarios{position:relative}
+.seg-box{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0;padding:14px 16px;border:1px solid #bfe3cf;border-radius:14px;background:linear-gradient(180deg,#f3fbf6,#fff)}
+.seg-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:#e3f4ea;flex:none}
+.seg-txt{flex:1;min-width:240px}
+#dlgUsuarios.u-readonly .u-admin-only,#dlgUsuarios.u-readonly .u-act{display:none!important}
+.reg-card{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:linear-gradient(180deg,#fff,#f7fbf8)}
+.reg-head{display:flex;align-items:center;gap:14px}
+.reg-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:#e3f4ea;flex:none}
+.reg-txt{flex:1;min-width:0}
+.reg-title{font-weight:800;font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.reg-estado{font-size:11px;font-weight:800;padding:3px 10px;border-radius:99px;letter-spacing:.2px}
+.reg-estado.on{background:#d9f3e4;color:#0B7A4B}.reg-estado.off{background:#eceff1;color:#607d8b}
+.sw{position:relative;display:inline-block;flex:none;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw-track{display:block;width:58px;height:32px;border-radius:99px;background:#cfd8dc;transition:background .25s;position:relative;box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
+.sw-track i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.28);transition:transform .25s cubic-bezier(.3,.9,.3,1)}
+.sw input:checked + .sw-track{background:linear-gradient(135deg,#0B7A4B,#6CBE28)}
+.sw input:checked + .sw-track i{transform:translateX(26px)}
+.sw input:focus-visible + .sw-track{outline:3px solid #6CBE2866;outline-offset:2px}
 #btnVerUsuarios[data-pend]:not([data-pend="0"])::after{content:attr(data-pend);margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#d1433a;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center}
 
 .user-card {
@@ -1154,6 +1172,14 @@ aside,.side{display:flex;flex-direction:column}
   <div class="card wo" style="border-left: 4px solid var(--naranja);">
    <h3>📥 Carga del censo <span class="tag" style="font-size:11px">opcional</span></h3>
    <p class="help" style="margin-top:0">Elige <b>un</b> método (o ninguno: puedes usar solo el ingreso manual de arriba). Los datos se procesan en tu navegador y <b>solo se guardan los conteos por facultad y rol</b>, no la lista de personas.</p>
+   <div class="seg-box">
+     <div class="seg-ico">🔒</div>
+     <div class="seg-txt">
+       <b>Cargar Excel completo (seguro) <span class="tag g" style="font-size:11px">recomendado</span></b>
+       <p class="help" style="margin:4px 0 0">Sube el archivo con todos los datos (documento, nombre, correo, rol, facultad…). No se guarda ningún nombre, documento ni correo: solo conteos y huellas irreversibles. Si <b>documento + rol + correo</b> son iguales, no se duplica; si cambia el correo o el rol, se cuenta como registro nuevo.</p>
+     </div>
+     <button class="btn p" onclick="abrirCensoSeguro()">📂 Cargar Excel completo</button>
+   </div>
    <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">
      <button type="button" class="btn sm p" id="censoTabExcel" onclick="mostrarModoCenso('excel')">📊 Excel / CSV</button>
      <button type="button" class="btn sm" id="censoTabApi" onclick="mostrarModoCenso('api')">🔌 API / JSON</button>
@@ -1540,7 +1566,7 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
   <div class="dh"><h3>👥 Gestión de usuarios</h3><button onclick="dlgUsuarios.close()">✕</button></div>
   <div class="db">
     <details class="card matriz" style="margin-bottom:12px;"><summary>📋 Matriz de roles y permisos</summary><div id="matrizRoles" class="wrap"></div></details>
-    <div class="card" style="margin-bottom:12px;">
+    <div class="card u-admin-only" style="margin-bottom:12px;">
       <h3>Nuevo usuario</h3>
       <div class="grid">
         <div><label>Usuario</label><input class="in" id="u_new_user"></div>
@@ -1583,13 +1609,17 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
         <label for="u_new_enviar_correo" style="margin:0; font-weight:600; font-size:13px; cursor:pointer;">Enviar credenciales por correo al crear</label>
       </div>
       <div style="margin-top:12px;"><button class="btn p" onclick="crearUsuario()">➕ Crear usuario</button></div>
-      <div class="card" style="margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between">
-          <div>
-            <b>🚪 Registro público</b>
-            <p class="help" style="margin:4px 0 0">Si está activo, en el login aparece “Solicitar registro”. Toda solicitud requiere tu aprobación y asignación de permisos.</p>
+      <div class="card u-admin-only reg-card" style="margin-top:14px">
+        <div class="reg-head">
+          <div class="reg-ico">🚪</div>
+          <div class="reg-txt">
+            <div class="reg-title">Registro público <span id="regEstadoTxt" class="reg-estado off">Desactivado</span></div>
+            <p class="help" style="margin:4px 0 0">Si está activo, el login muestra “Solicitar registro”. Cada solicitud la apruebas tú y asignas los permisos.</p>
           </div>
-          <label class="chip-t" style="cursor:pointer"><input type="checkbox" id="chkRegistroPublico" onchange="toggleRegistroPublico(this.checked)"> <span>Habilitar registro</span></label>
+          <label class="sw" title="Habilitar o deshabilitar el registro público">
+            <input type="checkbox" id="chkRegistroPublico" onchange="toggleRegistroPublico(this.checked)">
+            <span class="sw-track"><i></i></span>
+          </label>
         </div>
         <div id="boxRegPendientes" style="margin-top:12px">
           <b style="font-size:13px">Solicitudes pendientes</b>
@@ -1601,7 +1631,7 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
       </div>
     </div>
     <div class="wrap"><table class="tbl-pro" style="min-width:100%">
-      <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Módulos</th><th>Estado</th><th class="c">Acción</th></tr></thead>
+      <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Módulos</th><th>Estado</th><th class="c u-act">Acción</th></tr></thead>
       <tbody id="tablaUsuarios"></tbody>
     </table></div>
   </div>
@@ -1808,7 +1838,7 @@ const ROLES = {
   lectura:       { label: 'Lectura',       mods: [],  puedeEditar: [],       color: 't' },
   agente_mesa:   { label: 'Agente Mesa de Servicio', mods: ['vSoporte', 'vGanadores', 'vVotantes'], puedeEditar: ['vSoporte'], color: 'o' },
   coordinador:   { label: 'Coordinador Electoral',   mods: ['vCron', 'vSeg', 'vCargaVotos', 'vAct', 'vVac', 'vGanadores', 'vAnal', 'vDocs'], puedeEditar: ['vCron', 'vSeg', 'vCargaVotos', 'vAct'], color: 'p' },
-  registrador:   { label: 'Registrador (SILVIA)', mods: ['vCron', 'vSeg', 'vVotantes', 'vVac', 'vGanadores', 'vAnal', 'vDocs'], puedeEditar: [], color: 'o' },
+  registrador:   { label: 'Registrador (SILVIA)', mods: '*', puedeEditar: '*', color: 'o' },
   auditor:       { label: 'Auditor',       mods: '*', puedeEditar: [], color: 'g' },
   th:            { label: 'Talento Humano',       mods: ['vSeg', 'vCron'], puedeEditar: [], validador: ['th'], cronVista: 'interno', color: 'o' },
   egresados:     { label: 'Egresados',            mods: ['vSeg', 'vCron'], puedeEditar: [], validador: ['eg'], cronVista: 'publico', color: 't' },
@@ -1816,13 +1846,16 @@ const ROLES = {
   fac_prog:      { label: 'Facultad / Programa',  mods: ['vSeg', 'vCron'], puedeEditar: [], validador: ['fp'], cronVista: 'interno', color: 'p' }
 };
 
+/** Administrador y Registrador tienen los mismos permisos; solo el administrador gestiona usuarios. */
+const esAdm = () => SESSION?.rol === 'administrador' || SESSION?.rol === 'registrador';
+const puedeGestUsuarios = () => SESSION?.rol === 'administrador';
 const ROLES_DESC = {
   administrador: 'Acceso total: usuarios, auditoría, cierre de elecciones y todos los módulos.',
   editor: 'Acceso a los módulos asignados. Puedes marcar Lectura o Editar por cada uno.',
   lectura: 'Por defecto solo consulta. Si marcas ✎ Editar en un módulo, podrá editar solo ese.',
   agente_mesa: 'Registra casos de soporte; consulta directorio de ganadores y censo.',
   coordinador: 'Gestiona cronograma, seguimiento, votos y actas; consulta el resto de sus módulos.',
-  registrador: 'Consulta seguimiento, censo, cargos y analítica. Es el único rol, junto al administrador, que puede marcar "Aprobado en SILVIA" (bloquea la fila). No gestiona usuarios ni cierra elecciones.',
+  registrador: 'Mismos permisos que el administrador (todos los módulos, SILVIA, cierre de elecciones, auditoría y respaldos). Única diferencia: no crea ni gestiona usuarios.',
   auditor: 'Consulta todos los módulos y el registro de auditoría. No modifica nada.',
   th: 'Valida solo la columna de Talento Humano y únicamente de los candidatos Docentes.',
   egresados: 'Valida solo la columna de Egresados y únicamente de los candidatos Egresados.',
@@ -1854,7 +1887,7 @@ const TEXTO_ACTA_DEFECTO = [
    ESTADO
    ===================================================================== */
 let D = []; CRON = []; FIRMAS = [];
-let VOTANTES = { totalCenso: 0, totalHabilitados: 0, totalInhabilitados: 0, multiRol: 0, totalRegistrosRol: 0, totalPersonasUnicas: 0, filasArchivo: 0, duplicadosConsolidados: 0, sinDocumento: 0, combos: {}, fechaCorte: '', historial: [] };
+let VOTANTES = { totalCenso: 0, totalHabilitados: 0, totalInhabilitados: 0, multiRol: 0, totalRegistrosRol: 0, totalPersonasUnicas: 0, registrosUnicos: 0, baseAuto: false, filasArchivo: 0, duplicadosConsolidados: 0, sinDocumento: 0, combos: {}, fechaCorte: '', historial: [] };
 let APP_SETTINGS = { registroPublico: false };
 let REGISTROS_PENDIENTES = [];
 let CENSO_DATA = []; SOPORTES = []; ORG_ACTIVOS = [];
@@ -2318,6 +2351,8 @@ function actualizarUIRegistroPublico() {
   if (btn) btn.classList.toggle('hide', !on);
   const ck = $('chkRegistroPublico');
   if (ck) ck.checked = on;
+  const et = $('regEstadoTxt');
+  if (et) { et.textContent = on ? 'Activo' : 'Desactivado'; et.className = 'reg-estado ' + (on ? 'on' : 'off'); }
   renderRegistrosPendientes();
 }
 function _valorConfig(raw) {
@@ -2362,7 +2397,8 @@ async function toggleRegistroPublico(on) {
 async function abrirRegistroPublico() {
   await cargarAjustesPublicos();
   if (!(APP_SETTINGS && APP_SETTINGS.registroPublico)) { toast('Registro no disponible'); return; }
-  ['regUser','regNombre','regEmail','regPass1','regPass2','regMotivo'].forEach(id => { if ($(id)) $(id).value = ''; });
+  ['regNombre','regEmail','regPass1','regPass2','regMotivo'].forEach(id => { if ($(id)) $(id).value = ''; });
+  actualizarPrevUsuarioReg();
   $('dlgRegistroPublico').showModal();
 }
 /** Solicitudes de registro: una fila por solicitud en sis_config con clave reg_<id> */
@@ -2398,15 +2434,22 @@ async function eliminarSolicitudRegistro(id) {
   REGISTROS_PENDIENTES = REGISTROS_PENDIENTES.filter(x => x.id !== id);
   renderRegistrosPendientes();
 }
+function usuarioDesdeCorreo(email) {
+  return String(email || '').trim().toLowerCase().split('@')[0].replace(/[^a-z0-9._-]/g, '');
+}
+function actualizarPrevUsuarioReg() {
+  const u = usuarioDesdeCorreo($('regEmail')?.value || '');
+  if ($('regUserPrev')) $('regUserPrev').textContent = u || '—';
+}
 async function enviarSolicitudRegistro() {
-  const username = ($('regUser')?.value || '').trim().toLowerCase();
   const nombre = ($('regNombre')?.value || '').trim();
   const email = ($('regEmail')?.value || '').trim().toLowerCase();
+  const username = usuarioDesdeCorreo(email);
   const p1 = $('regPass1')?.value || '';
   const p2 = $('regPass2')?.value || '';
   const motivo = ($('regMotivo')?.value || '').trim();
-  if (!username || !nombre || !email || !p1) { toast('Completa usuario, nombre, correo y contraseña'); return; }
-  if (!/^[a-z0-9._-]{3,30}$/.test(username)) { toast('Usuario: 3 a 30 caracteres (letras, números, punto, guion)'); return; }
+  if (!nombre || !email || !p1) { toast('Completa nombre, correo y contraseña'); return; }
+  if (!/^[a-z0-9._-]{3,40}$/.test(username)) { toast('Tu correo debe generar un usuario de 3 a 40 caracteres (letras, números, punto, guion)'); return; }
   if (!/^[^\s@,()]+@[^\s@,()]+\.[^\s@,()]+$/.test(email)) { toast('Correo no válido'); return; }
   if (p1.length < 6) { toast('Contraseña mínimo 6 caracteres'); return; }
   if (p1 !== p2) { toast('Las contraseñas no coinciden'); return; }
@@ -2677,7 +2720,7 @@ function cronVistaDeLista(arr, rolKey) {
 }
 function getCronVista() {
   if (!SESSION) return 'ambos';
-  if (SESSION.rol === 'administrador') return 'ambos';
+  if (esAdm()) return 'ambos';
   const tokens = (SESSION.modulos || []).filter(m => m === CRON_TOK.publico || m === CRON_TOK.interno);
   if (tokens.length) {
     const p = tokens.includes(CRON_TOK.publico), i = tokens.includes(CRON_TOK.interno);
@@ -2709,7 +2752,7 @@ function clavesValidador() {
 function enAlcance(c) {
   if (!c) return false;
   if (!SESSION) return true;
-  if (SESSION.rol === 'administrador') return true;
+  if (esAdm()) return true;
   if (SESSION.rol === 'auditor') return true;
   if (SESSION.rol === 'coordinador') return true;
   if (SESSION.rol === 'editor') return true;
@@ -2728,7 +2771,7 @@ function enAlcance(c) {
 
 function puedeEditar(modulo) {
   if (!SESSION) return false;
-  if (SESSION.rol === 'administrador') return true;
+  if (esAdm()) return true;
   if (ELECCIONES_CERRADAS) return false;
   const rol = ROLES[SESSION.rol]; if (!rol) return false;
   if (rol.validador) return false;
@@ -2744,7 +2787,7 @@ function puedeEditar(modulo) {
 }
 function puedeValidar(campoCheck, cand) {
   if (!SESSION) return false;
-  if (SESSION.rol === 'administrador') return true;
+  if (esAdm()) return true;
   if (ELECCIONES_CERRADAS) return false;
   const rol = ROLES[SESSION.rol]; if (!rol) return false;
   if (rol.validador) {
@@ -2797,7 +2840,7 @@ function aplicarPermisosUI() {
 }
 
 function deshabilitarBotonesEdicion() {
-  if (SESSION?.rol === 'administrador') return;
+  if (esAdm()) return;
   const rol = ROLES[SESSION?.rol];
   const esValidador = !!(rol && rol.validador);
   const noEditable = ELECCIONES_CERRADAS || SESSION?.rol === 'lectura' || SESSION?.rol === 'auditor' || esValidador;
@@ -2823,7 +2866,7 @@ async function limpiarPantalla() {
 }
 
 async function toggleCerrarElecciones() {
-  if (SESSION?.rol !== 'administrador') { toast('Solo el administrador puede cerrar o reabrir elecciones'); return; }
+  if (!esAdm()) { toast('Solo el administrador puede cerrar o reabrir elecciones'); return; }
   const nuevo = !ELECCIONES_CERRADAS;
   const msg = nuevo ? '⚠️ ¿CERRAR LAS ELECCIONES? NADIE podrá editar información.' : '¿Reabrir las elecciones?';
   if (!(await uiConfirm(msg, { titulo: nuevo ? 'Cerrar elecciones' : 'Reabrir elecciones', ok: nuevo ? 'Cerrar elecciones' : 'Reabrir', peligro: nuevo }))) return;
@@ -2847,7 +2890,8 @@ function actualizarBannerCierre() {
 async function abrirUsuarios() {
   try { actualizarUIRegistroPublico(); } catch (e) {}
 
-  if (SESSION?.rol !== 'administrador') { toast('Solo administrador'); return; }
+  if (!esAdm()) { toast('Sin permiso'); return; }
+  try { dlgUsuarios.classList.toggle('u-readonly', !puedeGestUsuarios()); } catch (e) {}
   actualizarPermisosUI('u_new', true);
   renderMatrizRoles();
   await cargarUsuariosDeSupabase();
@@ -2890,7 +2934,7 @@ function renderTablaUsuarios() {
       <td><span class="tag ${ROLES[rol]?.color || 'b'}">${ROLES[rol]?.label || rol}</span></td>
       <td style="font-size:11.5px">${modsLabel}${cronBadge}${rol === 'fac_prog' ? (facultadDeLista(mods) ? ` <span class="rol-validador-badge">🏛️ ${esc(facultadDeLista(mods))}</span>` : ' <span class="rol-validador-badge" style="background:#fde7e5;color:#b5302a">⚠ sin facultad (ve todas)</span>') : ''}</td>
       <td>${activo ? '<span class="pill ok">Activo</span>' : '<span class="pill no">Inactivo</span>'}</td>
-      <td class="c" style="white-space:nowrap">
+      <td class="c u-act" style="white-space:nowrap">
         <button class="ic" title="Editar permisos" onclick="abrirEditarUsuario('${u.id}')">✎</button>
         <button class="ic" title="Restablecer contraseña" onclick="abrirResetParaUsuario('${esc(u[CONFIG.col_user])}','${esc(u.email || '')}')">🔑</button>
         <button class="ic" title="Activar/Desactivar" onclick="toggleActivoUsuario('${u.id}')">${activo ? '⏸' : '▶'}</button>
@@ -2901,6 +2945,7 @@ function renderTablaUsuarios() {
 }
 
 function abrirEditarUsuario(id) {
+  if (!puedeGestUsuarios()) { toast('⛔ El registrador no puede crear ni gestionar usuarios'); return; }
   const u = USERS_CACHE.find(x => x.id === id);
   if (!u) return;
   $('u_edit_id').value = u.id;
@@ -2915,6 +2960,7 @@ function abrirEditarUsuario(id) {
 }
 
 async function guardarEdicionUsuario() {
+  if (!puedeGestUsuarios()) { toast('⛔ El registrador no puede crear ni gestionar usuarios'); return; }
   const id = $('u_edit_id').value;
   const nombre = $('u_edit_nombre').value.trim();
   const email = $('u_edit_email').value.trim();
@@ -2940,6 +2986,7 @@ async function guardarEdicionUsuario() {
 }
 
 async function crearUsuario() {
+  if (!puedeGestUsuarios()) { toast('⛔ El registrador no puede crear ni gestionar usuarios'); return; }
   const username = $('u_new_user').value.trim();
   const nombre = $('u_new_nombre').value.trim();
   const email = $('u_new_email').value.trim();
@@ -2980,6 +3027,7 @@ async function crearUsuario() {
 }
 
 async function toggleActivoUsuario(id) {
+  if (!puedeGestUsuarios()) { toast('⛔ El registrador no puede crear ni gestionar usuarios'); return; }
   if (!supabaseClient) { toast('Sin conexión'); return; }
   const u = USERS_CACHE.find(x => x.id === id); if (!u) return;
   if (u[CONFIG.col_user] === 'admin' && u[CONFIG.col_activo]) { toast('No puedes desactivar al admin principal'); return; }
@@ -2992,6 +3040,7 @@ async function toggleActivoUsuario(id) {
 }
 
 async function eliminarUsuario(id) {
+  if (!puedeGestUsuarios()) { toast('⛔ El registrador no puede crear ni gestionar usuarios'); return; }
   if (!supabaseClient) { toast('Sin conexión'); return; }
   const u = USERS_CACHE.find(x => x.id === id); if (!u) return;
   if (u[CONFIG.col_user] === 'admin') { toast('No puedes eliminar al admin principal'); return; }
@@ -3008,7 +3057,7 @@ async function eliminarUsuario(id) {
    LOG
    ===================================================================== */
 async function abrirLog() {
-  if (!(SESSION?.rol === 'administrador' || SESSION?.rol === 'auditor')) { toast('Sin permiso'); return; }
+  if (!(esAdm() || SESSION?.rol === 'auditor')) { toast('Sin permiso'); return; }
   await cargarLogDeSupabase();
   renderLog();
   dlgLog.showModal();
@@ -3041,7 +3090,7 @@ function renderLog() {
 }
 
 async function limpiarLog() {
-  if (SESSION?.rol !== 'administrador') { toast('Solo administrador'); return; }
+  if (!esAdm()) { toast('Solo administrador'); return; }
   if (!(await uiConfirm('Se borrará todo el registro de auditoría.', { titulo: '¿Borrar el log?', ok: 'Borrar todo' }))) return;
   if (supabaseClient) { try { await supabaseClient.from(CONFIG.tabla_log).delete().neq(CONFIG.col_log_accion, ''); } catch (e) { } }
   LOG = [];
@@ -3351,7 +3400,7 @@ function aplicarModoLectura() {
       if (top) top.after(b); else sec.prepend(b);
     }
     const validadorSeg = (m.key === 'vSeg' && esValidadorRol());
-    const txt = (ELECCIONES_CERRADAS && SESSION.rol !== 'administrador')
+    const txt = (ELECCIONES_CERRADAS && !esAdm())
       ? '🔒 Elecciones cerradas: este módulo está en solo lectura.'
       : '👁 Modo solo lectura: puedes consultar y descargar, pero no editar, eliminar, modificar ni cargar archivos.';
     if (b.textContent !== txt) b.textContent = txt;
@@ -3384,7 +3433,7 @@ function tab(n) {
     $(id).classList.toggle('hide', i + 1 !== n);
     $('n' + (i + 1)).classList.toggle('on', i + 1 === n);
   });
-  if (n === 1) { try { if (SESSION?.rol === 'administrador' || esAprobadorCron()) cargarUsuariosDeSupabase().then(() => renderCronAprobacion()); } catch(e) {} }
+  if (n === 1) { try { if (esAdm() || esAprobadorCron()) cargarUsuariosDeSupabase().then(() => renderCronAprobacion()); } catch(e) {} }
   if (n === 1 /*cron*/) aplicarVistaCron();
   if (n === 2) { aplicarAlcanceSeguimiento(); draw(); }
   if (n === 3) renderCensoData();
@@ -3646,7 +3695,7 @@ function filtered() {
 function rowP(c, w, lab, p, first, n, duplaColor) {
   const [e, m] = estado(c, p), act = CH[c.rol] || [];
   const isVotoBlanco = p.nombre.toUpperCase() === 'VOTO EN BLANCO';
-  const filaLock = _pBloq(p) && SESSION?.rol !== 'administrador';
+  const filaLock = _pBloq(p) && !esAdm();
   const puedeTocarEsteCheck = k => puedeValidar(k, c) && !filaLock;
   const _quien = { th: 'Talento Humano', eg: 'Egresados', sg: 'Secretaría General', fp: 'Facultad / Programa' };
   const chkTraza = (k) => {
@@ -3673,7 +3722,7 @@ function rowP(c, w, lab, p, first, n, duplaColor) {
     : '';
   const puedeNov = puedeValidar('nov', c) && !filaLock;
   const hasAlert = e === 'No habilitado' || e === 'Renunció';
-  const sv = p.silvia || {}, svOn = !!sv.v, svLock = svOn && !!sv.lock, esAdminSv = SESSION?.rol === 'administrador';
+  const sv = p.silvia || {}, svOn = !!sv.v, svLock = svOn && !!sv.lock, esAdminSv = esAdm();
   const puedeSv = !isVotoBlanco && puedeSilvia(c) && (!svLock || esAdminSv);
   const svTraza = sv.at ? `<span class="ck-traza" title="${esc(sv.by || '')} — ${new Date(sv.at).toLocaleString('es-CO')}">${svLock ? '🔒 ' : '✍ '}${esc((sv.by || '').split(' ')[0])} ${new Date(sv.at).toLocaleDateString('es-CO')}</span>` : '';
   const silviaCell = isVotoBlanco ? '<td class="c" style="color:#ccc;">-</td>'
@@ -3758,11 +3807,11 @@ const per = (c, w) => w === 'pri' ? c.pri : c.sup;
 function cyc(id, w, k) {
   const c = D.find(x => x.id === id); if (!c) return;
   if (SESSION && !puedeValidar(k, c)) { toast('⛔ No tienes permiso para marcar esta casilla'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   if (!(CH[c.rol] || []).includes(k)) return;
   const p = per(c, w);
   if (p.nombre.toUpperCase() === 'VOTO EN BLANCO') return;
-  if (_pBloq(p) && SESSION?.rol !== 'administrador') { toast('🔒 Fila bloqueada: aprobada en SILVIA'); draw(); return; }
+  if (_pBloq(p) && !esAdm()) { toast('🔒 Fila bloqueada: aprobada en SILVIA'); draw(); return; }
   p.ck[k] = ({ '': 'ok', ok: 'x', x: '' })[p.ck[k] || ''];
   if (!p.ckMeta) p.ckMeta = {};
   p.ckMeta[k] = { v: p.ck[k], by: SESSION?.nombre || SESSION?.username || 'sistema', at: new Date().toISOString() };
@@ -3778,12 +3827,12 @@ function cyc(id, w, k) {
    únicamente un administrador puede cambiar cualquier validación, novedad o el propio check. */
 function puedeSilvia(c) {
   if (!SESSION) return false;
-  if (SESSION.rol === 'administrador') return true;
+  if (esAdm()) return true;
   if (ELECCIONES_CERRADAS) return false;
   return SESSION.rol === 'registrador';
 }
 const _pBloq = p => !!(p && p.silvia && p.silvia.v && p.silvia.lock);
-const filaBloqueadaPara = c => SESSION?.rol !== 'administrador' && [c?.pri, c?.sup].some(_pBloq);
+const filaBloqueadaPara = c => !esAdm() && [c?.pri, c?.sup].some(_pBloq);
 function toggleSilvia(id, w) {
   const c = D.find(x => x.id === id); if (!c) return;
   const p = per(c, w);
@@ -3802,10 +3851,10 @@ function toggleSilvia(id, w) {
 }
 function setNov(id, w, v) {
   if (SESSION && !puedeValidar('nov', D.find(x => x.id === id))) { toast('⛔ Sin permiso para cambiar novedades'); draw(); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   const c = D.find(x => x.id === id);
   const p = per(c, w);
-  if (_pBloq(p) && SESSION?.rol !== 'administrador') { toast('🔒 Fila bloqueada: aprobada en SILVIA'); draw(); return; }
+  if (_pBloq(p) && !esAdm()) { toast('🔒 Fila bloqueada: aprobada en SILVIA'); draw(); return; }
   p.nov = v;
   if (!p.novMeta) p.novMeta = {};
   p.novMeta = { v, by: SESSION?.nombre || SESSION?.username || 'sistema', at: new Date().toISOString() };
@@ -3818,7 +3867,7 @@ function setNov(id, w, v) {
 async function del(id) {
   if (SESSION && !puedeEditar('vSeg')) { toast('⛔ Sin permiso'); return; }
   if (filaBloqueadaPara(D.find(x => x.id === id))) { toast('🔒 Fila bloqueada: aprobada en SILVIA'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   if (await uiConfirm('Se eliminará la fórmula (principal y suplente).', { titulo: '¿Eliminar fórmula?', ok: 'Eliminar' })) {
     D = D.filter(x => x.id !== id);
     limpiarVotosEnBlancoInvalidos();
@@ -3828,7 +3877,7 @@ async function del(id) {
 }
 async function aprobarTodos() {
   if (SESSION && !puedeEditar('vSeg')) { toast('⛔ Sin permiso'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   if (!(await uiConfirm('Se marcarán todas las validaciones como "Cumple".', { titulo: '¿Aprobar todos?', ok: 'Aprobar todos', peligro: false }))) return;
   let count = 0;
   D.filter(c => ORG_ACTIVOS.includes(c.org) && c.pri.nombre.toUpperCase() !== 'VOTO EN BLANCO').forEach(c => {
@@ -3876,7 +3925,7 @@ function readP(pre, old) {
 function openForm(id) {
   if (SESSION && !puedeEditar('vSeg')) { toast('⛔ Sin permiso'); return; }
   if (filaBloqueadaPara(D.find(x => x.id === id))) { toast('🔒 Fila bloqueada: aprobada en SILVIA'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   
   editId = id || null;
   const c = id ? D.find(x => x.id === id) : {};
@@ -3895,7 +3944,7 @@ function openForm(id) {
 }
 function saveForm() {
   if (SESSION && !puedeEditar('vSeg')) { toast('⛔ Sin permiso'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   const pri = readP('p', editId && D.find(x => x.id === editId).pri);
   if (!pri.nombre) { toast('Escribe el nombre del candidato principal'); return; }
   const rol = $('f_rol').value, org = $('f_org').value, fac = $('f_fac').value;
@@ -4202,7 +4251,7 @@ function listaGan() {
 }
 function toggleGanador(id, isChecked) {
   if (SESSION && !puedeEditar('vAct')) { toast('⛔ Sin permiso'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   const candidato = D.find(c => c.id === id);
   if (!candidato) return;
   if (isChecked) {
@@ -4214,7 +4263,7 @@ function toggleGanador(id, isChecked) {
 }
 function setV(id, k, v) {
   if (SESSION && !puedeEditar('vAct')) { toast('⛔ Sin permiso'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   D.find(x => x.id === id)[k] = v;
   save();
 }
@@ -5015,7 +5064,7 @@ function parseVotos(v) {
 }
 function procesarArchivosVotos(input) {
   if (SESSION && !puedeEditar('vCargaVotos')) { toast('⛔ Sin permiso'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   const files = [...input.files];
   if (files.length === 0) return;
   const organoSeleccionado = $('cargaOrgano').value;
@@ -5137,7 +5186,10 @@ function descargarPlantillaVotos() {
    ===================================================================== */
 const fmt = n => Number(n || 0).toLocaleString('es-CO');
 const KPI_ICO = { ok: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>', users: '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>', clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', alert: '<svg viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>', vote: '<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V6l4-3 4 3v5M9 15h6"/></svg>', chart: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>', trophy: '<svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>', build: '<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></svg>', pct: '<svg viewBox="0 0 24 24"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>', file: '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h6"/></svg>', phone: '<svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>' };
-const _PRC = { g: ['#0B7A4B', '#6CBE28', '#e3f4ea'], b: ['#1f6fd1', '#5aa9f5', '#e4f0fd'], p: ['#7d3c98', '#c07ad9', '#f1e4f7'], o: ['#d9730d', '#f7b84b', '#fdebd9'], r: ['#d1433a', '#f08a82', '#fde7e5'], t: ['#1a9a86', '#5fd3c0', '#dcf3ef'], d: ['#0B3B2C', '#3d6b5a', '#eaf1ed'], k: ['#d6336c', '#f783ac', '#fde4ee'], i: ['#4c4fd6', '#8c8ff0', '#e7e8fc'], y: ['#b08900', '#e6c34a', '#faf3d3'], l: ['#5c940d', '#a6d84b', '#eef7d6'], c: ['#0b8ea8', '#4fc8e0', '#d9f2f8'], m: ['#a61e8f', '#e072cf', '#f8e0f3'], n: ['#8d5524', '#c98f5a', '#f4e6d9'], s: ['#4a5d73', '#8fa3b8', '#e5eaf0'], v: ['#6741d9', '#a58af0', '#ebe5fc'], e: ['#e8590c', '#ff9a5c', '#ffe8d9'], u: ['#1c3d7a', '#5b82c4', '#dfe8f6'], w: ['#2b8a3e', '#74c987', '#dff3e4'] };
+const _PRC = { g: ['#0B7A4B', '#6CBE28', '#e3f4ea'], b: ['#1f6fd1', '#5aa9f5', '#e4f0fd'], p: ['#7d3c98', '#c07ad9', '#f1e4f7'], o: ['#d9730d', '#f7b84b', '#fdebd9'], r: ['#d1433a', '#f08a82', '#fde7e5'], t: ['#1a9a86', '#5fd3c0', '#dcf3ef'], d: ['#0B3B2C', '#3d6b5a', '#eaf1ed'], k: ['#d6336c', '#f783ac', '#fde4ee'], i: ['#4c4fd6', '#8c8ff0', '#e7e8fc'], y: ['#b08900', '#e6c34a', '#faf3d3'], l: ['#5c940d', '#a6d84b', '#eef7d6'], c: ['#0b8ea8', '#4fc8e0', '#d9f2f8'], m: ['#a61e8f', '#e072cf', '#f8e0f3'], n: ['#8d5524', '#c98f5a', '#f4e6d9'], s: ['#4a5d73', '#8fa3b8', '#e5eaf0'], v: ['#6741d9', '#a58af0', '#ebe5fc'], e: ['#e8590c', '#ff9a5c', '#ffe8d9'], u: ['#1c3d7a', '#5b82c4', '#dfe8f6'], w: ['#2b8a3e', '#74c987', '#dff3e4'],
+  q1: ['#e57373', '#ffab91', '#fdeaea'], q2: ['#827717', '#c0ca33', '#f4f6d8'], q3: ['#0288d1', '#4fc3f7', '#e1f3fc'], q4: ['#6a1b4d', '#b45b8f', '#f3e1ec'],
+  q5: ['#00796b', '#4db6ac', '#d9f1ee'], q6: ['#f9a825', '#ffd95a', '#fff5d6'], q7: ['#8e2430', '#c9606c', '#f6e1e3'], q8: ['#5c6bc0', '#9fa8da', '#e8eaf6']
+};
 function kpiCard(label, num, of, pct, foot, color, ico) {
   const c = _PRC[color] || _PRC.d;
   return `<div class="kpi-card" style="--acc:${c[0]};--acc2:${c[1]};--soft:${c[2]}"><div class="kpi-top"><span class="kpi-label">${label}</span><span class="kpi-ico">${KPI_ICO[ico] || ''}</span></div><div class="kpi-num">${num}${of !== null && of !== undefined ? `<small>de ${of}</small>` : ''}</div>${pct === null ? '' : `<div class="kpi-bar"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>`}<div class="kpi-foot">${pct === null ? '' : `<b>${pct}%</b> `}${foot}</div></div>`;
@@ -5176,15 +5228,22 @@ const rankBadge = i => `<span class="rk ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}<
 const barCell = (pct, txt, color) => { const c = _PRC[color] || _PRC.g; return `<div class="bar-cell" style="--acc:${c[0]};--acc2:${c[1]}"><b>${txt}</b><span class="bt"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></span></div>`; };
 
 function renderCensoData() {
-  const total = Number(VOTANTES.totalCenso) || 0;
-  const hab = Number(VOTANTES.totalHabilitados) || 0;
+  let total = Number(VOTANTES.totalCenso) || 0;
+  let hab = Number(VOTANTES.totalHabilitados) || 0;
+  let baseCalculada = false;
+  if (!hab && CENSO_DATA.length) {
+    hab = CENSO_DATA.reduce((a, d) => a + (d.total != null && Number.isFinite(Number(d.total)) ? Number(d.total) : ((d.est || 0) + (d.doc || 0) + (d.egr || 0) + (d.inc || 0))), 0);
+  }
+  let inhArchivo = Number(VOTANTES.totalInhabilitados) || 0;
+  if (!inhArchivo) CENSO_DATA.forEach(d => { inhArchivo += d.deshabilitados || 0; });
+  if (!total && (hab + inhArchivo) > 0) { total = hab + inhArchivo; baseCalculada = true; }
   const pct = total > 0 ? Math.min(100, Math.round((hab / total) * 100)) : 0;
   let tEst = 0, tDoc = 0, tEgr = 0, tInc = 0;
   CENSO_DATA.forEach(d => { tEst += d.est || 0; tDoc += d.doc || 0; tEgr += d.egr || 0; tInc += d.inc || 0; });
   const totalReg = tEst + tDoc + tEgr + tInc;
   const sh = n => totalReg ? Math.round(n / totalReg * 100) : 0;
-  $('inpTotalCenso').value = total || '';
-  $('inpTotalHabilitados').value = hab || '';
+  $('inpTotalCenso').value = Number(VOTANTES.totalCenso) || '';
+  $('inpTotalHabilitados').value = Number(VOTANTES.totalHabilitados) || '';
   $('barVotantes').style.width = pct + '%';
   $('barVotantes').textContent = pct + '%';
   $('lblFechaCorte').textContent = VOTANTES.fechaCorte ? new Date(VOTANTES.fechaCorte).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' }) : 'No definida';
@@ -5195,8 +5254,6 @@ function renderCensoData() {
   }).sort((a, b) => (b.p - a.p) || (b.t - a.t));
   const mayor = filas[0];
   const tPers = filas.reduce((a, d) => a + d.p, 0);
-  let inhArchivo = Number(VOTANTES.totalInhabilitados) || 0;
-  if (!inhArchivo) CENSO_DATA.forEach(d => { inhArchivo += d.deshabilitados || 0; });
   const deshabCalc = Math.max(0, total - hab);
   // Preferir inhabilitados del archivo; si no hay, diferencia base − habilitados
   const inh = inhArchivo || deshabCalc;
@@ -5215,7 +5272,7 @@ function renderCensoData() {
   const solo1 = Math.max(0, hab - multiRol);
   const pHab = n => hab ? Math.round(n / Math.max(hab, 1) * 100) : 0;
   $('censoKpisTop').innerHTML =
-      kpiCard('Censo base comunidad', fmt(total), null, null, 'posibles votantes (manual o archivo de área)', 'd', 'users')
+      kpiCard('Censo base comunidad', fmt(total), null, null, baseCalculada ? 'calculado con las personas cargadas (no hay base manual)' : 'posibles votantes (manual o archivo de área)', 'd', 'users')
     + kpiCard('Total personas registradas', fmt(personasTot), total ? fmt(total) : null, total ? Math.min(100, Math.round(personasTot / total * 100)) : null, '1 persona = 1 registro, aunque tenga 2 o 3 roles (habilitadas + inhabilitadas)', 'u', 'users')
     + kpiCard('Personas únicas habilitadas', fmt(hab), total ? fmt(total) : null, pct, 'pueden votar · 1 persona cuenta una sola vez', 'g', 'ok')
     + kpiCard('Inhabilitados', fmt(inh), total ? fmt(total) : null, pctDes, 'no habilitados para votar', 'r', 'alert')
@@ -5224,7 +5281,8 @@ function renderCensoData() {
     + kpiCard('Con 3 o más roles', fmt(conTres), hab ? fmt(hab) : null, pHab(conTres), 'ej. Docente + Estudiante + Egresado (cuentan 1 vez)', 'm', 'users')
     + kpiCard('Registros de rol (suma)', fmt(regRol), null, null, 'puede ser mayor que las personas: multi-rol cuenta en cada rol', 'b', 'chart')
     + (filasArch ? kpiCard('Filas del archivo', fmt(filasArch), null, null, 'filas leídas del Excel (antes de unificar personas)', 's', 'file') : '')
-    + (filasArch ? kpiCard('Filas repetidas unificadas', fmt(dupl), filasArch ? fmt(filasArch) : null, filasArch ? Math.round(dupl / filasArch * 100) : 0, 'mismo documento en varias filas → 1 persona', 'o', 'file') : '')
+    + (filasArch ? kpiCard('Registros duplicados omitidos', fmt(dupl), filasArch ? fmt(filasArch) : null, filasArch ? Math.round(dupl / filasArch * 100) : 0, 'mismo documento + rol + correo → no se duplica', 'o', 'file') : '')
+    + ((Number(VOTANTES.registrosUnicos) || 0) ? kpiCard('Registros únicos protegidos', fmt(VOTANTES.registrosUnicos), null, null, 'combinaciones distintas de documento + rol + correo', 'n', 'file') : '')
     + kpiCard('Diferencia base − habilitados', fmt(difBase), null, pctDif, difBase >= 0 ? 'aún no cargados o fuera de base' : 'habilitados superan la base', 'y', 'pct')
     + kpiCard('Estudiantes (rol)', fmt(tEst), null, regRol ? Math.round(tEst/Math.max(regRol,1)*100) : 0, 'asignaciones de rol estudiante', 'i', 'users')
     + kpiCard('Docentes (rol)', fmt(tDoc), null, regRol ? Math.round(tDoc/Math.max(regRol,1)*100) : 0, 'asignaciones de rol docente', 'v', 'users')
@@ -5245,7 +5303,7 @@ function renderCensoData() {
   const comboLabel = { est:'Solo Estudiante', doc:'Solo Docente', egr:'Solo Egresado', inc:'Inclusión',
     'doc+est':'Docente + Estudiante', 'doc+egr':'Docente + Egresado', 'egr+est':'Egresado + Estudiante',
     'doc+egr+est':'Docente + Estudiante + Egresado' };
-  const _cc = ['k','w','e','u','y','c','l','s'];
+  const _cc = ['q1','q2','q3','q4','q5','q6','q7','q8'];
   const comboHtml = comboEntries.slice(0, 8).map(([k,v], ix) => {
     const lab = comboLabel[k] || k.replace(/est/g,'Estudiante').replace(/doc/g,'Docente').replace(/egr/g,'Egresado').replace(/\\+/g,' + ');
     return kpiCard(lab, fmt(v), hab ? fmt(hab) : null, hab ? Math.round(v/Math.max(hab,1)*100) : 0, 'personas con esta combinación', _cc[ix % _cc.length], 'users');
@@ -5504,8 +5562,9 @@ function _aplicarCensoResumen(bag, deshab, label, meta) {
   if (deshab && !inh) inh = deshab;
   saveCenso();
   // Censo base comunidad: no pisar si el usuario ya lo puso a mano
-  if (!VOTANTES.totalCenso || VOTANTES.totalCenso === 0) {
+  if (!VOTANTES.totalCenso || VOTANTES.baseAuto === true) {
     VOTANTES.totalCenso = totalPersonas + inh;
+    VOTANTES.baseAuto = true;
   }
   VOTANTES.totalHabilitados = totalPersonas;
   VOTANTES.totalInhabilitados = inh;
@@ -5515,6 +5574,7 @@ function _aplicarCensoResumen(bag, deshab, label, meta) {
   VOTANTES.filasArchivo = meta ? meta.filas : 0;
   VOTANTES.duplicadosConsolidados = meta ? meta.duplicadas : 0;
   VOTANTES.sinDocumento = meta ? meta.sinDoc : 0;
+  VOTANTES.registrosUnicos = meta ? (meta.registros || 0) : 0;
   VOTANTES.combos = {};
   CENSO_DATA.forEach(d => {
     Object.entries(d.combos || {}).forEach(([k,v]) => { VOTANTES.combos[k] = (VOTANTES.combos[k] || 0) + v; });
@@ -5543,6 +5603,200 @@ function _contarPersonaEnBag(bag, fac, roles, mod, prog, cantidad) {
   if (mod) bag[fac].mods[mod] = (bag[fac].mods[mod] || 0) + n;
   if (prog) bag[fac].progs[prog] = (bag[fac].progs[prog] || 0) + n;
 }
+
+/* ============ CARGA SEGURA DEL CENSO COMPLETO ============
+   El Excel se lee SOLO en el navegador. No se guarda ningún nombre, documento ni correo.
+   Se guardan: (1) conteos por facultad y rol, y (2) "huellas" irreversibles (HMAC-SHA256 con una clave que solo conoces tú)
+   para detectar repetidos: misma persona + mismo rol + mismo correo = duplicado; otro correo u otro rol = registro nuevo. */
+const _IDX_PREFIJO = 'censoidx_';
+const _ROL_BIT = { est: 1, doc: 2, egr: 4, inc: 8 };
+const _hexU8 = u8 => Array.from(u8).map(b => b.toString(16).padStart(2, '0')).join('');
+const _u8Hex = h => Uint8Array.from((h.match(/../g) || []).map(x => parseInt(x, 16)));
+async function _idxClaveHmac(pass, saltHex) {
+  if (!(window.crypto && crypto.subtle)) throw new Error('Este navegador o esta conexión no permite protección (usa https).');
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: _u8Hex(saltHex), iterations: 150000, hash: 'SHA-256' }, base, 256);
+  return crypto.subtle.importKey('raw', bits, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+}
+async function _hmCorto(key, texto) {
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(texto)));
+  return _hexU8(sig.slice(0, 8));
+}
+async function _hmLote(key, textos) {
+  const out = new Array(textos.length);
+  for (let i = 0; i < textos.length; i += 800) {
+    const parte = await Promise.all(textos.slice(i, i + 800).map(t => _hmCorto(key, t)));
+    for (let j = 0; j < parte.length; j++) out[i + j] = parte[j];
+  }
+  return out;
+}
+async function _idxMetaServidor() {
+  if (!supabaseClient) return null;
+  const { data, error } = await supabaseClient.from(CONFIG.tabla_config).select(CONFIG.col_config_valor).eq(CONFIG.col_config_clave, _IDX_PREFIJO + 'meta').maybeSingle();
+  if (error) throw error;
+  return _valorConfig(data && data[CONFIG.col_config_valor]);
+}
+async function _idxLeerServidor() {
+  if (!supabaseClient) return null;
+  const { data, error } = await supabaseClient.from(CONFIG.tabla_config).select('*').like(CONFIG.col_config_clave, _IDX_PREFIJO + '%');
+  if (error) throw error;
+  const rows = (data || []).filter(r => String(r[CONFIG.col_config_clave]).startsWith(_IDX_PREFIJO));
+  const kc = r => String(r[CONFIG.col_config_clave]), val = r => _valorConfig(r[CONFIG.col_config_valor]);
+  const m = rows.find(r => kc(r) === _IDX_PREFIJO + 'meta');
+  const meta = m ? val(m) : null;
+  if (!meta) return null;
+  const people = new Map(), keys = new Set();
+  rows.filter(r => kc(r).startsWith(_IDX_PREFIJO + 'p_')).forEach(r => (val(r) || []).forEach(e => people.set(e[0], { mask: e[1], fi: e[2], mi: e[3], pi: e[4], hab: e[5] })));
+  rows.filter(r => kc(r).startsWith(_IDX_PREFIJO + 'k_')).forEach(r => (val(r) || []).forEach(k => keys.add(k)));
+  return { meta, people, keys };
+}
+async function _idxGuardarServidor(idx) {
+  const P = [...idx.people.entries()].map(([h, q]) => [h, q.mask, q.fi, q.mi, q.pi, q.hab]);
+  const K = [...idx.keys];
+  const TP = 3000, TK = 8000;
+  const nP = Math.max(1, Math.ceil(P.length / TP)), nK = Math.max(1, Math.ceil(K.length / TK));
+  idx.meta.np = nP; idx.meta.nk = nK; idx.meta.personas = P.length; idx.meta.registros = K.length; idx.meta.actualizado = new Date().toISOString();
+  const C = CONFIG.col_config_clave, V = CONFIG.col_config_valor;
+  const filas = [{ [C]: _IDX_PREFIJO + 'meta', [V]: JSON.stringify(idx.meta) }];
+  for (let i = 0; i < nP; i++) filas.push({ [C]: _IDX_PREFIJO + 'p_' + i, [V]: JSON.stringify(P.slice(i * TP, (i + 1) * TP)) });
+  for (let i = 0; i < nK; i++) filas.push({ [C]: _IDX_PREFIJO + 'k_' + i, [V]: JSON.stringify(K.slice(i * TK, (i + 1) * TK)) });
+  for (let i = 0; i < filas.length; i += 4) {
+    const { error } = await supabaseClient.from(CONFIG.tabla_config).upsert(filas.slice(i, i + 4), { onConflict: C });
+    if (error) throw error;
+  }
+  const { data: ex } = await supabaseClient.from(CONFIG.tabla_config).select(C).like(C, _IDX_PREFIJO + '%');
+  const nuevas = new Set(filas.map(f => f[C]));
+  const sobran = (ex || []).map(r => r[C]).filter(k => String(k).startsWith(_IDX_PREFIJO) && !nuevas.has(k));
+  if (sobran.length) await supabaseClient.from(CONFIG.tabla_config).delete().in(C, sobran);
+}
+async function _idxProcesarFilas(rows, key, idx) {
+  const out = { filas: rows.length, dupFilas: 0, nuevosReg: 0, sinDoc: 0, nuevasPers: 0 };
+  const info = rows.map(row => {
+    const r = _censoKeys(row);
+    return {
+      doc: _docCenso(r),
+      correo: String(r.correo || r.email || r.correoinstitucional || r.correoelectronico || r.mail || r.correoinst || '').trim().toLowerCase(),
+      roles: _rolesDesdeCelda(r.rol || r.tipoderol || r.perfil || r.tipo || r.roles || ''),
+      des: _esDeshabilitadoCenso(r.estado || r.habilitado || r.situacion || 'habilitado'),
+      fac: normFacultad(String(r.facultad || r.dependencia || r.unidad || 'Sin facultad')),
+      mod: String(r.modalidad || r.modalida || '').trim(),
+      prog: String(r.programa || r.programas || r.carrera || '').trim()
+    };
+  });
+  const textos = [];
+  info.forEach(it => { if (!it.doc) return; textos.push('p|' + it.doc); it.roles.forEach(ro => textos.push('k|' + it.doc + '|' + ro + '|' + it.correo)); });
+  const hs = await _hmLote(key, textos);
+  let c = 0;
+  const pos = (arr, v) => { let i = arr.indexOf(v); if (i < 0) { arr.push(v); i = arr.length - 1; } return i; };
+  info.forEach(it => {
+    if (!it.doc) { out.sinDoc++; return; }
+    const hp = hs[c++]; const hks = it.roles.map(() => hs[c++]);
+    let Q = idx.people.get(hp);
+    if (!Q) { Q = { mask: 0, fi: pos(idx.meta.facs, it.fac), mi: -1, pi: -1, hab: 0 }; idx.people.set(hp, Q); out.nuevasPers++; }
+    let hayNuevo = false;
+    hks.forEach(hk => { if (!idx.keys.has(hk)) { idx.keys.add(hk); hayNuevo = true; out.nuevosReg++; } });
+    if (!hayNuevo) out.dupFilas++;
+    if (!it.des) {
+      if (!Q.hab) { Q.hab = 1; Q.fi = pos(idx.meta.facs, it.fac); }
+      it.roles.forEach(ro => { Q.mask |= (_ROL_BIT[ro] || 0); });
+      if (Q.mi < 0 && it.mod) Q.mi = pos(idx.meta.mods, it.mod);
+      if (Q.pi < 0 && it.prog) Q.pi = pos(idx.meta.progs, it.prog);
+    }
+  });
+  return out;
+}
+function _idxABag(idx) {
+  const bag = {}; let deshab = 0;
+  idx.people.forEach(Q => {
+    const fac = idx.meta.facs[Q.fi] || 'Sin facultad';
+    if (Q.hab) {
+      const roles = Object.keys(_ROL_BIT).filter(k => Q.mask & _ROL_BIT[k]);
+      _contarPersonaEnBag(bag, fac, roles.length ? roles : ['est'], idx.meta.mods[Q.mi] || '', idx.meta.progs[Q.pi] || '', 1);
+    } else {
+      if (!bag[fac]) bag[fac] = _emptyBagBag();
+      bag[fac].des++; deshab++;
+    }
+  });
+  return { bag, deshab };
+}
+async function abrirCensoSeguro() {
+  if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
+  $('csFiles').value = ''; $('csPass').value = ''; $('csProg').textContent = '';
+  const r = document.querySelector('input[name="csModo"][value="agregar"]'); if (r) r.checked = true;
+  $('csEstado').textContent = 'Consultando lo ya protegido…';
+  $('csBorrar').style.display = esAdm() ? '' : 'none';
+  dlgCensoSeguro.showModal();
+  try {
+    const m = await _idxMetaServidor();
+    $('csEstado').innerHTML = m
+      ? `Ya hay <b>${fmt(m.personas || 0)}</b> personas y <b>${fmt(m.registros || 0)}</b> registros protegidos (actualizado ${m.actualizado ? new Date(m.actualizado).toLocaleString('es-CO') : '—'}). Usa <b>la misma clave de protección</b> para agregar más archivos.`
+      : 'Aún no hay censo protegido. La clave que escribas será la de este censo: <b>guárdala</b>, no se puede recuperar.';
+  } catch (e) { $('csEstado').textContent = 'No pude consultar el estado (' + (e.message || e) + '). Puedes continuar.'; }
+}
+async function ejecutarCensoSeguro() {
+  if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
+  const files = [...($('csFiles').files || [])];
+  const pass = $('csPass').value;
+  const modo = document.querySelector('input[name="csModo"]:checked')?.value || 'agregar';
+  if (!files.length) { toast('Selecciona al menos un archivo Excel o CSV'); return; }
+  if (pass.length < 8) { toast('La clave de protección debe tener mínimo 8 caracteres'); return; }
+  if (modo === 'reemplazar' && !confirm('Se descartará el censo protegido anterior y se empezará de cero con estos archivos. ¿Continuar?')) return;
+  const btn = $('csBtn'); btn.disabled = true;
+  const st = t => { $('csProg').textContent = t; };
+  try {
+    st('Preparando protección…');
+    let idx = modo === 'agregar' ? await _idxLeerServidor() : null;
+    let key;
+    if (idx) {
+      key = await _idxClaveHmac(pass, idx.meta.salt);
+      if ((await _hmCorto(key, 'unbosque-censo-v1')) !== idx.meta.check) { toast('❌ Esa no es la clave de protección del censo ya cargado'); st(''); return; }
+    } else {
+      const salt = _hexU8(crypto.getRandomValues(new Uint8Array(16)));
+      key = await _idxClaveHmac(pass, salt);
+      idx = { meta: { v: 1, salt, check: await _hmCorto(key, 'unbosque-censo-v1'), facs: [], mods: [], progs: [] }, people: new Map(), keys: new Set() };
+    }
+    const tot = { filas: 0, dupFilas: 0, nuevosReg: 0, sinDoc: 0, nuevasPers: 0 };
+    for (const f of files) {
+      st('Leyendo ' + f.name + '…');
+      const wb = XLSX.read(new Uint8Array(await f.arrayBuffer()), { type: 'array' });
+      for (const sn of wb.SheetNames) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '' });
+        if (!rows.length) continue;
+        const r0 = _censoKeys(rows[0]);
+        if (!_DOC_KEYS.some(k => k in r0)) continue;
+        st(`Protegiendo y revisando repetidos: ${f.name} · ${sn} (${rows.length.toLocaleString('es-CO')} filas)…`);
+        const o = await _idxProcesarFilas(rows, key, idx);
+        Object.keys(tot).forEach(k => { tot[k] += o[k]; });
+      }
+    }
+    if (!tot.filas) { toast('No encontré filas con una columna de documento (Documento, Cédula, Identificación…)'); st(''); return; }
+    st('Guardando huellas protegidas…');
+    let guardado = true;
+    try { await _idxGuardarServidor(idx); } catch (e) { guardado = false; console.error(e); }
+    const { bag, deshab } = _idxABag(idx);
+    _aplicarCensoResumen(bag, deshab, 'Censo completo (seguro)', { filas: tot.filas, duplicadas: tot.dupFilas, sinDoc: tot.sinDoc, registros: idx.keys.size });
+    try { registrarLog('Carga de censo completo (seguro)', 'Censo', `${tot.filas} filas · ${tot.nuevosReg} registros nuevos · ${tot.dupFilas} repetidos omitidos`); } catch (e) {}
+    $('csFiles').value = ''; $('csPass').value = '';
+    try { dlgCensoSeguro.close(); } catch (e) {}
+    toast(`✅ ${fmt(tot.filas)} filas · ${fmt(tot.nuevosReg)} registros nuevos · ${fmt(tot.dupFilas)} repetidos omitidos` + (tot.sinDoc ? ` · ${fmt(tot.sinDoc)} sin documento (no cargadas)` : '') + (guardado ? '' : ' · ⚠️ no se pudo guardar el control de repetidos en el servidor'));
+  } catch (e) {
+    console.error(e);
+    toast('❌ ' + (e.message || e));
+  } finally {
+    btn.disabled = false;
+  }
+}
+async function borrarCensoProtegido() {
+  if (!esAdm()) { toast('⛔ Sin permiso'); return; }
+  if (!confirm('Se borrará el control de repetidos (huellas) del servidor. Los conteos actuales no cambian. ¿Continuar?')) return;
+  try {
+    const { error } = await supabaseClient.from(CONFIG.tabla_config).delete().like(CONFIG.col_config_clave, _IDX_PREFIJO + '%');
+    if (error) throw error;
+    $('csEstado').textContent = 'Control de repetidos borrado. La próxima carga empieza de cero.';
+    toast('Control de repetidos borrado');
+  } catch (e) { toast('❌ ' + (e.message || e)); }
+}
+
 /** Excel personas: total votantes; cada fila es una persona con Rol (puede traer varios roles) */
 function procesarExcelCensoPersonas(input) {
   if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
@@ -5646,13 +5900,14 @@ function descargarPlantillaCenso() {
 }
 function guardarVotantes() {
   if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   const total = Number($('inpTotalCenso').value);
   const hab = Number($('inpTotalHabilitados').value);
   if (total < 0 || hab < 0) { toast('No pueden ser negativos'); return; }
   if (hab > total) { toast('Los habilitados no pueden superar el total'); return; }
   const now = new Date();
   VOTANTES.totalCenso = total;
+  VOTANTES.baseAuto = false;
   VOTANTES.totalHabilitados = hab;
   VOTANTES.totalPersonasUnicas = 0; // se recalcula como habilitados + inhabilitados
   VOTANTES.fechaCorte = now.toISOString();
@@ -5871,7 +6126,7 @@ function guardarSoporte() {
   const rol = ROLES[SESSION?.rol];
   const puedeRegistrar = puedeEditar('vSoporte') || SESSION?.rol === 'agente_mesa';
   if (SESSION && !puedeRegistrar) { toast('⛔ Sin permiso'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   const nombre = $('sop_nombre').value.trim();
   const doc = $('sop_doc').value.trim();
   const motivo = $('sop_motivo').value.trim();
@@ -5896,14 +6151,14 @@ function guardarSoporte() {
 function toggleSoporteSolucionado(id) {
   const puede = puedeEditar('vSoporte') || SESSION?.rol === 'agente_mesa';
   if (SESSION && !puede) { toast('⛔ Sin permiso'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   const s = SOPORTES.find(x => x.id === id);
   if (s) { s.solucionado = !s.solucionado; saveSoportes(); renderSoportes(); toast(s.solucionado ? '✅ Solucionado' : '⏳ Pendiente'); }
 }
 function editarSoporte(id) {
   const puede = puedeEditar('vSoporte') || SESSION?.rol === 'agente_mesa';
   if (SESSION && !puede) { toast('⛔ Sin permiso'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   const s = SOPORTES.find(x => x.id === id);
   if (!s) return;
   const m = s.meta || {};
@@ -6025,7 +6280,7 @@ function asegurarNroSoportes() {
 }
 const _ORIGEN_SOP = { 'power-automate': '⚡ Power Automate', forms: 'Forms', 'forms-excel': 'Forms (Excel)', api: 'API', 'api-paste': 'API (JSON)', scrape: 'Web', manual: 'Manual' };
 function renderSoportes() {
-  if (asegurarNroSoportes() && (SESSION?.rol === 'administrador' || puedeEditar('vSoporte') || SESSION?.rol === 'agente_mesa')) saveSoportes();
+  if (asegurarNroSoportes() && (esAdm() || puedeEditar('vSoporte') || SESSION?.rol === 'agente_mesa')) saveSoportes();
   renderSoporteDash();
   const q = norm($('sopBuscar') ? $('sopBuscar').value : '');
   const fe = $('sopFiltroEstado') ? $('sopFiltroEstado').value : '';
@@ -6034,7 +6289,7 @@ function renderSoportes() {
   const lista = [...SOPORTES].reverse().filter(x => (!q || norm(textoBusq(x)).includes(q)) && (!fe || (fe === 'si') === !!x.solucionado) && (!fc || (x.canales || []).includes(fc)));
   $('sopCount').textContent = `${lista.length} de ${SOPORTES.length} casos`;
   const esAgente = SESSION?.rol === 'agente_mesa';
-  const puedeBorrar = SESSION?.rol === 'administrador' || (puedeEditar('vSoporte') && !esAgente);
+  const puedeBorrar = esAdm() || (puedeEditar('vSoporte') && !esAgente);
   if (lista.length === 0) { $('tablaSoporte').innerHTML = `<tr><td colspan="15" class="empty">${SOPORTES.length ? 'Ningún caso coincide.' : 'No hay registros aún.'}</td></tr>`; return; }
   const vacio = '<span style="color:var(--mut)">—</span>';
   $('tablaSoporte').innerHTML = lista.map(x => {
@@ -6090,7 +6345,7 @@ function _sopActualizarSel(lista, puedeBorrar) {
   if (ba) ba.style.display = (puedeBorrar && SOPORTES.length) ? '' : 'none';
   if (all) { all.style.display = puedeBorrar ? '' : 'none'; all.checked = _sopListaVisible.length > 0 && _sopListaVisible.every(x => SOP_SEL.has(x.id)); }
 }
-function _sopPuedeBorrar() { return SESSION?.rol !== 'agente_mesa' && (SESSION?.rol === 'administrador' || puedeEditar('vSoporte')); }
+function _sopPuedeBorrar() { return SESSION?.rol !== 'agente_mesa' && (esAdm() || puedeEditar('vSoporte')); }
 function toggleSopSel(id, on) { if (on) SOP_SEL.add(id); else SOP_SEL.delete(id); _sopActualizarSel(null, true); const tr = event && event.target && event.target.closest('tr'); if (tr) tr.classList.toggle('sel-row', on); }
 function toggleSopSelAll(on) { _sopListaVisible.forEach(x => on ? SOP_SEL.add(x.id) : SOP_SEL.delete(x.id)); renderSoportes(); }
 function _sopBorrarIds(ids) {
@@ -6103,20 +6358,20 @@ function _sopBorrarIds(ids) {
 }
 async function eliminarSopSeleccionados() {
   if (!_sopPuedeBorrar()) { toast('⛔ Sin permiso para eliminar'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   const ids = [...SOP_SEL]; if (!ids.length) return;
   if (await uiConfirm(`Se eliminarán ${ids.length} caso(s) seleccionado(s). Esta acción no se puede deshacer.`, { titulo: '¿Eliminar seleccionados?', ok: 'Eliminar' })) { _sopBorrarIds(ids); toast(`🗑 ${ids.length} caso(s) eliminado(s)`); }
 }
 async function eliminarSopTodo() {
   if (!_sopPuedeBorrar()) { toast('⛔ Sin permiso para eliminar'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   const n = SOPORTES.length; if (!n) return;
   if (await uiConfirm(`Se eliminarán TODOS los casos de soporte (${n}), no solo los visibles. Esta acción no se puede deshacer.`, { titulo: '¿Eliminar todo el registro?', ok: 'Eliminar todo' })) { _sopBorrarIds(SOPORTES.map(x => x.id)); toast(`🗑 ${n} caso(s) eliminado(s)`); }
 }
 async function delSoporte(id) {
   if (SESSION?.rol === 'agente_mesa') { toast('⛔ No puedes eliminar casos'); return; }
   if (SESSION && !puedeEditar('vSoporte')) { toast('⛔ Sin permiso'); return; }
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   if (await uiConfirm('Se eliminará el registro de soporte.', { titulo: '¿Eliminar registro?', ok: 'Eliminar' })) { const _x = SOPORTES.find(y => y.id === id); const _fid = _x && _x.meta && _x.meta.formsId; if (_fid) { APP_SETTINGS.sopIgnorados = [...new Set([...(APP_SETTINGS.sopIgnorados || []), String(_fid)])]; saveAppSettings(); } SOPORTES = SOPORTES.filter(x => x.id !== id); saveSoportes(); renderSoportes(); }
 }
 function descargarPlantillaForms() {
@@ -6245,7 +6500,7 @@ function _importarFilasSoporte(rows, origenLabel, opts) {
   return { count, actualizados };
 }
 async function importarSoporteDesdeAPI() {
-  if (SESSION && !puedeEditar('vSoporte') && SESSION?.rol !== 'administrador') { toast('⛔ Sin permiso'); return; }
+  if (SESSION && !puedeEditar('vSoporte') && !esAdm()) { toast('⛔ Sin permiso'); return; }
   const url = ($('sopApiUrl')?.value || '').trim();
   if (!url) { toast('Indica la URL de la API'); return; }
   $('statusApi').textContent = '⏳ Consultando API…';
@@ -6266,7 +6521,7 @@ async function importarSoporteDesdeAPI() {
   }
 }
 function importarSoporteDesdeJSONPegado() {
-  if (SESSION && !puedeEditar('vSoporte') && SESSION?.rol !== 'administrador') { toast('⛔ Sin permiso'); return; }
+  if (SESSION && !puedeEditar('vSoporte') && !esAdm()) { toast('⛔ Sin permiso'); return; }
   try {
     let data = JSON.parse($('sopApiJson')?.value || '[]');
     if (!Array.isArray(data) && data.value) data = data.value;
@@ -6279,7 +6534,7 @@ function importarSoporteDesdeJSONPegado() {
   }
 }
 async function importarSoporteDesdeScrape() {
-  if (SESSION && !puedeEditar('vSoporte') && SESSION?.rol !== 'administrador') { toast('⛔ Sin permiso'); return; }
+  if (SESSION && !puedeEditar('vSoporte') && !esAdm()) { toast('⛔ Sin permiso'); return; }
   let url = ($('sopScrapeUrl')?.value || '').trim();
   if (!url) { toast('Indica la URL'); return; }
   $('statusScrape').textContent = '⏳ Extrayendo…';
@@ -6526,7 +6781,7 @@ function previewTipoRow(el) {
   row.style.background = 'linear-gradient(90deg,' + soft + ' 0%,#fff 55%)';
 }
 function abrirGestorListas(modo) {
-  if (SESSION && SESSION.rol !== 'administrador' && !(typeof puedeEditar === 'function' && puedeEditar('vCron'))) {
+  if (SESSION && !esAdm() && !(typeof puedeEditar === 'function' && puedeEditar('vCron'))) {
     toast('⛔ Solo administrador o con permiso de edición'); return;
   }
   _listaModo = modo || 'facultades';
@@ -6710,13 +6965,13 @@ function guardarListaActual() {
 /* ===== Aprobación del cronograma ===== */
 function esAprobadorCron() {
   if (!SESSION) return false;
-  if (SESSION.rol === 'administrador') return true;
+  if (esAdm()) return true;
   const m = SESSION.modulos || [];
   return m.includes('aprobador') || m.includes('aprobador:cron');
 }
 function esFirmanteActa() {
   if (!SESSION) return false;
-  if (SESSION.rol === 'administrador') return true;
+  if (esAdm()) return true;
   const m = SESSION.modulos || [];
   return m.includes('firmante_acta');
 }
@@ -6725,8 +6980,8 @@ function cronBloqueado() {
 }
 function puedeEditarCronograma() {
   if (!SESSION) return false;
-  if (cronBloqueado() && SESSION.rol !== 'administrador') return false;
-  if (cronBloqueado() && SESSION.rol === 'administrador') return true; // admin puede, pero pedirá nueva ronda
+  if (cronBloqueado() && !esAdm()) return false;
+  if (cronBloqueado() && esAdm()) return true; // admin puede, pero pedirá nueva ronda
   return puedeEditar('vCron');
 }
 function aprobadoresRequeridos() {
@@ -6811,7 +7066,7 @@ function renderCronAprobacion() {
   if (yaAprobe() && !locked) {
     acciones += `<span class="tag g">Ya aprobaste esta ronda</span>`;
   }
-  if (SESSION?.rol === 'administrador') {
+  if (esAdm()) {
     if (locked) {
       acciones += ` <button class="btn sm" onclick="nuevaRondaAprobacion()">🔄 Nueva ronda (desbloquear para editar)</button>`;
     } else if (acts.length) {
@@ -6866,7 +7121,7 @@ async function aprobarCronograma() {
   registrarLog('Aprobar cronograma', 'Cronograma', 'Ronda ' + ronda);
 }
 async function nuevaRondaAprobacion() {
-  if (SESSION?.rol !== 'administrador') { toast('⛔ Solo administrador'); return; }
+  if (!esAdm()) { toast('⛔ Solo administrador'); return; }
   if (!(await uiConfirm('Se abrirá una nueva ronda de aprobación. El cronograma se podrá editar hasta que todos vuelvan a aprobar.', { titulo: '¿Nueva ronda de aprobación?', ok: 'Abrir ronda' }))) return;
   CRON_APROB.ronda = (CRON_APROB.ronda || 1) + 1;
   CRON_APROB.locked = false;
@@ -6876,7 +7131,7 @@ async function nuevaRondaAprobacion() {
   registrarLog('Nueva ronda aprobación', 'Cronograma', 'Ronda ' + CRON_APROB.ronda);
 }
 async function adminResetAprobaciones() {
-  if (SESSION?.rol !== 'administrador') return;
+  if (!esAdm()) return;
   if (!(await uiConfirm('Se borrarán las aprobaciones de la ronda actual. Nadie quedará como aprobado.', { titulo: '¿Reiniciar aprobaciones?', ok: 'Reiniciar', peligro: true }))) return;
   const r = CRON_APROB.ronda || 1;
   CRON_APROB.approvals = (CRON_APROB.approvals || []).filter(a => (a.ronda || 1) !== r);
@@ -6886,7 +7141,7 @@ async function adminResetAprobaciones() {
   toast('Aprobaciones de la ronda reiniciadas');
 }
 async function configurarAprobadoresCron() {
-  if (SESSION?.rol !== 'administrador') return;
+  if (!esAdm()) return;
   if (!USERS_CACHE.length) await cargarUsuariosDeSupabase();
   const pool = (USERS_CACHE || []).filter(u => u[CONFIG.col_activo] !== false);
   const actual = new Set(CRON_APROB.required || []);
@@ -6912,7 +7167,7 @@ function guardarAprobadoresCron() {
 }
 function guardCronSiBloqueado() {
   if (!cronBloqueado()) return false;
-  if (SESSION?.rol === 'administrador') {
+  if (esAdm()) {
     toast('🔒 Cronograma bloqueado. Abre una nueva ronda de aprobación para poder editarlo.');
   } else {
     toast('🔒 Cronograma aprobado y bloqueado. Solo un administrador puede abrir una nueva ronda.');
@@ -6923,7 +7178,7 @@ function guardCronSiBloqueado() {
 function addActividad() {
   if (SESSION && !puedeEditar('vCron')) { toast('⛔ Sin permiso'); return; }
   if (guardCronSiBloqueado()) return;
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   $('dtAct').textContent = 'Nueva Actividad';
   $('a_nombre').value = ''; $('a_fecha').value = new Date().toISOString().slice(0, 10); $('a_fin').value = '';
   $('a_resp').value = ''; $('a_desc').value = '';
@@ -6937,7 +7192,7 @@ function addActividad() {
 function editAct(id) {
   if (SESSION && !puedeEditar('vCron')) { toast('⛔ Sin permiso'); return; }
   if (guardCronSiBloqueado()) return;
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   const a = CRON.find(x => x.id === id); if (!a) return;
   $('dtAct').textContent = 'Editar Actividad';
   $('a_nombre').value = a.nombre; $('a_fecha').value = a.fecha; $('a_fin').value = a.fechaFin || '';
@@ -6951,7 +7206,7 @@ function editAct(id) {
 function saveActividad() {
   if (SESSION && !puedeEditar('vCron')) { toast('⛔ Sin permiso'); return; }
   if (guardCronSiBloqueado()) return;
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   const nombre = $('a_nombre').value.trim();
   if (!nombre) { toast('Escribe un nombre'); return; }
   const fIni = $('a_fecha').value || new Date().toISOString().slice(0, 10);
@@ -6975,7 +7230,7 @@ function saveActividad() {
 function toggleAct(id) {
   if (SESSION && !puedeEditar('vCron')) { toast('⛔ Sin permiso'); return; }
   if (guardCronSiBloqueado()) return;
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   const a = CRON.find(x => x.id === id);
   if (a) {
     a.completado = !a.completado;
@@ -6986,7 +7241,7 @@ function toggleAct(id) {
 async function delAct(id) {
   if (SESSION && !puedeEditar('vCron')) { toast('⛔ Sin permiso'); return; }
   if (guardCronSiBloqueado()) return;
-  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  if (ELECCIONES_CERRADAS && !esAdm()) { toast('🔒 Elecciones cerradas'); return; }
   if (await uiConfirm('Se eliminará la actividad del cronograma.', { titulo: '¿Eliminar actividad?', ok: 'Eliminar' })) { CRON = CRON.filter(x => x.id !== id); saveCron(); invalidarAprobacionesPorCambio('Eliminar actividad'); renderCronograma(false); }
 }
 async function descargarCronImagen(elementId, nombreArchivo) {
@@ -7112,7 +7367,7 @@ function migrarCron() {
   if (cambio) saveCron();
 }
 function exportarCronogramaExcel() {
-  if (SESSION?.rol !== 'administrador') { toast('⛔ Solo el administrador'); return; }
+  if (!esAdm()) { toast('⛔ Solo el administrador'); return; }
   if (!CRON.length) { toast('No hay actividades para exportar'); return; }
   const orden = etapasDe(CRON);
   const lista = [...CRON].sort((a, b) => (orden.indexOf(a.etapa) - orden.indexOf(b.etapa)) || (a.fecha || '').localeCompare(b.fecha || '') || (a.fechaFin || '').localeCompare(b.fechaFin || ''));
@@ -7209,7 +7464,7 @@ function descargarRespaldo() {
   toast('Respaldo descargado');
 }
 function importarRespaldo(input) {
-  if (SESSION?.rol !== 'administrador') { toast('Solo el administrador'); return; }
+  if (!esAdm()) { toast('Solo el administrador'); return; }
   const file = input.files[0]; if (!file) return;
   const reader = new FileReader();
   reader.onload = function (e) {
@@ -7404,16 +7659,40 @@ function _guardar(nombre, modulo) {
 </dialog>
 
 
+<dialog id="dlgCensoSeguro">
+  <div class="dlg-sop-hd"><h3>🔒 Cargar censo completo (seguro)</h3>
+    <p style="margin:4px 0 0;opacity:.85;font-size:12.5px">El archivo se lee solo en tu navegador. Nada personal se guarda en la nube.</p>
+  </div>
+  <div class="dlg-sop-bd">
+    <p class="help" id="csEstado" style="margin:0 0 10px">—</p>
+    <div><label>Archivo(s) Excel o CSV</label><input type="file" id="csFiles" class="in" multiple accept=".xlsx,.xls,.csv" style="width:100%">
+      <p class="help" style="margin:6px 0 0">Debe tener una columna de <b>Documento</b> (o Cédula / Identificación). También se usan Correo, Rol, Facultad, Estado, Modalidad y Programa. Puedes elegir varios archivos a la vez (ej. estudiantes, docentes y egresados).</p></div>
+    <div style="margin-top:12px"><label>Clave de protección <span class="tag" style="font-size:11px">mínimo 8 caracteres</span></label>
+      <div class="pass-wrap" style="position:relative">
+        <input class="in" id="csPass" type="password" autocomplete="new-password" style="width:100%;padding-right:44px">
+        <button type="button" class="pass-eye" onclick="togglePassVisibility('csPass', this)">👁</button>
+      </div>
+      <p class="help" style="margin:6px 0 0">Sirve para generar las huellas que detectan repetidos. <b>Guárdala bien:</b> si la pierdes tendrás que cargar el censo de nuevo desde cero. No se almacena en ningún lado.</p></div>
+    <div style="margin-top:12px;display:grid;gap:8px">
+      <label class="chip-t" style="cursor:pointer"><input type="radio" name="csModo" value="agregar" checked> <span>Agregar a lo ya cargado (sin repetir)</span></label>
+      <label class="chip-t" style="cursor:pointer"><input type="radio" name="csModo" value="reemplazar"> <span>Empezar de cero (reemplaza lo anterior)</span></label>
+    </div>
+    <p class="help" id="csProg" style="margin:12px 0 0;font-weight:700;color:var(--ok)"></p>
+  </div>
+  <div class="dlg-sop-ft">
+    <button class="btn" id="csBorrar" onclick="borrarCensoProtegido()" style="margin-right:auto;border-color:#d1433a;color:#d1433a">🗑 Borrar control de repetidos</button>
+    <button class="btn" onclick="dlgCensoSeguro.close()">Cancelar</button>
+    <button class="btn p" id="csBtn" onclick="ejecutarCensoSeguro()">Cargar y proteger</button>
+  </div>
+</dialog>
 <dialog id="dlgRegistroPublico">
   <div class="dlg-sop-hd"><h3>📝 Solicitud de registro</h3>
     <p style="margin:4px 0 0;opacity:.85;font-size:12.5px">Tu cuenta quedará pendiente hasta que un administrador la apruebe y asigne permisos.</p>
   </div>
   <div class="dlg-sop-bd">
-    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
-      <div><label>Usuario deseado</label><input class="in" id="regUser" style="width:100%"></div>
-      <div><label>Nombre completo</label><input class="in" id="regNombre" style="width:100%"></div>
-    </div>
-    <div><label>Correo institucional</label><input class="in" id="regEmail" type="email" style="width:100%"></div>
+    <div><label>Nombre completo</label><input class="in" id="regNombre" autocomplete="name" style="width:100%"></div>
+    <div><label>Correo institucional</label><input class="in" id="regEmail" type="email" autocomplete="email" placeholder="nombre.apellido@unbosque.edu.co" oninput="actualizarPrevUsuarioReg()" style="width:100%">
+      <p class="help" style="margin:6px 0 0">Tu usuario será: <b id="regUserPrev">—</b> <span style="opacity:.7">(tu correo sin el @dominio)</span></p></div>
     <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
       <div><label>Contraseña</label>
         <div class="pass-wrap" style="position:relative">
