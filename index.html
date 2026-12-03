@@ -1169,8 +1169,19 @@ aside,.side{display:flex;flex-direction:column}
       </div>
     </div>
   </div>
+  <div class="card wo base-card">
+   <div class="seg-box" style="margin:0;border-color:#cfd8f3;background:linear-gradient(180deg,#f3f6fd,#fff)">
+     <div class="seg-ico" style="background:#e4ebfb">🏁</div>
+     <div class="seg-txt">
+       <b>Paso 1 · Base inicial del censo <span class="tag" style="font-size:11px">posibles votantes</span></b>
+       <p class="help" style="margin:4px 0 0">Carga las tres bases por separado: <b>Docentes, Egresados y Estudiantes</b>. Su suma es el <b>Censo base comunidad</b>. Después, en el <b>Paso 2</b>, cargas la información final (habilitados e inclusiones) y se compara contra esta base.</p>
+       <p class="help" id="baseResumenTxt" style="margin:6px 0 0;font-weight:700">—</p>
+     </div>
+     <button class="btn p" onclick="abrirBaseCenso()">📂 Cargar base inicial</button>
+   </div>
+  </div>
   <div class="card wo" style="border-left: 4px solid var(--naranja);">
-   <h3>📥 Carga del censo <span class="tag" style="font-size:11px">opcional</span></h3>
+   <h3>📥 Paso 2 · Información final del censo <span class="tag" style="font-size:11px">opcional</span></h3>
    <p class="help" style="margin-top:0">Elige <b>un</b> método (o ninguno: puedes usar solo el ingreso manual de arriba). Los datos se procesan en tu navegador y <b>solo se guardan los conteos por facultad y rol</b>, no la lista de personas.</p>
    <div class="seg-box">
      <div class="seg-ico">🔒</div>
@@ -1180,6 +1191,7 @@ aside,.side{display:flex;flex-direction:column}
      </div>
      <button class="btn p" onclick="abrirCensoSeguro()">📂 Cargar Excel completo</button>
    </div>
+   <div id="censoMetodosAdm">
    <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">
      <button type="button" class="btn sm p" id="censoTabExcel" onclick="mostrarModoCenso('excel')">📊 Excel / CSV</button>
      <button type="button" class="btn sm" id="censoTabApi" onclick="mostrarModoCenso('api')">🔌 API / JSON</button>
@@ -1228,6 +1240,7 @@ aside,.side{display:flex;flex-direction:column}
      </div>
      <div class="bar" style="margin-top:8px"><label class="chip-t"><input type="checkbox" id="censoScrapeProxy"><span>Usar proxy CORS público (allorigins) — no recomendado con datos personales</span></label></div>
      <span id="statusCensoScrape" style="font-weight:bold;color:var(--ok)"></span>
+   </div>
    </div>
    <div class="kpis" id="kpisCensoFac" style="margin-top:16px"></div>
  </div>
@@ -1887,7 +1900,7 @@ const TEXTO_ACTA_DEFECTO = [
    ESTADO
    ===================================================================== */
 let D = []; CRON = []; FIRMAS = [];
-let VOTANTES = { totalCenso: 0, totalHabilitados: 0, totalInhabilitados: 0, multiRol: 0, totalRegistrosRol: 0, totalPersonasUnicas: 0, registrosUnicos: 0, baseAuto: false, filasArchivo: 0, duplicadosConsolidados: 0, sinDocumento: 0, combos: {}, fechaCorte: '', historial: [] };
+let VOTANTES = { totalCenso: 0, totalHabilitados: 0, totalInhabilitados: 0, multiRol: 0, totalRegistrosRol: 0, totalPersonasUnicas: 0, baseDetalle: null, registrosUnicos: 0, baseAuto: false, filasArchivo: 0, duplicadosConsolidados: 0, sinDocumento: 0, combos: {}, fechaCorte: '', historial: [] };
 let APP_SETTINGS = { registroPublico: false };
 let REGISTROS_PENDIENTES = [];
 let CENSO_DATA = []; SOPORTES = []; ORG_ACTIVOS = [];
@@ -2805,11 +2818,12 @@ function aplicarPermisosUI() {
   const mapa = { vCron: 'n1', vSeg: 'n2', vVotantes: 'n3', vAnal: 'n4', vVac: 'n5', vCargaVotos: 'n6', vAct: 'n7', vGanadores: 'n8', vSoporte: 'n9', vDocs: 'n10' };
   const permitidos = getModulosPermitidos();
   MODULOS.forEach(m => { const btn = $(mapa[m.key]); if (btn) btn.style.display = permitidos.includes(m.key) ? '' : 'none'; });
-  const esAdmin = SESSION?.rol === 'administrador';
+  const esAdmin = esAdm();
   const esAuditor = SESSION?.rol === 'auditor';
   if ($('btnCerrarElec')) $('btnCerrarElec').style.display = esAdmin ? '' : 'none';
   if ($('btnVerUsuarios')) $('btnVerUsuarios').style.display = esAdmin ? '' : 'none';
   if ($('btnExpCron')) $('btnExpCron').style.display = esAdmin ? '' : 'none';
+  if ($('censoMetodosAdm')) $('censoMetodosAdm').style.display = esAdmin ? '' : 'none';
   if ($('btnVerLog')) $('btnVerLog').style.display = (esAdmin || esAuditor) ? '' : 'none';
   if ($('btnLimpiar')) $('btnLimpiar').style.display = '';
   if ($('btnRecargar')) $('btnRecargar').style.display = '';
@@ -3837,7 +3851,7 @@ function toggleSilvia(id, w) {
   const c = D.find(x => x.id === id); if (!c) return;
   const p = per(c, w);
   if (String(p.nombre).toUpperCase() === 'VOTO EN BLANCO') return;
-  const esAdmin = SESSION?.rol === 'administrador';
+  const esAdmin = esAdm();
   if (SESSION && !puedeSilvia(c)) { toast('⛔ Solo el administrador o el registrador pueden marcar SILVIA'); return; }
   if (ELECCIONES_CERRADAS && !esAdmin) { toast('🔒 Elecciones cerradas'); return; }
   if (_pBloq(p) && !esAdmin) { toast('🔒 Fila bloqueada: solo un administrador puede modificarla'); draw(); return; }
@@ -5188,7 +5202,8 @@ const fmt = n => Number(n || 0).toLocaleString('es-CO');
 const KPI_ICO = { ok: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>', users: '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>', clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', alert: '<svg viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>', vote: '<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V6l4-3 4 3v5M9 15h6"/></svg>', chart: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>', trophy: '<svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>', build: '<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></svg>', pct: '<svg viewBox="0 0 24 24"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>', file: '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h6"/></svg>', phone: '<svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>' };
 const _PRC = { g: ['#0B7A4B', '#6CBE28', '#e3f4ea'], b: ['#1f6fd1', '#5aa9f5', '#e4f0fd'], p: ['#7d3c98', '#c07ad9', '#f1e4f7'], o: ['#d9730d', '#f7b84b', '#fdebd9'], r: ['#d1433a', '#f08a82', '#fde7e5'], t: ['#1a9a86', '#5fd3c0', '#dcf3ef'], d: ['#0B3B2C', '#3d6b5a', '#eaf1ed'], k: ['#d6336c', '#f783ac', '#fde4ee'], i: ['#4c4fd6', '#8c8ff0', '#e7e8fc'], y: ['#b08900', '#e6c34a', '#faf3d3'], l: ['#5c940d', '#a6d84b', '#eef7d6'], c: ['#0b8ea8', '#4fc8e0', '#d9f2f8'], m: ['#a61e8f', '#e072cf', '#f8e0f3'], n: ['#8d5524', '#c98f5a', '#f4e6d9'], s: ['#4a5d73', '#8fa3b8', '#e5eaf0'], v: ['#6741d9', '#a58af0', '#ebe5fc'], e: ['#e8590c', '#ff9a5c', '#ffe8d9'], u: ['#1c3d7a', '#5b82c4', '#dfe8f6'], w: ['#2b8a3e', '#74c987', '#dff3e4'],
   q1: ['#e57373', '#ffab91', '#fdeaea'], q2: ['#827717', '#c0ca33', '#f4f6d8'], q3: ['#0288d1', '#4fc3f7', '#e1f3fc'], q4: ['#6a1b4d', '#b45b8f', '#f3e1ec'],
-  q5: ['#00796b', '#4db6ac', '#d9f1ee'], q6: ['#f9a825', '#ffd95a', '#fff5d6'], q7: ['#8e2430', '#c9606c', '#f6e1e3'], q8: ['#5c6bc0', '#9fa8da', '#e8eaf6']
+  q5: ['#00796b', '#4db6ac', '#d9f1ee'], q6: ['#f9a825', '#ffd95a', '#fff5d6'], q7: ['#8e2430', '#c9606c', '#f6e1e3'], q8: ['#5c6bc0', '#9fa8da', '#e8eaf6'],
+  wn: ['#6a1b4d', '#b45b8f', '#f3e1ec'], q9: ['#7cb342', '#aed581', '#eef6e3']
 };
 function kpiCard(label, num, of, pct, foot, color, ico) {
   const c = _PRC[color] || _PRC.d;
@@ -5242,6 +5257,7 @@ function renderCensoData() {
   CENSO_DATA.forEach(d => { tEst += d.est || 0; tDoc += d.doc || 0; tEgr += d.egr || 0; tInc += d.inc || 0; });
   const totalReg = tEst + tDoc + tEgr + tInc;
   const sh = n => totalReg ? Math.round(n / totalReg * 100) : 0;
+  if ($('baseResumenTxt')) $('baseResumenTxt').innerHTML = _baseTextoEstado(VOTANTES.baseDetalle);
   $('inpTotalCenso').value = Number(VOTANTES.totalCenso) || '';
   $('inpTotalHabilitados').value = Number(VOTANTES.totalHabilitados) || '';
   $('barVotantes').style.width = pct + '%';
@@ -5272,7 +5288,10 @@ function renderCensoData() {
   const solo1 = Math.max(0, hab - multiRol);
   const pHab = n => hab ? Math.round(n / Math.max(hab, 1) * 100) : 0;
   $('censoKpisTop').innerHTML =
-      kpiCard('Censo base comunidad', fmt(total), null, null, baseCalculada ? 'calculado con las personas cargadas (no hay base manual)' : 'posibles votantes (manual o archivo de área)', 'd', 'users')
+      kpiCard('Censo base comunidad', fmt(total), null, null, VOTANTES.baseDetalle ? 'Docentes ' + fmt(VOTANTES.baseDetalle.doc) + ' + Egresados ' + fmt(VOTANTES.baseDetalle.egr) + ' + Estudiantes ' + fmt(VOTANTES.baseDetalle.est) + (VOTANTES.baseDetalle.solapadas ? ' · ' + fmt(VOTANTES.baseDetalle.solapadas) + ' en más de una base cuentan 1 vez' : '') : (baseCalculada ? 'calculado con las personas cargadas (no hay base inicial)' : 'posibles votantes (manual o archivo de área)'), 'd', 'users')
+    + (VOTANTES.baseDetalle ? kpiCard('Base docentes', fmt(VOTANTES.baseDetalle.doc), fmt(total), total ? Math.round(VOTANTES.baseDetalle.doc / total * 100) : 0, 'posibles votantes docentes', 'k', 'users') : '')
+    + (VOTANTES.baseDetalle ? kpiCard('Base egresados', fmt(VOTANTES.baseDetalle.egr), fmt(total), total ? Math.round(VOTANTES.baseDetalle.egr / total * 100) : 0, 'posibles votantes egresados', 'wn', 'users') : '')
+    + (VOTANTES.baseDetalle ? kpiCard('Base estudiantes', fmt(VOTANTES.baseDetalle.est), fmt(total), total ? Math.round(VOTANTES.baseDetalle.est / total * 100) : 0, 'posibles votantes estudiantes', 'q2', 'users') : '')
     + kpiCard('Total personas registradas', fmt(personasTot), total ? fmt(total) : null, total ? Math.min(100, Math.round(personasTot / total * 100)) : null, '1 persona = 1 registro, aunque tenga 2 o 3 roles (habilitadas + inhabilitadas)', 'u', 'users')
     + kpiCard('Personas únicas habilitadas', fmt(hab), total ? fmt(total) : null, pct, 'pueden votar · 1 persona cuenta una sola vez', 'g', 'ok')
     + kpiCard('Inhabilitados', fmt(inh), total ? fmt(total) : null, pctDes, 'no habilitados para votar', 'r', 'alert')
@@ -5303,7 +5322,7 @@ function renderCensoData() {
   const comboLabel = { est:'Solo Estudiante', doc:'Solo Docente', egr:'Solo Egresado', inc:'Inclusión',
     'doc+est':'Docente + Estudiante', 'doc+egr':'Docente + Egresado', 'egr+est':'Egresado + Estudiante',
     'doc+egr+est':'Docente + Estudiante + Egresado' };
-  const _cc = ['q1','q2','q3','q4','q5','q6','q7','q8'];
+  const _cc = ['q1','q3','q4','q5','q6','q7','q8','q9'];
   const comboHtml = comboEntries.slice(0, 8).map(([k,v], ix) => {
     const lab = comboLabel[k] || k.replace(/est/g,'Estudiante').replace(/doc/g,'Docente').replace(/egr/g,'Egresado').replace(/\\+/g,' + ');
     return kpiCard(lab, fmt(v), hab ? fmt(hab) : null, hab ? Math.round(v/Math.max(hab,1)*100) : 0, 'personas con esta combinación', _cc[ix % _cc.length], 'users');
@@ -5375,6 +5394,7 @@ function _detectCensoFormato(rows) {
   return 'agregado';
 }
 function procesarExcelCenso(input) {
+  if (!esAdm()) { toast('⛔ Solo el administrador puede usar este método de carga'); return; }
   if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
   const file = input.files[0]; if (!file) return;
   const reader = new FileReader();
@@ -5797,8 +5817,128 @@ async function borrarCensoProtegido() {
   } catch (e) { toast('❌ ' + (e.message || e)); }
 }
 
+
+/* ============ BASE INICIAL DEL CENSO (Docentes + Egresados + Estudiantes) ============
+   Es la cifra de "posibles votantes". Cada base se carga por separado; al volver a cargar una base se REEMPLAZA solo esa.
+   Igual que la carga segura: no se guarda ningún dato personal, solo huellas irreversibles y conteos. */
+const _BASE_PREF = 'censobase_';
+const _BASE_BIT = { doc: 1, egr: 2, est: 4 };
+const _BASE_LAB = { doc: 'Docentes', egr: 'Egresados', est: 'Estudiantes' };
+async function _baseLeer() {
+  if (!supabaseClient) return null;
+  const { data, error } = await supabaseClient.from(CONFIG.tabla_config).select('*').like(CONFIG.col_config_clave, _BASE_PREF + '%');
+  if (error) throw error;
+  const rows = (data || []).filter(r => String(r[CONFIG.col_config_clave]).startsWith(_BASE_PREF));
+  const kc = r => String(r[CONFIG.col_config_clave]), val = r => _valorConfig(r[CONFIG.col_config_valor]);
+  const m = rows.find(r => kc(r) === _BASE_PREF + 'meta');
+  const meta = m ? val(m) : null;
+  if (!meta) return null;
+  const people = new Map();
+  rows.filter(r => kc(r).startsWith(_BASE_PREF + 'p_')).forEach(r => (val(r) || []).forEach(e => people.set(e[0], e[1])));
+  return { meta, people };
+}
+async function _baseGuardar(b) {
+  const P = [...b.people.entries()], T = 6000, n = Math.max(1, Math.ceil(P.length / T));
+  b.meta.np = n; b.meta.actualizado = new Date().toISOString();
+  const C = CONFIG.col_config_clave, V = CONFIG.col_config_valor;
+  const filas = [{ [C]: _BASE_PREF + 'meta', [V]: JSON.stringify(b.meta) }];
+  for (let i = 0; i < n; i++) filas.push({ [C]: _BASE_PREF + 'p_' + i, [V]: JSON.stringify(P.slice(i * T, (i + 1) * T)) });
+  for (let i = 0; i < filas.length; i += 4) {
+    const { error } = await supabaseClient.from(CONFIG.tabla_config).upsert(filas.slice(i, i + 4), { onConflict: C });
+    if (error) throw error;
+  }
+  const { data: ex } = await supabaseClient.from(CONFIG.tabla_config).select(C).like(C, _BASE_PREF + '%');
+  const nuevas = new Set(filas.map(f => f[C]));
+  const sobran = (ex || []).map(r => r[C]).filter(k => String(k).startsWith(_BASE_PREF) && !nuevas.has(k));
+  if (sobran.length) await supabaseClient.from(CONFIG.tabla_config).delete().in(C, sobran);
+}
+/** Sustituye la base de un tipo (docentes, egresados o estudiantes) con los documentos de las filas dadas */
+async function _baseAplicarTipo(b, key, tipo, rows) {
+  const bit = _BASE_BIT[tipo];
+  const docs = [];
+  let sinDoc = 0;
+  rows.forEach(row => { const d = _docCenso(_censoKeys(row)); if (d) docs.push('b|' + d); else sinDoc++; });
+  const hs = await _hmLote(key, docs);
+  b.people.forEach((mask, h) => { const nm = mask & ~bit; if (nm) b.people.set(h, nm); else b.people.delete(h); });
+  const unicos = new Set(hs);
+  unicos.forEach(h => b.people.set(h, (b.people.get(h) || 0) | bit));
+  b.meta.filas = b.meta.filas || {}; b.meta.sinDoc = b.meta.sinDoc || {};
+  b.meta.filas[tipo] = rows.length; b.meta.sinDoc[tipo] = sinDoc;
+  return { filas: rows.length, unicos: unicos.size, sinDoc };
+}
+function _baseResumen(b) {
+  const cnt = { doc: 0, egr: 0, est: 0 };
+  b.people.forEach(mask => { Object.keys(_BASE_BIT).forEach(k => { if (mask & _BASE_BIT[k]) cnt[k]++; }); });
+  const unicas = b.people.size, suma = cnt.doc + cnt.egr + cnt.est;
+  return { ...cnt, unicas, suma, solapadas: suma - unicas };
+}
+function _baseTextoEstado(bd) {
+  if (!bd) return 'Aún no has cargado la base inicial.';
+  return `Docentes <b>${fmt(bd.doc)}</b> + Egresados <b>${fmt(bd.egr)}</b> + Estudiantes <b>${fmt(bd.est)}</b> = <b>${fmt(bd.unicas)}</b> personas (censo base)` + (bd.solapadas ? ` · ${fmt(bd.solapadas)} están en más de una base y cuentan 1 vez` : '');
+}
+async function abrirBaseCenso() {
+  if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
+  ['cbDoc', 'cbEgr', 'cbEst', 'cbPass'].forEach(id => { if ($(id)) $(id).value = ''; });
+  $('cbProg').textContent = '';
+  $('cbEstado').innerHTML = _baseTextoEstado(VOTANTES.baseDetalle);
+  dlgBaseCenso.showModal();
+}
+async function ejecutarBaseCenso() {
+  if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
+  const pass = $('cbPass').value;
+  const entradas = [['doc', $('cbDoc')], ['egr', $('cbEgr')], ['est', $('cbEst')]].filter(([, el]) => el && el.files && el.files.length);
+  if (!entradas.length) { toast('Elige al menos un archivo (Docentes, Egresados o Estudiantes)'); return; }
+  if (pass.length < 8) { toast('La clave de protección debe tener mínimo 8 caracteres'); return; }
+  const btn = $('cbBtn'); btn.disabled = true;
+  const st = t => { $('cbProg').textContent = t; };
+  try {
+    st('Preparando protección…');
+    let b = await _baseLeer(), key;
+    if (b) {
+      key = await _idxClaveHmac(pass, b.meta.salt);
+      if ((await _hmCorto(key, 'unbosque-base-v1')) !== b.meta.check) { toast('❌ Esa no es la clave de protección de la base ya cargada'); st(''); return; }
+    } else {
+      const salt = _hexU8(crypto.getRandomValues(new Uint8Array(16)));
+      key = await _idxClaveHmac(pass, salt);
+      b = { meta: { v: 1, salt, check: await _hmCorto(key, 'unbosque-base-v1') }, people: new Map() };
+    }
+    const partes = [];
+    for (const [tipo, el] of entradas) {
+      let rows = [];
+      for (const f of [...el.files]) {
+        st('Leyendo ' + f.name + '…');
+        const wb = XLSX.read(new Uint8Array(await f.arrayBuffer()), { type: 'array' });
+        for (const sn of wb.SheetNames) {
+          const r = XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '' });
+          if (r.length && _DOC_KEYS.some(k => k in _censoKeys(r[0]))) rows = rows.concat(r);
+        }
+      }
+      if (!rows.length) { toast(`❌ ${_BASE_LAB[tipo]}: no encontré una columna de documento (Documento, Cédula, Identificación…)`); st(''); return; }
+      st(`Protegiendo base de ${_BASE_LAB[tipo]} (${rows.length.toLocaleString('es-CO')} filas)…`);
+      const o = await _baseAplicarTipo(b, key, tipo, rows);
+      partes.push(`${_BASE_LAB[tipo]}: ${fmt(o.unicos)}` + (o.sinDoc ? ` (${fmt(o.sinDoc)} sin documento, no cargadas)` : ''));
+    }
+    st('Guardando…');
+    let guardado = true;
+    try { await _baseGuardar(b); } catch (e) { guardado = false; console.error(e); }
+    const bd = _baseResumen(b);
+    VOTANTES.baseDetalle = { ...bd, fecha: new Date().toISOString() };
+    VOTANTES.totalCenso = bd.unicas;
+    VOTANTES.baseAuto = false;
+    saveVotantes();
+    renderCensoData();
+    try { registrarLog('Carga de base inicial del censo', 'Censo', partes.join(' · ')); } catch (e) {}
+    ['cbDoc', 'cbEgr', 'cbEst', 'cbPass'].forEach(id => { if ($(id)) $(id).value = ''; });
+    try { dlgBaseCenso.close(); } catch (e) {}
+    toast(`✅ Censo base: ${fmt(bd.unicas)} personas · ${partes.join(' · ')}` + (guardado ? '' : ' · ⚠️ no se pudo guardar el control en el servidor'));
+  } catch (e) {
+    console.error(e); toast('❌ ' + (e.message || e));
+  } finally { btn.disabled = false; }
+}
+
 /** Excel personas: total votantes; cada fila es una persona con Rol (puede traer varios roles) */
 function procesarExcelCensoPersonas(input) {
+  if (!esAdm()) { toast('⛔ Solo el administrador puede usar este método de carga'); return; }
   if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
   const file = input.files[0]; if (!file) return;
   const reader = new FileReader();
@@ -5822,6 +5962,7 @@ function procesarExcelCensoPersonas(input) {
 }
 /** Excel facultad-personas: Rol, Modalidad, Facultad, Programa (Rol puede ser múltiple) */
 function procesarExcelCensoFacultad(input) {
+  if (!esAdm()) { toast('⛔ Solo el administrador puede usar este método de carga'); return; }
   if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
   const file = input.files[0]; if (!file) return;
   const reader = new FileReader();
@@ -5858,6 +5999,7 @@ function _censoJsonAFilas(data) {
   return data;
 }
 async function importarCensoDesdeAPI() {
+  if (!esAdm()) { toast('⛔ Solo el administrador puede usar este método de carga'); return; }
   if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
   const url = ($('censoApiUrl')?.value || '').trim(); if (!url) { toast('Indica la URL'); return; }
   $('statusCensoApi').textContent = '⏳ Consultando…';
@@ -5869,11 +6011,13 @@ async function importarCensoDesdeAPI() {
   } catch (e) { $('statusCensoApi').textContent = '❌ ' + (e.message || e); toast('❌ API: ' + (e.message || e) + ' (si es CORS, usa Excel)'); }
 }
 function importarCensoJSONPegado() {
+  if (!esAdm()) { toast('⛔ Solo el administrador puede usar este método de carga'); return; }
   if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
   try { _censoAplicarFilas(_censoJsonAFilas(JSON.parse($('censoApiJson')?.value || '[]')), 'JSON · censo', 'statusCensoApi'); }
   catch (e) { $('statusCensoApi').textContent = '❌ ' + (e.message || e); toast('❌ JSON inválido: ' + (e.message || e)); }
 }
 async function importarCensoDesdeScrape() {
+  if (!esAdm()) { toast('⛔ Solo el administrador puede usar este método de carga'); return; }
   if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
   const url = ($('censoScrapeUrl')?.value || '').trim(); if (!url) { toast('Indica la URL'); return; }
   $('statusCensoScrape').textContent = '⏳ Extrayendo…';
@@ -5908,6 +6052,7 @@ function guardarVotantes() {
   const now = new Date();
   VOTANTES.totalCenso = total;
   VOTANTES.baseAuto = false;
+  VOTANTES.baseDetalle = null;
   VOTANTES.totalHabilitados = hab;
   VOTANTES.totalPersonasUnicas = 0; // se recalcula como habilitados + inhabilitados
   VOTANTES.fechaCorte = now.toISOString();
@@ -7659,6 +7804,31 @@ function _guardar(nombre, modulo) {
 </dialog>
 
 
+<dialog id="dlgBaseCenso">
+  <div class="dlg-sop-hd"><h3>🏁 Cargar base inicial del censo</h3>
+    <p style="margin:4px 0 0;opacity:.85;font-size:12.5px">Docentes + Egresados + Estudiantes = Censo base comunidad. Nada personal se guarda en la nube.</p>
+  </div>
+  <div class="dlg-sop-bd">
+    <p class="help" id="cbEstado" style="margin:0 0 10px">—</p>
+    <div class="grid" style="gap:10px">
+      <div><label>👩‍🏫 Base de Docentes</label><input type="file" id="cbDoc" class="in" accept=".xlsx,.xls,.csv" style="width:100%"></div>
+      <div><label>🎓 Base de Egresados</label><input type="file" id="cbEgr" class="in" accept=".xlsx,.xls,.csv" style="width:100%"></div>
+      <div><label>📚 Base de Estudiantes</label><input type="file" id="cbEst" class="in" accept=".xlsx,.xls,.csv" style="width:100%"></div>
+    </div>
+    <p class="help" style="margin:8px 0 0">Puedes cargar una, dos o las tres. Si vuelves a cargar una base, <b>reemplaza solo esa</b>. Cada archivo necesita una columna de <b>Documento</b> (o Cédula / Identificación). Quien aparezca en más de una base cuenta una sola vez en el total.</p>
+    <div style="margin-top:12px"><label>Clave de protección <span class="tag" style="font-size:11px">mínimo 8 caracteres</span></label>
+      <div class="pass-wrap" style="position:relative">
+        <input class="in" id="cbPass" type="password" autocomplete="new-password" style="width:100%;padding-right:44px">
+        <button type="button" class="pass-eye" onclick="togglePassVisibility('cbPass', this)">👁</button>
+      </div>
+      <p class="help" style="margin:6px 0 0">Úsala siempre la misma para la base inicial. Guárdala: no se almacena y no se puede recuperar.</p></div>
+    <p class="help" id="cbProg" style="margin:12px 0 0;font-weight:700;color:var(--ok)"></p>
+  </div>
+  <div class="dlg-sop-ft">
+    <button class="btn" onclick="dlgBaseCenso.close()">Cancelar</button>
+    <button class="btn p" id="cbBtn" onclick="ejecutarBaseCenso()">Cargar y proteger</button>
+  </div>
+</dialog>
 <dialog id="dlgCensoSeguro">
   <div class="dlg-sop-hd"><h3>🔒 Cargar censo completo (seguro)</h3>
     <p style="margin:4px 0 0;opacity:.85;font-size:12.5px">El archivo se lee solo en tu navegador. Nada personal se guarda en la nube.</p>
