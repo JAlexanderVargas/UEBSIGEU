@@ -1003,7 +1003,7 @@ aside,.side{display:flex;flex-direction:column}
  </div>
  <div class="wrap">
    <table id="tbl">
-     <thead><tr><th>Cargo</th><th>Candidato / Contacto</th><th>Rol y órgano</th><th>Facultad y programa</th><th class="c">Sem.</th><th class="c">TH</th><th class="c">Egresados</th><th class="c">Sec. General</th><th class="c">Fac./Prog.</th><th>Novedad</th><th>Estado</th><th></th></tr></thead>
+     <thead><tr><th>Cargo</th><th>Candidato / Contacto</th><th>Rol y órgano</th><th>Facultad y programa</th><th class="c">Sem.</th><th class="c">TH</th><th class="c">Egresados</th><th class="c">Sec. General</th><th class="c">Fac./Prog.</th><th class="c" title="Aprobado en SILVIA">SILVIA</th><th>Novedad</th><th>Estado</th><th></th></tr></thead>
      <tbody id="tblBody"></tbody>
    </table>
    <div id="vacio" class="empty hide" style="border-top:1px solid var(--line)">Aún no hay candidatos.<br>Puedes agregar uno a mano o cargar un Excel con el botón <b>Cargar Excel</b>.</div>
@@ -1383,13 +1383,45 @@ aside,.side{display:flex;flex-direction:column}
 
    <div id="migPanelPa" class="mig-panel hide">
      <div style="padding:12px 14px;border-radius:12px;background:#f0f7ff;border:1px solid #b3d4f5;font-size:13px;line-height:1.55;color:#1b3a5c">
-       <b>Power Automate</b> empuja cada respuesta de Forms a Supabase (<code>sis_config</code> → <code>sync_soporte</code>).
-       Configura el flujo una vez; el sistema solo <b>refresca</b> desde la base.
+       <b>Power Automate</b> envía cada respuesta de Forms a la tabla <code>soporte_forms</code> de Supabase y esta pantalla la trae sola (al abrir Soporte, con el botón, o con el auto-refresco). Solo entran casos <b>nuevos</b>: lo que edites aquí no se pisa.
        <div class="bar" style="margin-top:10px">
          <button class="btn p sm" onclick="refrescarSoportesDesdeServidor()">🔄 Actualizar desde servidor ahora</button>
          <button class="btn sm" onclick="toggleAutoRefreshSoporte()">⏱️ Auto cada 1 min: <span id="sopAutoLbl">OFF</span></button>
        </div>
-       <p class="help" style="margin:10px 0 0">Guía completa del flujo más abajo en esta conversación / documentación del equipo.</p>
+       <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">📖 Guía del flujo (una sola vez)</summary>
+         <div style="margin-top:8px">
+         <b>1) En Supabase → SQL Editor:</b>
+         <pre style="white-space:pre-wrap;background:#fff;border:1px solid #b3d4f5;border-radius:8px;padding:8px;font-size:12px">create table if not exists soporte_forms (
+  forms_id   text primary key,
+  payload    jsonb not null,
+  created_at timestamptz default now()
+);
+alter table soporte_forms enable row level security;
+-- La app (clave anon) solo puede LEER. Power Automate escribe con la service_role (nunca queda en el HTML).
+create policy "app lee soporte_forms" on soporte_forms for select to anon using (true);</pre>
+         <b>2) En Power Automate:</b> flujo automatizado → desencadenador <i>Microsoft Forms · Cuando se envía una respuesta nueva</i> → acción <i>Obtener detalles de la respuesta</i> → acción <b>HTTP</b>:
+         <ul style="margin:6px 0 6px 18px;padding:0">
+           <li>Método <b>POST</b> · URI <code>https://TU-PROYECTO.supabase.co/rest/v1/soporte_forms?on_conflict=forms_id</code></li>
+           <li>Encabezados: <code>apikey</code> y <code>Authorization: Bearer</code> con la <b>service_role</b> (guárdala en una variable segura del entorno de Power Automate, no en el HTML) · <code>Content-Type: application/json</code> · <code>Prefer: resolution=merge-duplicates</code></li>
+           <li>Cuerpo (los nombres de la derecha son los de la app; en el valor pon el contenido dinámico de cada pregunta):</li>
+         </ul>
+         <pre style="white-space:pre-wrap;background:#fff;border:1px solid #b3d4f5;border-radius:8px;padding:8px;font-size:12px">{
+  "forms_id": "@{triggerOutputs()?['body/resourceData/responseId']}",
+  "payload": {
+    "Id": "@{triggerOutputs()?['body/resourceData/responseId']}",
+    "Hora de finalización": "@{utcNow()}",
+    "Nombres completos": "@{body('Obtener_detalles_de_la_respuesta')?['r_nombre']}",
+    "Número de Documento3": "…",
+    "¿Que vas a reportar hoy?": "…",
+    "reportar novedades o incidencias": "…",
+    "Rol": "…", "Facultad": "…", "Programa": "…",
+    "Correo institucional": "…", "Celular principal": "…",
+    "Semestre": "…", "Modalidad": "…"
+  }
+}</pre>
+         <span style="font-size:12px">Usa estos mismos nombres de campo (la app también reconoce variantes como <i>Facultad1</i>, <i>Correo personal</i>, <i>Celular</i>). Cada respuesta debe tener un <code>forms_id</code> único para no duplicarse.</span>
+         </div>
+       </details>
      </div>
      <span id="statusPa" style="font-weight:bold;color:var(--ok)"></span>
    </div>
@@ -1404,7 +1436,7 @@ aside,.side{display:flex;flex-direction:column}
    </div>
    <p class="help" id="sopCount" style="margin:0 0 8px"></p>
    <div class="wrap"><table class="tbl-pro" style="min-width:100%">
-       <thead><tr><th>Fecha / Hora</th><th>Persona</th><th>Motivo</th><th>Canales</th><th>Gestionado por</th><th>Estado</th><th>Observaciones</th><th class="c">Acción</th></tr></thead>
+       <thead><tr><th>ID Caso</th><th>Fecha / Hora</th><th>Persona</th><th>Rol</th><th>Facultad / Programa</th><th>Celular</th><th>Correo</th><th>Motivo</th><th>Canales</th><th>Gestionado por</th><th>Estado</th><th>Observaciones</th><th>Respuesta enviada</th><th class="c">Acción</th></tr></thead>
        <tbody id="tablaSoporte"></tbody>
      </table></div>
  </div>
@@ -3328,7 +3360,7 @@ function tab(n) {
     cargarFirmasSupabase();
   }
   if (n === 8) renderDirectorio();
-  if (n === 9) renderSoportes();
+  if (n === 9) { renderSoportes(); traerSoporteForms(true).then(r => { if (r && r.count) renderSoportes(); }).catch(() => {}); }
   if (n === 10) docsResumen();
   deshabilitarBotonesEdicion();
 }
@@ -3603,10 +3635,15 @@ function rowP(c, w, lab, p, first, n, duplaColor) {
     : '';
   const puedeNov = puedeValidar('nov', c);
   const hasAlert = e === 'No habilitado' || e === 'Renunció';
+  const sv = p.silvia || {}, svOn = !!sv.v, svLock = svOn && !!sv.lock, esAdminSv = SESSION?.rol === 'administrador';
+  const puedeSv = !isVotoBlanco && puedeSilvia(c) && (!svLock || esAdminSv);
+  const svTraza = sv.at ? `<span class="ck-traza" title="${esc(sv.by || '')} — ${new Date(sv.at).toLocaleString('es-CO')}">${svLock ? '🔒 ' : '✍ '}${esc((sv.by || '').split(' ')[0])} ${new Date(sv.at).toLocaleDateString('es-CO')}</span>` : '';
+  const silviaCell = isVotoBlanco ? '<td class="c" style="color:#ccc;">-</td>'
+    : `<td class="c"><button class="ck ${svOn ? 'ok' : ''} ${svLock && !esAdminSv ? 'lock' : ''}" id="sv_${c.id}_${w}" ${puedeSv ? '' : 'disabled'} title="${svLock ? 'Aprobado en SILVIA y bloqueado por el administrador' : 'Marcar como aprobado en SILVIA'}" onclick="toggleSilvia('${c.id}','${w}')">${svOn ? '✔' : ''}</button>${svTraza}</td>`;
   return `<tr class="${hasAlert ? 'alert-row' : ''}${first && _nuevosIds.has(c.id) ? ' row-new' : ''}"><td style="border-left:5px solid ${duplaColor}"><span class="cg ${w}">${lab}</span></td>
  <td><div class="pn"><i class="av">${esc(ini(p.nombre))}</i><div><b>${hasAlert ? '<span class="alert-icon">⚠</span>' : ''}${esc(p.nombre)}</b><small>${esc(p.doc)} · ${esc(p.tel || 'Sin cel')}</small><small>${esc(p.email || 'Sin correo')}</small></div></div></td>
  ${first ? `<td class="rs" rowspan="${n}"><span class="chip ${c.rol}">${c.rol}</span><small>${esc(c.org)}</small></td><td class="rs" rowspan="${n}"><b>${esc(c.fac)}</b><small>${esc(c.prog)}</small></td>` : ''}
- <td class="c">${c.rol === 'Estudiante' ? esc(p.sem || '?') + '/' + esc(p.tot || '?') : '–'}</td>${KEYS.map(chk).join('')}
+ <td class="c">${c.rol === 'Estudiante' ? esc(p.sem || '?') + '/' + esc(p.tot || '?') : '–'}</td>${KEYS.map(chk).join('')}${silviaCell}
  <td><select class="nv ${p.nov ? 'has' : ''} ${p.nov === 'Renuncia' ? 'Renuncia' : ''}" ${puedeNov ? '' : 'disabled'} onchange="setNov('${c.id}','${w}',this.value)">${Object.entries(NOV).map(([v, l]) => `<option value="${v}" ${v === (p.nov || '') ? 'selected' : ''}>${l}</option>`).join('')}</select>${novTraza}${p.obs ? `<small>${esc(p.obs)}</small>` : ''}</td>
  <td><span class="pill ${pc(e)}" title="${esc(m)}">${e}</span></td>
  ${first ? `<td class="rs" rowspan="${n}"><button class="ic" onclick="openForm('${c.id}')" title="Editar">✎</button><button class="ic" onclick="del('${c.id}')" title="Eliminar">🗑</button></td>` : ''}</tr>`;
@@ -3697,6 +3734,32 @@ function cyc(id, w, k) {
   const btn = document.getElementById(`ck_${id}_${w}_${k}`);
   if (btn) btn.focus({ preventScroll: true });
   if (p.ck[k] === 'x') { toast('⚠️ Condición marcada como NO cumple.'); playSound(); }
+}
+function puedeSilvia(c) {
+  if (!SESSION) return false;
+  if (SESSION.rol === 'administrador') return true;
+  if (ELECCIONES_CERRADAS) return false;
+  const rol = ROLES[SESSION.rol]; if (!rol) return false;
+  if (rol.validador) return rol.validador.includes('sg') && (!c || enAlcance(c));
+  return puedeValidar('silvia', c);
+}
+/* Check "Aprobado en SILVIA": si lo marca el administrador queda BLOQUEADO; solo un administrador puede cambiarlo */
+function toggleSilvia(id, w) {
+  const c = D.find(x => x.id === id); if (!c) return;
+  const p = per(c, w);
+  if (String(p.nombre).toUpperCase() === 'VOTO EN BLANCO') return;
+  const esAdmin = SESSION?.rol === 'administrador';
+  if (SESSION && !puedeSilvia(c)) { toast('⛔ No tienes permiso para marcar SILVIA'); return; }
+  if (ELECCIONES_CERRADAS && !esAdmin) { toast('🔒 Elecciones cerradas'); return; }
+  const prev = p.silvia || {};
+  if (prev.v && prev.lock && !esAdmin) { toast('🔒 Aprobado en SILVIA por el administrador: no se puede modificar'); draw(); return; }
+  const nuevo = !prev.v;
+  p.silvia = { v: nuevo, lock: nuevo && esAdmin, by: SESSION?.nombre || SESSION?.username || 'sistema', at: new Date().toISOString() };
+  save();
+  const scrollY = window.scrollY;
+  draw();
+  window.scrollTo(0, scrollY);
+  toast(nuevo ? (esAdmin ? '✅ Aprobado en SILVIA (bloqueado)' : '✅ Marcado aprobado en SILVIA') : 'SILVIA desmarcado');
 }
 function setNov(id, w, v) {
   if (SESSION && !puedeValidar('nov', D.find(x => x.id === id))) { toast('⛔ Sin permiso para cambiar novedades'); draw(); return; }
@@ -5729,7 +5792,7 @@ function guardarSoporte() {
   if ($('sop_correo').checked) canales.push('Correo');
   if ($('sop_whatsapp').checked) canales.push('WhatsApp');
   if ($('sop_forms').checked) canales.push('Forms');
-  const nuevo = { id: uid(), fecha: new Date().toLocaleString('es-CO'), nombre, doc, motivo, canales, gestor, solucionado: $('sop_solucionado').value === 'si', observaciones: $('sop_observaciones').value.trim() };
+  const nuevo = { id: uid(), origen: 'manual', fecha: new Date().toLocaleString('es-CO'), nombre, doc, motivo, canales, gestor, solucionado: $('sop_solucionado').value === 'si', observaciones: $('sop_observaciones').value.trim() };
   SOPORTES.push(nuevo);
   saveSoportes();
   ['sop_nombre', 'sop_doc', 'sop_motivo', 'sop_gestor', 'sop_observaciones'].forEach(id => $(id).value = '');
@@ -5753,7 +5816,7 @@ function editarSoporte(id) {
   if (!s) return;
   const m = s.meta || {};
   $('editSopId').value = s.id;
-  $('dlgSopSub').textContent = formatFechaSoporte(s.fecha) + (m.formsId ? ' · Forms #' + m.formsId : '');
+  $('dlgSopSub').textContent = _nroCaso(s.nro) + ' · ' + formatFechaSoporte(s.fecha) + (m.formsId ? ' · Forms #' + m.formsId : '');
   $('editSopNombre').value = s.nombre || '';
   $('editSopDoc').value = s.doc || '';
   $('editSopMotivo').value = s.motivo || '';
@@ -5859,46 +5922,63 @@ function renderSoporteDash() {
   const ks = Object.keys(dias).sort().slice(-14);
   chartSopDiaInstance = nuevoChart('chartSopDia', chartSopDiaInstance, { type: 'line', data: { labels: ks.map(k => k.slice(8) + '/' + k.slice(5, 7)), datasets: [{ label: 'Casos', data: ks.map(k => dias[k]), borderColor: '#1f6fd1', backgroundColor: 'rgba(31,111,209,.15)', fill: true, tension: .35, pointRadius: 4, pointBackgroundColor: '#1f6fd1' }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(11,59,44,.07)' } }, x: { grid: { display: false } } } } });
 }
+/* ID de caso consecutivo y persistente (CAS-0001…). Los casos antiguos se numeran por orden de registro. */
+const _nroCaso = n => 'CAS-' + String(n || 0).padStart(4, '0');
+function asegurarNroSoportes() {
+  let max = 0, cambio = false;
+  SOPORTES.forEach(x => { if (+x.nro > max) max = +x.nro; });
+  SOPORTES.forEach(x => { if (!x.nro) { x.nro = ++max; cambio = true; } });
+  return cambio;
+}
+const _ORIGEN_SOP = { 'power-automate': '⚡ Power Automate', forms: 'Forms', 'forms-excel': 'Forms (Excel)', api: 'API', 'api-paste': 'API (JSON)', scrape: 'Web', manual: 'Manual' };
 function renderSoportes() {
+  if (asegurarNroSoportes() && (SESSION?.rol === 'administrador' || puedeEditar('vSoporte') || SESSION?.rol === 'agente_mesa')) saveSoportes();
   renderSoporteDash();
   const q = norm($('sopBuscar') ? $('sopBuscar').value : '');
   const fe = $('sopFiltroEstado') ? $('sopFiltroEstado').value : '';
   const fc = $('sopFiltroCanal') ? $('sopFiltroCanal').value : '';
-  const lista = [...SOPORTES].reverse().filter(x => (!q || norm([x.nombre, x.doc, x.motivo, x.gestor].join(' ')).includes(q)) && (!fe || (fe === 'si') === !!x.solucionado) && (!fc || (x.canales || []).includes(fc)));
+  const textoBusq = x => { const m = x.meta || {}; return [_nroCaso(x.nro), x.nro, m.formsId, x.nombre, x.doc, x.motivo, x.gestor, m.rol, m.facultad, m.programa, m.correo, m.celular, m.modalidad, x.observaciones].join(' '); };
+  const lista = [...SOPORTES].reverse().filter(x => (!q || norm(textoBusq(x)).includes(q)) && (!fe || (fe === 'si') === !!x.solucionado) && (!fc || (x.canales || []).includes(fc)));
   $('sopCount').textContent = `${lista.length} de ${SOPORTES.length} casos`;
   const esAgente = SESSION?.rol === 'agente_mesa';
   const puedeBorrar = SESSION?.rol === 'administrador' || (puedeEditar('vSoporte') && !esAgente);
-  if (lista.length === 0) { $('tablaSoporte').innerHTML = `<tr><td colspan="8" class="empty">${SOPORTES.length ? 'Ningún caso coincide.' : 'No hay registros aún.'}</td></tr>`; return; }
+  if (lista.length === 0) { $('tablaSoporte').innerHTML = `<tr><td colspan="14" class="empty">${SOPORTES.length ? 'Ningún caso coincide.' : 'No hay registros aún.'}</td></tr>`; return; }
+  const vacio = '<span style="color:var(--mut)">—</span>';
   $('tablaSoporte').innerHTML = lista.map(x => {
     const acciones = `<button class="ic" onclick="editarSoporte('${x.id}')" title="Editar caso">✎</button>${puedeBorrar ? `<button class="ic" onclick="delSoporte('${x.id}')" title="Eliminar">🗑</button>` : ''}`;
     const m = x.meta || {};
-    const chips = [
-      m.rol && `<span class="tag b">👤 ${esc(m.rol)}</span>`,
-      m.facultad && `<span class="tag t">🏛 ${esc(m.facultad)}</span>`,
-      m.programa && `<span class="tag p">📚 ${esc(String(m.programa).slice(0,28))}</span>`,
-      m.semestre && `<span class="tag o">Sem. ${esc(m.semestre)}</span>`,
-      m.correo && `<span class="tag g">✉️ ${esc(m.correo)}</span>`,
-      m.celular && `<span class="tag">📱 ${esc(m.celular)}</span>`
-    ].filter(Boolean).join(' ');
     const detalle = x.observaciones || m.detalle || '';
-    const obsHtml = `${detalle ? `<div class="sop-det">${esc(detalle)}</div>` : '<span style="color:var(--mut)">—</span>'}${chips ? `<div class="sop-chips">${chips}</div>` : ''}`;
+    const acad = [m.programa, m.semestre ? 'Sem. ' + m.semestre : '', m.modalidad].filter(Boolean).join(' · ');
+    const resp = (m.correoEnviado || m.fechaEnvio) ? `${m.correoEnviado ? `<b style="font-weight:700">${esc(m.correoEnviado)}</b>` : ''}${m.fechaEnvio ? `<small style="display:block;color:var(--mut)">${esc(String(m.fechaEnvio))}</small>` : ''}` : vacio;
     return `<tr>
+      <td style="white-space:nowrap"><b style="color:var(--oscuro)">${_nroCaso(x.nro)}</b>${m.formsId ? `<small style="display:block;color:var(--mut)">Forms #${esc(m.formsId)}</small>` : ''}${x.origen && _ORIGEN_SOP[x.origen] ? `<small style="display:block;color:var(--mut)">${esc(_ORIGEN_SOP[x.origen])}</small>` : ''}</td>
       <td style="white-space:nowrap;font-size:12.5px;font-weight:600;color:#3d5c4e">${esc(formatFechaSoporte(x.fecha))}</td>
       <td><div class="sop-who"><span class="sop-av" style="background:${avColor(x.nombre)}">${esc(ini(x.nombre))}</span><div><b>${esc(x.nombre)}</b><small>${esc(x.doc)}</small></div></div></td>
+      <td>${m.rol ? `<span class="tag b">${esc(m.rol)}</span>` : vacio}</td>
+      <td style="font-size:12.5px">${m.facultad || acad ? `<b>${esc(m.facultad || '')}</b>${acad ? `<small style="display:block;color:var(--mut)">${esc(acad)}</small>` : ''}` : vacio}</td>
+      <td style="white-space:nowrap;font-size:12.5px">${m.celular ? esc(m.celular) : vacio}</td>
+      <td style="font-size:12.5px;word-break:break-all">${m.correo ? esc(m.correo) : vacio}</td>
       <td style="max-width:200px"><b style="font-weight:700;color:var(--oscuro)">${esc(x.motivo)}</b></td>
       <td>${(x.canales || []).map(c => { const i = CANAL_INFO[c] || ['•', '']; return `<span class="tag ${i[1]}">${i[0]} ${esc(c)}</span>`; }).join(' ') || '<span class="tag">N/A</span>'}</td>
       <td style="font-size:12.5px">${esc(x.gestor) || '<span style="color:var(--mut)">No asignado</span>'}</td>
       <td>${x.solucionado ? `<span class="pill ok" style="cursor:pointer" onclick="toggleSoporteSolucionado('${x.id}')">✔ Solucionado</span>` : `<span class="pill rev" style="cursor:pointer" onclick="toggleSoporteSolucionado('${x.id}')">⏳ Pendiente</span>`}</td>
-      <td class="sop-obs">${obsHtml}</td>
+      <td class="sop-obs">${detalle ? `<div class="sop-det">${esc(detalle)}</div>` : vacio}</td>
+      <td style="font-size:12.5px">${resp}</td>
       <td class="c" style="white-space:nowrap">${acciones}</td></tr>`;
   }).join('');
   deshabilitarBotonesEdicion();
 }
 function expSoporteXL() {
   if (!SOPORTES.length) { toast('No hay casos para exportar'); return; }
-  const rows = SOPORTES.map(x => ({ 'Fecha / Hora': x.fecha, 'Nombre': x.nombre, 'Documento': x.doc, 'Motivo': x.motivo, 'Canales': (x.canales || []).join(', '), 'Gestionado por': x.gestor || '', 'Estado': x.solucionado ? 'Solucionado' : 'Pendiente', 'Observaciones': x.observaciones || '' }));
+  asegurarNroSoportes();
+  const rows = SOPORTES.map(x => { const m = x.meta || {}; return {
+    'ID Caso': _nroCaso(x.nro), 'ID Forms': m.formsId || '', 'Fecha / Hora': formatFechaSoporte(x.fecha), 'Nombre': x.nombre, 'Documento': x.doc,
+    'Rol': m.rol || '', 'Facultad': m.facultad || '', 'Programa': m.programa || '', 'Semestre': m.semestre || '', 'Modalidad': m.modalidad || '',
+    'Celular': m.celular || '', 'Correo': m.correo || '', 'Motivo': x.motivo, 'Canales': (x.canales || []).join(', '), 'Gestionado por': x.gestor || '',
+    'Estado': x.solucionado ? 'Solucionado' : 'Pendiente', 'Observaciones': x.observaciones || m.detalle || '',
+    'Correo enviado': m.correoEnviado || '', 'Fecha envío respuesta': m.fechaEnvio || '', 'Origen': _ORIGEN_SOP[x.origen] || x.origen || 'Manual' }; });
   const ws = XLSX.utils.json_to_sheet(rows);
-  ws['!cols'] = [{ wch: 20 }, { wch: 28 }, { wch: 14 }, { wch: 34 }, { wch: 24 }, { wch: 24 }, { wch: 14 }, { wch: 40 }];
+  ws['!cols'] = [10, 10, 20, 28, 14, 12, 24, 28, 9, 12, 14, 30, 34, 24, 24, 14, 40, 16, 20, 16].map(w => ({ wch: w }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Soporte');
   XLSX.writeFile(wb, 'registro-soporte.xlsx');
@@ -5907,7 +5987,7 @@ async function delSoporte(id) {
   if (SESSION?.rol === 'agente_mesa') { toast('⛔ No puedes eliminar casos'); return; }
   if (SESSION && !puedeEditar('vSoporte')) { toast('⛔ Sin permiso'); return; }
   if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
-  if (await uiConfirm('Se eliminará el registro de soporte.', { titulo: '¿Eliminar registro?', ok: 'Eliminar' })) { SOPORTES = SOPORTES.filter(x => x.id !== id); saveSoportes(); renderSoportes(); }
+  if (await uiConfirm('Se eliminará el registro de soporte.', { titulo: '¿Eliminar registro?', ok: 'Eliminar' })) { const _x = SOPORTES.find(y => y.id === id); const _fid = _x && _x.meta && _x.meta.formsId; if (_fid) { APP_SETTINGS.sopIgnorados = [...new Set([...(APP_SETTINGS.sopIgnorados || []), String(_fid)])]; saveAppSettings(); } SOPORTES = SOPORTES.filter(x => x.id !== id); saveSoportes(); renderSoportes(); }
 }
 function descargarPlantillaForms() {
   const data = [
@@ -6012,7 +6092,8 @@ function mostrarModoMigracion(modo) {
     if (t) t.classList.toggle('p', m === modo);
   });
 }
-function _importarFilasSoporte(rows, origenLabel) {
+function _importarFilasSoporte(rows, origenLabel, opts) {
+  opts = opts || {};
   let count = 0, actualizados = 0;
   (rows || []).forEach(row => {
     const item = mapearFilaForms(row);
@@ -6025,7 +6106,7 @@ function _importarFilasSoporte(rows, origenLabel) {
       (item.meta?.formsId && (s.id === item.id || s.meta?.formsId === item.meta.formsId)) ||
       (s.doc === item.doc && s.motivo === item.motivo && String(s.fecha) === String(item.fecha))
     );
-    if (idx >= 0) { SOPORTES[idx] = { ...SOPORTES[idx], ...item }; actualizados++; }
+    if (idx >= 0) { if (!opts.soloNuevos) { SOPORTES[idx] = { ...SOPORTES[idx], ...item, nro: SOPORTES[idx].nro, id: SOPORTES[idx].id }; actualizados++; } }
     else { SOPORTES.push(item); count++; }
   });
   if (count + actualizados > 0) {
@@ -6137,15 +6218,37 @@ function _htmlTablesToObjects(html) {
     return o;
   }).filter(o => Object.values(o).some(v => v));
 }
+/* Power Automate → Supabase (tabla soporte_forms, 1 fila por respuesta) → esta app.
+   Solo se agregan casos NUEVOS: nunca se pisan los cambios hechos aquí (gestor, estado, observaciones). */
+async function traerSoporteForms(silencioso) {
+  if (!supabaseClient) return { count: 0, actualizados: 0 };
+  const { data, error } = await supabaseClient.from('soporte_forms').select('forms_id,payload,created_at').order('created_at', { ascending: true }).limit(2000);
+  if (error) { if (silencioso) { console.warn('soporte_forms', error.message); return { count: 0, actualizados: 0 }; } throw error; }
+  const ign = new Set((APP_SETTINGS.sopIgnorados || []).map(String));
+  const rows = [];
+  (data || []).forEach(r => {
+    let p = r.payload;
+    if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { return; } }
+    p = Object.assign({}, p || {});
+    if (!p.Id && !p.ID && r.forms_id) p.Id = r.forms_id;
+    if (!p['Hora de finalización'] && !p['Hora de inicio'] && r.created_at) p['Hora de finalización'] = r.created_at;
+    if (ign.has(String(p.Id || p.ID || ''))) return;
+    rows.push(p);
+  });
+  return _importarFilasSoporte(rows, 'power-automate', { soloNuevos: true });
+}
 async function refrescarSoportesDesdeServidor() {
   try {
     $('statusPa').textContent = '⏳ Sincronizando…';
     const changed = await syncPullAll();
+    const pa = await traerSoporteForms(false);
     renderSoportes();
-    $('statusPa').textContent = changed ? '✅ Datos actualizados desde Supabase' : '✅ Sin cambios nuevos';
-    toast(changed ? '✅ Soporte actualizado' : 'Sin cambios en el servidor');
+    const nuevos = pa.count || 0;
+    $('statusPa').textContent = nuevos ? `✅ ${nuevos} caso(s) nuevo(s) desde Power Automate` : (changed ? '✅ Datos actualizados desde Supabase' : '✅ Sin cambios nuevos');
+    if (nuevos) lanzarNotificacion('Soporte Forms', `${nuevos} caso(s) nuevo(s) llegaron por Power Automate`);
+    toast(nuevos ? `✅ ${nuevos} caso(s) nuevo(s) desde Forms` : (changed ? '✅ Soporte actualizado' : 'Sin cambios en el servidor'));
   } catch (e) {
-    $('statusPa').textContent = '❌ ' + (e.message || e);
+    $('statusPa').textContent = '❌ ' + (e.message || e) + ' (¿existe la tabla soporte_forms y su política de lectura?)';
     toast('❌ No se pudo sincronizar');
   }
 }
