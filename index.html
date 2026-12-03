@@ -396,6 +396,8 @@ section.ro [onclick*="toggleSoporteSolucionado("]{pointer-events:none;cursor:def
 section.ro .firma-item{pointer-events:none}
 section.ro #at{pointer-events:none}
 .ck.lock,.ck:disabled.lock{opacity:.55;cursor:not-allowed}
+.sel-row td{background:#fff7e6 !important}
+.fila-bloq td{background:#f1f6f3 !important}
 .chip-t input:disabled + span{cursor:not-allowed;opacity:.85}
 .chip-t .chip-edit{font-style:normal;font-size:11px;opacity:.8}
 .perm-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:#eef7f1;border:1px solid #cfe6d8;font-size:13px;line-height:1.45}
@@ -1140,7 +1142,8 @@ aside,.side{display:flex;flex-direction:column}
       <p class="help" style="margin-top:6px">El <b>censo base comunidad</b> es la cifra de posibles votantes (manual o archivos de TH / Egresados / estudiantes). Se compara con las personas habilitadas cargadas para ver la diferencia.</p>
     </div>
     <div class="card wo">
-      <h3>⚙️ Configuración Manual del Censo</h3>
+      <h3>⚙️ Ingreso manual de totales <span class="tag" style="font-size:11px">opcional</span></h3>
+      <p class="help" style="margin-top:0">Úsalo solo si no vas a cargar archivos; puedes combinarlo con cualquier otro método.</p>
       <div style="display:grid;gap:12px">
         <div><label>Censo base comunidad (posibles votantes)</label><input class="in" type="number" min="0" id="inpTotalCenso" placeholder="Ej. 5000" style="width:100%"></div>
         <div><label>Personas habilitadas (total verdadero)</label><input class="in" type="number" min="0" id="inpTotalHabilitados" placeholder="Ej. 4500" style="width:100%"></div>
@@ -1149,8 +1152,15 @@ aside,.side{display:flex;flex-direction:column}
     </div>
   </div>
   <div class="card wo" style="border-left: 4px solid var(--naranja);">
-   <h3>📥 Carga Masiva del Censo (Excel)</h3>
-   <p class="help" style="margin-top:0">Tres formas de carga. Usa la que coincida con el archivo del sistema principal.</p>
+   <h3>📥 Carga del censo <span class="tag" style="font-size:11px">opcional</span></h3>
+   <p class="help" style="margin-top:0">Elige <b>un</b> método (o ninguno: puedes usar solo el ingreso manual de arriba). Los datos se procesan en tu navegador y <b>solo se guardan los conteos por facultad y rol</b>, no la lista de personas.</p>
+   <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">
+     <button type="button" class="btn sm p" id="censoTabExcel" onclick="mostrarModoCenso('excel')">📊 Excel / CSV</button>
+     <button type="button" class="btn sm" id="censoTabApi" onclick="mostrarModoCenso('api')">🔌 API / JSON</button>
+     <button type="button" class="btn sm" id="censoTabScrape" onclick="mostrarModoCenso('scrape')">🌐 Web scraping</button>
+   </div>
+   <div id="censoPanelExcel">
+   <p class="help" style="margin-top:0">Tres formatos de Excel. Usa el que coincida con el archivo del sistema principal.</p>
    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:10px">
      <div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff">
        <b>👥 Excel personas</b>
@@ -1171,6 +1181,27 @@ aside,.side{display:flex;flex-direction:column}
    <div class="bar" style="margin-top:12px">
      <button class="btn" onclick="descargarPlantillaCenso()">📄 Descargar plantillas (3 hojas)</button>
      <span id="statusCenso" style="font-weight:bold;color:var(--ok)"></span>
+   </div>
+   </div>
+   <div id="censoPanelApi" class="hide">
+     <p class="help" style="margin-top:0">URL que devuelva un <b>array JSON</b> con una fila por persona (columnas como <i>Rol</i>, <i>Facultad</i>, <i>Documento</i>…), o pega el JSON. Si exige autenticación, escribe el encabezado; no se guarda.</p>
+     <div class="grid" style="grid-template-columns:1fr 1fr auto;gap:10px;align-items:end">
+       <div><label>URL (GET JSON)</label><input class="in" id="censoApiUrl" placeholder="https://…/censo.json" style="width:100%"></div>
+       <div><label>Authorization (opcional)</label><input class="in" id="censoApiAuth" type="password" placeholder="Bearer …" autocomplete="off" style="width:100%"></div>
+       <button class="btn p" onclick="importarCensoDesdeAPI()">Importar</button>
+     </div>
+     <div style="margin-top:10px"><label>O pega JSON aquí</label><textarea class="in" id="censoApiJson" rows="3" style="width:100%;font-family:ui-monospace,monospace;font-size:12px" placeholder='[{"Rol":"Estudiante","Facultad":"Ingeniería","Documento":"123"}]'></textarea>
+       <button class="btn sm" style="margin-top:8px" onclick="importarCensoJSONPegado()">Importar JSON pegado</button></div>
+     <span id="statusCensoApi" style="font-weight:bold;color:var(--ok)"></span>
+   </div>
+   <div id="censoPanelScrape" class="hide">
+     <p class="help" style="margin-top:0">Lee una página con tabla HTML o un CSV publicado. El navegador bloquea sitios sin CORS. <b>No actives el proxy con datos sensibles</b>: pasaría el censo por un servicio de terceros.</p>
+     <div class="grid" style="grid-template-columns:1fr auto;gap:10px;align-items:end">
+       <div><label>URL (HTML con tabla o CSV)</label><input class="in" id="censoScrapeUrl" placeholder="https://…/censo.csv" style="width:100%"></div>
+       <button class="btn p" onclick="importarCensoDesdeScrape()">Extraer e importar</button>
+     </div>
+     <div class="bar" style="margin-top:8px"><label class="chip-t"><input type="checkbox" id="censoScrapeProxy"><span>Usar proxy CORS público (allorigins) — no recomendado con datos personales</span></label></div>
+     <span id="statusCensoScrape" style="font-weight:bold;color:var(--ok)"></span>
    </div>
    <div class="kpis" id="kpisCensoFac" style="margin-top:16px"></div>
  </div>
@@ -1433,10 +1464,12 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
      <select class="in" id="sopFiltroEstado" onchange="renderSoportes()"><option value="">Todos los estados</option><option value="si">Solucionados</option><option value="no">Pendientes</option></select>
      <select class="in" id="sopFiltroCanal" onchange="renderSoportes()"><option value="">Todos los canales</option><option>Teléfono</option><option>Teams</option><option>Presencial</option><option>Correo</option><option>WhatsApp</option><option>Forms</option></select>
      <button class="btn" style="background:#1d6f42;color:white;border-color:#1d6f42" onclick="expSoporteXL()">Descargar Excel</button>
+     <button class="btn" id="btnSopDelSel" style="display:none;background:#d1433a;color:white;border-color:#d1433a" onclick="eliminarSopSeleccionados()">🗑 Eliminar seleccionados (<span id="sopSelN">0</span>)</button>
+     <button class="btn" id="btnSopDelAll" style="display:none;background:#8f1d17;color:white;border-color:#8f1d17" onclick="eliminarSopTodo()">🗑 Eliminar todo</button>
    </div>
    <p class="help" id="sopCount" style="margin:0 0 8px"></p>
    <div class="wrap"><table class="tbl-pro" style="min-width:100%">
-       <thead><tr><th>ID Caso</th><th>Fecha / Hora</th><th>Persona</th><th>Rol</th><th>Facultad / Programa</th><th>Celular</th><th>Correo</th><th>Motivo</th><th>Canales</th><th>Gestionado por</th><th>Estado</th><th>Observaciones</th><th>Respuesta enviada</th><th class="c">Acción</th></tr></thead>
+       <thead><tr><th class="c" style="width:34px"><input type="checkbox" id="sopSelAll" title="Seleccionar todos los casos visibles" onchange="toggleSopSelAll(this.checked)"></th><th>ID Caso</th><th>Fecha / Hora</th><th>Persona</th><th>Rol</th><th>Facultad / Programa</th><th>Celular</th><th>Correo</th><th>Motivo</th><th>Canales</th><th>Gestionado por</th><th>Estado</th><th>Observaciones</th><th>Respuesta enviada</th><th class="c">Acción</th></tr></thead>
        <tbody id="tablaSoporte"></tbody>
      </table></div>
  </div>
@@ -1525,6 +1558,7 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
             <option value="lectura">Lectura</option>
             <option value="agente_mesa">Agente Mesa de Servicio</option>
             <option value="coordinador">Coordinador Electoral</option>
+            <option value="registrador">Registrador (SILVIA)</option>
             <option value="auditor">Auditor</option>
             <option value="th">Talento Humano</option>
             <option value="egresados">Egresados</option>
@@ -1589,6 +1623,7 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
           <option value="lectura">Lectura</option>
           <option value="agente_mesa">Agente Mesa de Servicio</option>
           <option value="coordinador">Coordinador Electoral</option>
+            <option value="registrador">Registrador (SILVIA)</option>
           <option value="auditor">Auditor</option>
           <option value="th">Talento Humano</option>
           <option value="egresados">Egresados</option>
@@ -1773,6 +1808,7 @@ const ROLES = {
   lectura:       { label: 'Lectura',       mods: [],  puedeEditar: [],       color: 't' },
   agente_mesa:   { label: 'Agente Mesa de Servicio', mods: ['vSoporte', 'vGanadores', 'vVotantes'], puedeEditar: ['vSoporte'], color: 'o' },
   coordinador:   { label: 'Coordinador Electoral',   mods: ['vCron', 'vSeg', 'vCargaVotos', 'vAct', 'vVac', 'vGanadores', 'vAnal', 'vDocs'], puedeEditar: ['vCron', 'vSeg', 'vCargaVotos', 'vAct'], color: 'p' },
+  registrador:   { label: 'Registrador (SILVIA)', mods: ['vCron', 'vSeg', 'vVotantes', 'vVac', 'vGanadores', 'vAnal', 'vDocs'], puedeEditar: [], color: 'o' },
   auditor:       { label: 'Auditor',       mods: '*', puedeEditar: [], color: 'g' },
   th:            { label: 'Talento Humano',       mods: ['vSeg', 'vCron'], puedeEditar: [], validador: ['th'], cronVista: 'interno', color: 'o' },
   egresados:     { label: 'Egresados',            mods: ['vSeg', 'vCron'], puedeEditar: [], validador: ['eg'], cronVista: 'publico', color: 't' },
@@ -1786,6 +1822,7 @@ const ROLES_DESC = {
   lectura: 'Por defecto solo consulta. Si marcas ✎ Editar en un módulo, podrá editar solo ese.',
   agente_mesa: 'Registra casos de soporte; consulta directorio de ganadores y censo.',
   coordinador: 'Gestiona cronograma, seguimiento, votos y actas; consulta el resto de sus módulos.',
+  registrador: 'Consulta seguimiento, censo, cargos y analítica. Es el único rol, junto al administrador, que puede marcar "Aprobado en SILVIA" (bloquea la fila). No gestiona usuarios ni cierra elecciones.',
   auditor: 'Consulta todos los módulos y el registro de auditoría. No modifica nada.',
   th: 'Valida solo la columna de Talento Humano y únicamente de los candidatos Docentes.',
   egresados: 'Valida solo la columna de Egresados y únicamente de los candidatos Egresados.',
@@ -3609,7 +3646,8 @@ function filtered() {
 function rowP(c, w, lab, p, first, n, duplaColor) {
   const [e, m] = estado(c, p), act = CH[c.rol] || [];
   const isVotoBlanco = p.nombre.toUpperCase() === 'VOTO EN BLANCO';
-  const puedeTocarEsteCheck = k => puedeValidar(k, c);
+  const filaLock = _pBloq(p) && SESSION?.rol !== 'administrador';
+  const puedeTocarEsteCheck = k => puedeValidar(k, c) && !filaLock;
   const _quien = { th: 'Talento Humano', eg: 'Egresados', sg: 'Secretaría General', fp: 'Facultad / Programa' };
   const chkTraza = (k) => {
     const meta = p.ckMeta && p.ckMeta[k];
@@ -3624,7 +3662,7 @@ function rowP(c, w, lab, p, first, n, duplaColor) {
     if (isVotoBlanco) return `<td class="c" style="color:#ccc;">-</td>`;
     const puede = puedeTocarEsteCheck(k);
     const activo = on && puede;
-    const tip = on && !puede ? `title="Solo ${_quien[k]} puede validar esta columna"` : '';
+    const tip = on && !puede ? `title="${filaLock ? 'Fila bloqueada: aprobada en SILVIA (solo el administrador puede modificarla)' : 'Solo ' + _quien[k] + ' puede validar esta columna'}"` : '';
     return `<td class="c">
      <button class="ck ${v} ${on && !puede ? 'lock' : ''}" id="ck_${c.id}_${w}_${k}" ${activo ? '' : 'disabled'} ${tip} onclick="cyc('${c.id}','${w}','${k}')">${on ? (v === 'ok' ? '✔' : v === 'x' ? '✕' : '') : '–'}</button>
      ${chkTraza(k)}
@@ -3633,14 +3671,14 @@ function rowP(c, w, lab, p, first, n, duplaColor) {
   const novTraza = p.novMeta && p.novMeta.v
     ? `<span class="nv-traza" title="${esc(p.novMeta.by || '')} — ${new Date(p.novMeta.at).toLocaleString('es-CO')}">✍ ${esc((p.novMeta.by || '').split(' ')[0])} ${new Date(p.novMeta.at).toLocaleDateString('es-CO')}</span>`
     : '';
-  const puedeNov = puedeValidar('nov', c);
+  const puedeNov = puedeValidar('nov', c) && !filaLock;
   const hasAlert = e === 'No habilitado' || e === 'Renunció';
   const sv = p.silvia || {}, svOn = !!sv.v, svLock = svOn && !!sv.lock, esAdminSv = SESSION?.rol === 'administrador';
   const puedeSv = !isVotoBlanco && puedeSilvia(c) && (!svLock || esAdminSv);
   const svTraza = sv.at ? `<span class="ck-traza" title="${esc(sv.by || '')} — ${new Date(sv.at).toLocaleString('es-CO')}">${svLock ? '🔒 ' : '✍ '}${esc((sv.by || '').split(' ')[0])} ${new Date(sv.at).toLocaleDateString('es-CO')}</span>` : '';
   const silviaCell = isVotoBlanco ? '<td class="c" style="color:#ccc;">-</td>'
-    : `<td class="c"><button class="ck ${svOn ? 'ok' : ''} ${svLock && !esAdminSv ? 'lock' : ''}" id="sv_${c.id}_${w}" ${puedeSv ? '' : 'disabled'} title="${svLock ? 'Aprobado en SILVIA y bloqueado por el administrador' : 'Marcar como aprobado en SILVIA'}" onclick="toggleSilvia('${c.id}','${w}')">${svOn ? '✔' : ''}</button>${svTraza}</td>`;
-  return `<tr class="${hasAlert ? 'alert-row' : ''}${first && _nuevosIds.has(c.id) ? ' row-new' : ''}"><td style="border-left:5px solid ${duplaColor}"><span class="cg ${w}">${lab}</span></td>
+    : `<td class="c"><button class="ck ${svOn ? 'ok' : ''} ${svLock && !esAdminSv ? 'lock' : ''}" id="sv_${c.id}_${w}" ${puedeSv ? '' : 'disabled'} title="${svLock ? 'Aprobado en SILVIA: fila bloqueada (solo el administrador puede modificarla)' : (puedeSilvia(c) ? 'Marcar como aprobado en SILVIA (bloquea la fila)' : 'Solo el administrador o el registrador pueden marcar SILVIA')}" onclick="toggleSilvia('${c.id}','${w}')">${svOn ? '✔' : ''}</button>${svTraza}</td>`;
+  return `<tr class="${hasAlert ? 'alert-row' : ''}${svLock ? ' fila-bloq' : ''}${first && _nuevosIds.has(c.id) ? ' row-new' : ''}"><td style="border-left:5px solid ${duplaColor}"><span class="cg ${w}">${lab}</span></td>
  <td><div class="pn"><i class="av">${esc(ini(p.nombre))}</i><div><b>${hasAlert ? '<span class="alert-icon">⚠</span>' : ''}${esc(p.nombre)}</b><small>${esc(p.doc)} · ${esc(p.tel || 'Sin cel')}</small><small>${esc(p.email || 'Sin correo')}</small></div></div></td>
  ${first ? `<td class="rs" rowspan="${n}"><span class="chip ${c.rol}">${c.rol}</span><small>${esc(c.org)}</small></td><td class="rs" rowspan="${n}"><b>${esc(c.fac)}</b><small>${esc(c.prog)}</small></td>` : ''}
  <td class="c">${c.rol === 'Estudiante' ? esc(p.sem || '?') + '/' + esc(p.tot || '?') : '–'}</td>${KEYS.map(chk).join('')}${silviaCell}
@@ -3724,6 +3762,7 @@ function cyc(id, w, k) {
   if (!(CH[c.rol] || []).includes(k)) return;
   const p = per(c, w);
   if (p.nombre.toUpperCase() === 'VOTO EN BLANCO') return;
+  if (_pBloq(p) && SESSION?.rol !== 'administrador') { toast('🔒 Fila bloqueada: aprobada en SILVIA'); draw(); return; }
   p.ck[k] = ({ '': 'ok', ok: 'x', x: '' })[p.ck[k] || ''];
   if (!p.ckMeta) p.ckMeta = {};
   p.ckMeta[k] = { v: p.ck[k], by: SESSION?.nombre || SESSION?.username || 'sistema', at: new Date().toISOString() };
@@ -3735,37 +3774,38 @@ function cyc(id, w, k) {
   if (btn) btn.focus({ preventScroll: true });
   if (p.ck[k] === 'x') { toast('⚠️ Condición marcada como NO cumple.'); playSound(); }
 }
+/* "Aprobado en SILVIA": solo lo marcan el administrador o el registrador. Al marcarlo la FILA queda bloqueada:
+   únicamente un administrador puede cambiar cualquier validación, novedad o el propio check. */
 function puedeSilvia(c) {
   if (!SESSION) return false;
   if (SESSION.rol === 'administrador') return true;
   if (ELECCIONES_CERRADAS) return false;
-  const rol = ROLES[SESSION.rol]; if (!rol) return false;
-  if (rol.validador) return rol.validador.includes('sg') && (!c || enAlcance(c));
-  return puedeValidar('silvia', c);
+  return SESSION.rol === 'registrador';
 }
-/* Check "Aprobado en SILVIA": si lo marca el administrador queda BLOQUEADO; solo un administrador puede cambiarlo */
+const _pBloq = p => !!(p && p.silvia && p.silvia.v && p.silvia.lock);
+const filaBloqueadaPara = c => SESSION?.rol !== 'administrador' && [c?.pri, c?.sup].some(_pBloq);
 function toggleSilvia(id, w) {
   const c = D.find(x => x.id === id); if (!c) return;
   const p = per(c, w);
   if (String(p.nombre).toUpperCase() === 'VOTO EN BLANCO') return;
   const esAdmin = SESSION?.rol === 'administrador';
-  if (SESSION && !puedeSilvia(c)) { toast('⛔ No tienes permiso para marcar SILVIA'); return; }
+  if (SESSION && !puedeSilvia(c)) { toast('⛔ Solo el administrador o el registrador pueden marcar SILVIA'); return; }
   if (ELECCIONES_CERRADAS && !esAdmin) { toast('🔒 Elecciones cerradas'); return; }
-  const prev = p.silvia || {};
-  if (prev.v && prev.lock && !esAdmin) { toast('🔒 Aprobado en SILVIA por el administrador: no se puede modificar'); draw(); return; }
-  const nuevo = !prev.v;
-  p.silvia = { v: nuevo, lock: nuevo && esAdmin, by: SESSION?.nombre || SESSION?.username || 'sistema', at: new Date().toISOString() };
+  if (_pBloq(p) && !esAdmin) { toast('🔒 Fila bloqueada: solo un administrador puede modificarla'); draw(); return; }
+  const nuevo = !(p.silvia && p.silvia.v);
+  p.silvia = { v: nuevo, lock: nuevo, by: SESSION?.nombre || SESSION?.username || 'sistema', at: new Date().toISOString() };
   save();
   const scrollY = window.scrollY;
   draw();
   window.scrollTo(0, scrollY);
-  toast(nuevo ? (esAdmin ? '✅ Aprobado en SILVIA (bloqueado)' : '✅ Marcado aprobado en SILVIA') : 'SILVIA desmarcado');
+  toast(nuevo ? '✅ Aprobado en SILVIA · fila bloqueada' : '🔓 SILVIA desmarcado · fila desbloqueada');
 }
 function setNov(id, w, v) {
   if (SESSION && !puedeValidar('nov', D.find(x => x.id === id))) { toast('⛔ Sin permiso para cambiar novedades'); draw(); return; }
   if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
   const c = D.find(x => x.id === id);
   const p = per(c, w);
+  if (_pBloq(p) && SESSION?.rol !== 'administrador') { toast('🔒 Fila bloqueada: aprobada en SILVIA'); draw(); return; }
   p.nov = v;
   if (!p.novMeta) p.novMeta = {};
   p.novMeta = { v, by: SESSION?.nombre || SESSION?.username || 'sistema', at: new Date().toISOString() };
@@ -3777,6 +3817,7 @@ function setNov(id, w, v) {
 }
 async function del(id) {
   if (SESSION && !puedeEditar('vSeg')) { toast('⛔ Sin permiso'); return; }
+  if (filaBloqueadaPara(D.find(x => x.id === id))) { toast('🔒 Fila bloqueada: aprobada en SILVIA'); return; }
   if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
   if (await uiConfirm('Se eliminará la fórmula (principal y suplente).', { titulo: '¿Eliminar fórmula?', ok: 'Eliminar' })) {
     D = D.filter(x => x.id !== id);
@@ -3792,8 +3833,8 @@ async function aprobarTodos() {
   let count = 0;
   D.filter(c => ORG_ACTIVOS.includes(c.org) && c.pri.nombre.toUpperCase() !== 'VOTO EN BLANCO').forEach(c => {
     const act = CH[c.rol] || [];
-    act.forEach(k => { if (c.pri.ck[k] !== 'x') c.pri.ck[k] = 'ok'; });
-    if (c.sup) { act.forEach(k => { if (c.sup.ck[k] !== 'x') c.sup.ck[k] = 'ok'; }); }
+    if (!_pBloq(c.pri)) act.forEach(k => { if (c.pri.ck[k] !== 'x') c.pri.ck[k] = 'ok'; });
+    if (c.sup && !_pBloq(c.sup)) { act.forEach(k => { if (c.sup.ck[k] !== 'x') c.sup.ck[k] = 'ok'; }); }
     count++;
   });
   save(); draw();
@@ -3834,6 +3875,7 @@ function readP(pre, old) {
 }
 function openForm(id) {
   if (SESSION && !puedeEditar('vSeg')) { toast('⛔ Sin permiso'); return; }
+  if (filaBloqueadaPara(D.find(x => x.id === id))) { toast('🔒 Fila bloqueada: aprobada en SILVIA'); return; }
   if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
   
   editId = id || null;
@@ -5542,6 +5584,56 @@ function procesarExcelCensoFacultad(input) {
   reader.readAsArrayBuffer(file);
 }
 
+function mostrarModoCenso(m) {
+  ['excel', 'api', 'scrape'].forEach(x => {
+    const X = x.charAt(0).toUpperCase() + x.slice(1);
+    $('censoPanel' + X)?.classList.toggle('hide', x !== m);
+    $('censoTab' + X)?.classList.toggle('p', x === m);
+  });
+}
+function _censoAplicarFilas(rows, etiqueta, statusId) {
+  if (!rows || !rows.length) throw new Error('No se encontraron filas');
+  const hasFac = rows.some(row => { const r = _censoKeys(row); return !!(r.facultad || r.dependencia || r.unidad); });
+  const res = _construirBagCenso(rows, r => hasFac ? normFacultad(String(r.facultad || r.dependencia || r.unidad || 'Sin facultad')) : 'Censo general');
+  _aplicarCensoResumen(res.bag, res.deshab, etiqueta, res);
+  if ($(statusId)) $(statusId).textContent = `✅ ${rows.length} filas procesadas (solo se guardaron los conteos)`;
+}
+function _censoJsonAFilas(data) {
+  if (data && !Array.isArray(data)) data = data.value || data.data || data.items || data.results;
+  if (!Array.isArray(data)) throw new Error('La respuesta no es un array JSON');
+  return data;
+}
+async function importarCensoDesdeAPI() {
+  if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
+  const url = ($('censoApiUrl')?.value || '').trim(); if (!url) { toast('Indica la URL'); return; }
+  $('statusCensoApi').textContent = '⏳ Consultando…';
+  try {
+    const auth = ($('censoApiAuth')?.value || '').trim();
+    const res = await fetch(url, { headers: Object.assign({ Accept: 'application/json' }, auth ? { Authorization: auth } : {}) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    _censoAplicarFilas(_censoJsonAFilas(await res.json()), 'API · censo', 'statusCensoApi');
+  } catch (e) { $('statusCensoApi').textContent = '❌ ' + (e.message || e); toast('❌ API: ' + (e.message || e) + ' (si es CORS, usa Excel)'); }
+}
+function importarCensoJSONPegado() {
+  if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
+  try { _censoAplicarFilas(_censoJsonAFilas(JSON.parse($('censoApiJson')?.value || '[]')), 'JSON · censo', 'statusCensoApi'); }
+  catch (e) { $('statusCensoApi').textContent = '❌ ' + (e.message || e); toast('❌ JSON inválido: ' + (e.message || e)); }
+}
+async function importarCensoDesdeScrape() {
+  if (SESSION && !puedeEditar('vVotantes')) { toast('⛔ Sin permiso'); return; }
+  const url = ($('censoScrapeUrl')?.value || '').trim(); if (!url) { toast('Indica la URL'); return; }
+  $('statusCensoScrape').textContent = '⏳ Extrayendo…';
+  try {
+    const f = $('censoScrapeProxy')?.checked ? 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url) : url;
+    const res = await fetch(f); if (!res.ok) throw new Error('HTTP ' + res.status);
+    const raw = await res.text(); const t = raw.trim();
+    let rows;
+    if (t.startsWith('[') || t.startsWith('{')) rows = _censoJsonAFilas(JSON.parse(t));
+    else if (/<table/i.test(t)) rows = _htmlTablesToObjects(raw);
+    else rows = _csvToObjects(raw);
+    _censoAplicarFilas(rows, 'Web · censo', 'statusCensoScrape');
+  } catch (e) { $('statusCensoScrape').textContent = '❌ ' + (e.message || e); toast('❌ Scraping falló: ' + (e.message || e) + '. Prueba con Excel.'); }
+}
 function descargarPlantillaCenso() {
   const wb = XLSX.utils.book_new();
   const personas = [['Documento', 'Nombre', 'Rol', 'Estado'], ['1005183471', 'Omar David Jaraba', 'Estudiante', 'Habilitado'], ['10102030', 'Ana López', 'Docente', 'Habilitado'], ['10112233', 'Luis Pérez', 'Estudiante; Docente; Egresado', 'Habilitado'], ['10998877', 'Carla Ruiz', 'Estudiante', 'Deshabilitado']];
@@ -5923,6 +6015,7 @@ function renderSoporteDash() {
   chartSopDiaInstance = nuevoChart('chartSopDia', chartSopDiaInstance, { type: 'line', data: { labels: ks.map(k => k.slice(8) + '/' + k.slice(5, 7)), datasets: [{ label: 'Casos', data: ks.map(k => dias[k]), borderColor: '#1f6fd1', backgroundColor: 'rgba(31,111,209,.15)', fill: true, tension: .35, pointRadius: 4, pointBackgroundColor: '#1f6fd1' }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(11,59,44,.07)' } }, x: { grid: { display: false } } } } });
 }
 /* ID de caso consecutivo y persistente (CAS-0001…). Los casos antiguos se numeran por orden de registro. */
+const SOP_SEL = new Set();
 const _nroCaso = n => 'CAS-' + String(n || 0).padStart(4, '0');
 function asegurarNroSoportes() {
   let max = 0, cambio = false;
@@ -5942,7 +6035,7 @@ function renderSoportes() {
   $('sopCount').textContent = `${lista.length} de ${SOPORTES.length} casos`;
   const esAgente = SESSION?.rol === 'agente_mesa';
   const puedeBorrar = SESSION?.rol === 'administrador' || (puedeEditar('vSoporte') && !esAgente);
-  if (lista.length === 0) { $('tablaSoporte').innerHTML = `<tr><td colspan="14" class="empty">${SOPORTES.length ? 'Ningún caso coincide.' : 'No hay registros aún.'}</td></tr>`; return; }
+  if (lista.length === 0) { $('tablaSoporte').innerHTML = `<tr><td colspan="15" class="empty">${SOPORTES.length ? 'Ningún caso coincide.' : 'No hay registros aún.'}</td></tr>`; return; }
   const vacio = '<span style="color:var(--mut)">—</span>';
   $('tablaSoporte').innerHTML = lista.map(x => {
     const acciones = `<button class="ic" onclick="editarSoporte('${x.id}')" title="Editar caso">✎</button>${puedeBorrar ? `<button class="ic" onclick="delSoporte('${x.id}')" title="Eliminar">🗑</button>` : ''}`;
@@ -5950,7 +6043,8 @@ function renderSoportes() {
     const detalle = x.observaciones || m.detalle || '';
     const acad = [m.programa, m.semestre ? 'Sem. ' + m.semestre : '', m.modalidad].filter(Boolean).join(' · ');
     const resp = (m.correoEnviado || m.fechaEnvio) ? `${m.correoEnviado ? `<b style="font-weight:700">${esc(m.correoEnviado)}</b>` : ''}${m.fechaEnvio ? `<small style="display:block;color:var(--mut)">${esc(String(m.fechaEnvio))}</small>` : ''}` : vacio;
-    return `<tr>
+    return `<tr class="${SOP_SEL.has(x.id) ? 'sel-row' : ''}">
+      <td class="c">${puedeBorrar ? `<input type="checkbox" ${SOP_SEL.has(x.id) ? 'checked' : ''} onchange="toggleSopSel('${x.id}',this.checked)">` : ''}</td>
       <td style="white-space:nowrap"><b style="color:var(--oscuro)">${_nroCaso(x.nro)}</b>${m.formsId ? `<small style="display:block;color:var(--mut)">Forms #${esc(m.formsId)}</small>` : ''}${x.origen && _ORIGEN_SOP[x.origen] ? `<small style="display:block;color:var(--mut)">${esc(_ORIGEN_SOP[x.origen])}</small>` : ''}</td>
       <td style="white-space:nowrap;font-size:12.5px;font-weight:600;color:#3d5c4e">${esc(formatFechaSoporte(x.fecha))}</td>
       <td><div class="sop-who"><span class="sop-av" style="background:${avColor(x.nombre)}">${esc(ini(x.nombre))}</span><div><b>${esc(x.nombre)}</b><small>${esc(x.doc)}</small></div></div></td>
@@ -5966,6 +6060,7 @@ function renderSoportes() {
       <td style="font-size:12.5px">${resp}</td>
       <td class="c" style="white-space:nowrap">${acciones}</td></tr>`;
   }).join('');
+  _sopActualizarSel(lista, puedeBorrar);
   deshabilitarBotonesEdicion();
 }
 function expSoporteXL() {
@@ -5982,6 +6077,41 @@ function expSoporteXL() {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Soporte');
   XLSX.writeFile(wb, 'registro-soporte.xlsx');
+}
+let _sopListaVisible = [];
+function _sopActualizarSel(lista, puedeBorrar) {
+  _sopListaVisible = lista || _sopListaVisible;
+  const ids = new Set(SOPORTES.map(x => x.id));
+  [...SOP_SEL].forEach(i => { if (!ids.has(i)) SOP_SEL.delete(i); });
+  const n = SOP_SEL.size;
+  const bs = $('btnSopDelSel'), ba = $('btnSopDelAll'), nn = $('sopSelN'), all = $('sopSelAll');
+  if (nn) nn.textContent = n;
+  if (bs) bs.style.display = (puedeBorrar && n) ? '' : 'none';
+  if (ba) ba.style.display = (puedeBorrar && SOPORTES.length) ? '' : 'none';
+  if (all) { all.style.display = puedeBorrar ? '' : 'none'; all.checked = _sopListaVisible.length > 0 && _sopListaVisible.every(x => SOP_SEL.has(x.id)); }
+}
+function _sopPuedeBorrar() { return SESSION?.rol !== 'agente_mesa' && (SESSION?.rol === 'administrador' || puedeEditar('vSoporte')); }
+function toggleSopSel(id, on) { if (on) SOP_SEL.add(id); else SOP_SEL.delete(id); _sopActualizarSel(null, true); const tr = event && event.target && event.target.closest('tr'); if (tr) tr.classList.toggle('sel-row', on); }
+function toggleSopSelAll(on) { _sopListaVisible.forEach(x => on ? SOP_SEL.add(x.id) : SOP_SEL.delete(x.id)); renderSoportes(); }
+function _sopBorrarIds(ids) {
+  const set = new Set(ids);
+  const fids = SOPORTES.filter(x => set.has(x.id) && x.meta && x.meta.formsId).map(x => String(x.meta.formsId));
+  if (fids.length) { APP_SETTINGS.sopIgnorados = [...new Set([...(APP_SETTINGS.sopIgnorados || []), ...fids])]; saveAppSettings(); }
+  SOPORTES = SOPORTES.filter(x => !set.has(x.id));
+  ids.forEach(i => SOP_SEL.delete(i));
+  saveSoportes(); renderSoportes();
+}
+async function eliminarSopSeleccionados() {
+  if (!_sopPuedeBorrar()) { toast('⛔ Sin permiso para eliminar'); return; }
+  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  const ids = [...SOP_SEL]; if (!ids.length) return;
+  if (await uiConfirm(`Se eliminarán ${ids.length} caso(s) seleccionado(s). Esta acción no se puede deshacer.`, { titulo: '¿Eliminar seleccionados?', ok: 'Eliminar' })) { _sopBorrarIds(ids); toast(`🗑 ${ids.length} caso(s) eliminado(s)`); }
+}
+async function eliminarSopTodo() {
+  if (!_sopPuedeBorrar()) { toast('⛔ Sin permiso para eliminar'); return; }
+  if (ELECCIONES_CERRADAS && SESSION?.rol !== 'administrador') { toast('🔒 Elecciones cerradas'); return; }
+  const n = SOPORTES.length; if (!n) return;
+  if (await uiConfirm(`Se eliminarán TODOS los casos de soporte (${n}), no solo los visibles. Esta acción no se puede deshacer.`, { titulo: '¿Eliminar todo el registro?', ok: 'Eliminar todo' })) { _sopBorrarIds(SOPORTES.map(x => x.id)); toast(`🗑 ${n} caso(s) eliminado(s)`); }
 }
 async function delSoporte(id) {
   if (SESSION?.rol === 'agente_mesa') { toast('⛔ No puedes eliminar casos'); return; }
@@ -7220,6 +7350,12 @@ setInterval(() => { if (!SESSION && !document.hidden) cargarAjustesPublicos(); }
 
 setInterval(async () => { if (SESSION && supabaseClient) { await cargarEstadoElecciones(); actualizarBannerCierre(); } }, 60000);
 setInterval(() => { if (!document.hidden) pullYRefrescar(true); }, 8000);
+/* Casos de Forms que llegan por Power Automate: se traen solos cada minuto mientras Soporte esté abierto */
+setInterval(() => {
+  const sv = $('vSoporte');
+  if (document.hidden || !SESSION || !supabaseClient || !sv || sv.classList.contains('hide')) return;
+  traerSoporteForms(true).then(r => { if (r && r.count) { renderSoportes(); toast(`⚡ ${r.count} caso(s) nuevo(s) desde Forms`); } }).catch(() => {});
+}, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pullYRefrescar(true); });
 window.addEventListener('focus', () => pullYRefrescar());
 
@@ -7310,6 +7446,7 @@ function _guardar(nombre, modulo) {
         <option value="editor">Editor</option>
         <option value="agente_mesa">Agente Mesa de Servicio</option>
         <option value="coordinador">Coordinador Electoral</option>
+            <option value="registrador">Registrador (SILVIA)</option>
         <option value="auditor">Auditor</option>
         <option value="th">Talento Humano</option>
         <option value="egresados">Egresados</option>
