@@ -840,6 +840,27 @@ aside,.side{display:flex;flex-direction:column}
 .dlg-sop-ft{padding:12px 20px 18px;display:flex;gap:10px;justify-content:flex-end;background:#fff;border-radius:0 0 18px 18px;border-top:1px solid var(--line)}
 
 
+
+/* Login: logo que se llena */
+.logo-fill{position:relative;width:132px;height:96px;margin:0 auto 14px;display:grid;place-items:center}
+.lf-stage{position:relative;height:84px;display:inline-block;animation:float 4s ease-in-out infinite}
+.lf-stage img{height:84px;width:auto;display:block}
+.lf-base{filter:grayscale(1) opacity(.22)}
+.lf-color{position:absolute;inset:0;clip-path:inset(100% 0 0 0);animation:lfFill 3.2s cubic-bezier(.45,.05,.35,1) infinite}
+.lf-wave{position:absolute;left:-6%;right:-6%;height:3px;border-radius:3px;bottom:0;opacity:0;
+  background:linear-gradient(90deg,transparent,#C6ED6E,transparent);box-shadow:0 0 10px 2px rgba(108,190,40,.65);animation:lfWave 3.2s cubic-bezier(.45,.05,.35,1) infinite}
+.lf-ring{position:absolute;inset:6px 14px;border-radius:50%;border:2px solid rgba(11,122,75,.28);animation:lfRing 3.2s ease-out infinite}
+.lf-ring.r2{animation-delay:1.6s}
+@keyframes lfFill{0%{clip-path:inset(100% 0 0 0);filter:saturate(1.3)}62%{clip-path:inset(0 0 0 0)}86%{clip-path:inset(0 0 0 0);filter:brightness(1.12) saturate(1.2)}100%{clip-path:inset(0 0 0 0);opacity:0}}
+@keyframes lfWave{0%{bottom:0;opacity:0}8%{opacity:1}62%{bottom:calc(100% - 3px);opacity:1}70%{bottom:calc(100% - 3px);opacity:0}100%{opacity:0}}
+@keyframes lfRing{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+.logo-fill.loading .lf-color,.logo-fill.loading .lf-wave,.logo-fill.loading .lf-ring{animation-duration:1.1s}
+.logo-fill.loading .lf-ring.r2{animation-delay:.55s}
+.logo-fill.ok .lf-color{animation:none;clip-path:inset(0 0 0 0);filter:drop-shadow(0 0 10px rgba(108,190,40,.7))}
+.logo-fill.ok .lf-wave,.logo-fill.ok .lf-ring{animation:none;opacity:0}
+.logo-fill.ok .lf-stage{animation:lfPop .5s cubic-bezier(.2,.9,.2,1) both}
+@keyframes lfPop{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.lf-stage,.lf-ring,.lf-wave{animation:none !important}.lf-color{animation:none !important;clip-path:inset(0 0 0 0)}}
 .pass-wrap{position:relative;display:block}
 .pass-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:transparent;cursor:pointer;font-size:16px;line-height:1;padding:6px;opacity:.7;border-radius:8px}
 .pass-eye:hover{opacity:1;background:rgba(11,59,44,.08)}
@@ -853,12 +874,19 @@ aside,.side{display:flex;flex-direction:column}
 <div id="loginScreen" style="position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0B3B2C 0%,#0B7A4B 55%,#6CBE28 140%);display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:#fff;border-radius:22px;padding:34px 30px;width:min(400px,100%);box-shadow:0 30px 80px rgba(0,0,0,.35);animation:popIn .45s cubic-bezier(.2,.8,.2,1) both;">
     <div style="text-align:center;margin-bottom:20px;">
-      <img src="Logo_de_la_Universidad_El_Bosque.png" alt="Logo" style="height:70px;margin-bottom:12px;animation:float 4s ease-in-out infinite;">
+      <div class="logo-fill" id="loginLogo" aria-hidden="true">
+        <span class="lf-ring"></span><span class="lf-ring r2"></span>
+        <div class="lf-stage">
+          <img class="lf-base" src="Logo_RyC.png" alt="" onerror="this.parentNode.parentNode.style.display='none'">
+          <img class="lf-color" src="Logo_RyC.png" alt="">
+          <span class="lf-wave"></span>
+        </div>
+      </div>
       <h2 style="margin:0;font-size:22px;color:var(--oscuro);font-weight:800;">Elecciones · Sistema Integral</h2>
       <p style="margin:4px 0 0;color:var(--mut);font-size:13px;">Ingresa tus credenciales</p>
     </div>
     <label style="font-size:12.5px;font-weight:600;color:var(--mut);display:block;margin-bottom:4px;">Usuario o correo</label>
-    <input class="in" id="loginUser" autocomplete="username" style="width:100%;margin-bottom:12px;">
+    <input class="in" id="loginUser" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="usuario o correo@unbosque.edu.co" style="width:100%;margin-bottom:12px;">
     <label style="font-size:12.5px;font-weight:600;color:var(--mut);display:block;margin-bottom:4px;">Contraseña</label>
     <div class="pass-wrap" style="position:relative;margin-bottom:16px">
       <input class="in" id="loginPass" type="password" autocomplete="current-password" style="width:100%;padding-right:44px">
@@ -1637,7 +1665,7 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
         <div id="boxRegPendientes" style="margin-top:12px">
           <b style="font-size:13px">Solicitudes pendientes</b>
           <div class="wrap" style="margin-top:8px"><table class="tbl-pro" style="min-width:100%">
-            <thead><tr><th>Fecha</th><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Motivo</th><th class="c">Acción</th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Facultad / área</th><th class="c">Acción</th></tr></thead>
             <tbody id="tablaRegPendientes"></tbody>
           </table></div>
         </div>
@@ -2410,7 +2438,8 @@ async function toggleRegistroPublico(on) {
 async function abrirRegistroPublico() {
   await cargarAjustesPublicos();
   if (!(APP_SETTINGS && APP_SETTINGS.registroPublico)) { toast('Registro no disponible'); return; }
-  ['regNombre','regEmail','regPass1','regPass2','regMotivo'].forEach(id => { if ($(id)) $(id).value = ''; });
+  ['regNombre','regEmail','regUser','regPass1'].forEach(id => { if ($(id)) $(id).value = ''; });
+  poblarFacultadesRegistro();
   actualizarPrevUsuarioReg();
   $('dlgRegistroPublico').showModal();
 }
@@ -2452,20 +2481,26 @@ function usuarioDesdeCorreo(email) {
 }
 function actualizarPrevUsuarioReg() {
   const u = usuarioDesdeCorreo($('regEmail')?.value || '');
+  if ($('regUser')) $('regUser').value = u;
   if ($('regUserPrev')) $('regUserPrev').textContent = u || '—';
+}
+const AREAS_REGISTRO = ['Vicerrectoría Académica', 'Secretaría General', 'Dirección de Tecnología', 'Dirección de Registro y Control Académico', 'Dirección de Auditoría Interna', 'Otra área'];
+function poblarFacultadesRegistro() {
+  const sel = $('regFacultad'); if (!sel) return;
+  const opts = [...(FACULTADES || []), ...AREAS_REGISTRO.filter(a => !(FACULTADES || []).includes(a))];
+  sel.innerHTML = '<option value="">Selecciona tu facultad o área…</option>' + opts.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
 }
 async function enviarSolicitudRegistro() {
   const nombre = ($('regNombre')?.value || '').trim();
   const email = ($('regEmail')?.value || '').trim().toLowerCase();
   const username = usuarioDesdeCorreo(email);
   const p1 = $('regPass1')?.value || '';
-  const p2 = $('regPass2')?.value || '';
-  const motivo = ($('regMotivo')?.value || '').trim();
+  const facultad = ($('regFacultad')?.value || '').trim();
   if (!nombre || !email || !p1) { toast('Completa nombre, correo y contraseña'); return; }
+  if (!facultad) { toast('Selecciona tu facultad o área'); return; }
   if (!/^[a-z0-9._-]{3,40}$/.test(username)) { toast('Tu correo debe generar un usuario de 3 a 40 caracteres (letras, números, punto, guion)'); return; }
   if (!/^[^\s@,()]+@[^\s@,()]+\.[^\s@,()]+$/.test(email)) { toast('Correo no válido'); return; }
   if (p1.length < 6) { toast('Contraseña mínimo 6 caracteres'); return; }
-  if (p1 !== p2) { toast('Las contraseñas no coinciden'); return; }
   if (!supabaseClient) { toast('Sin conexión con el servidor'); return; }
   const btn = document.querySelector('#dlgRegistroPublico .dlg-sop-ft .btn.p');
   if (btn) btn.disabled = true;
@@ -2481,7 +2516,7 @@ async function enviarSolicitudRegistro() {
     }
     const solicitud = {
       id: 'reg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-      username, nombre, email, motivo,
+      username, nombre, email, facultad, motivo: facultad,
       passPlain: p1, // en tránsito mientras está pendiente; se borra al aprobar/rechazar
       fecha: new Date().toISOString(),
       estado: 'pendiente'
@@ -2515,7 +2550,7 @@ function renderRegistrosPendientes() {
     <td><b>${esc(r.username)}</b></td>
     <td>${esc(r.nombre)}</td>
     <td style="font-size:12.5px">${esc(r.email)}</td>
-    <td style="font-size:12.5px;max-width:180px">${esc(r.motivo || '—')}</td>
+    <td style="font-size:12.5px;max-width:180px">${esc(r.facultad || r.motivo || '—')}</td>
     <td class="c" style="white-space:nowrap">
       <button class="btn sm p" onclick="abrirAprobarRegistro('${r.id}')">Aprobar</button>
       <button class="btn sm" onclick="rechazarRegistro('${r.id}')">Rechazar</button>
@@ -2526,7 +2561,7 @@ function abrirAprobarRegistro(id) {
   const r = REGISTROS_PENDIENTES.find(x => x.id === id);
   if (!r) return;
   $('aprReg_id').value = id;
-  $('aprRegSub').textContent = r.nombre + ' · @' + r.username + ' · ' + r.email;
+  $('aprRegSub').textContent = r.nombre + ' · @' + r.username + ' · ' + r.email + ((r.facultad || r.motivo) ? ' · ' + (r.facultad || r.motivo) : '');
   if ($('aprReg_rol')) $('aprReg_rol').value = 'lectura';
   try { actualizarPermisosUI('aprReg', true); } catch (e) {}
   $('dlgAprobarRegistro').showModal();
@@ -2599,17 +2634,27 @@ async function doLogin() {
   $('loginErr').textContent = '';
   $('loginLoad').classList.remove('hide');
   $('loginBtn').disabled = true;
+  const _lg = $('loginLogo'); if (_lg) { _lg.classList.remove('ok'); _lg.classList.add('loading'); }
 
   try {
     if (!supabaseClient) { $('loginErr').textContent = '⚠️ No hay conexión configurada.'; return; }
     if (!u || !p) { $('loginErr').textContent = 'Usuario y contraseña son obligatorios.'; return; }
 
-    const { data: rows, error: errPerfil } = await supabaseClient
-      .from(CONFIG.tabla_usuarios).select('*')
-      .or(`username.eq.${u},email.eq.${u}`).limit(1);
-
-    if (errPerfil) { $('loginErr').textContent = '❌ Error consultando usuarios: ' + errPerfil.message; return; }
-    const perfil = Array.isArray(rows) ? rows[0] : rows;
+    // Acepta usuario o correo (sin distinguir mayúsculas). Si escribe el correo, también prueba con su parte de usuario.
+    const uLow = u.toLowerCase();
+    const esc_ = v => v.replace(/[\\%_]/g, '\$&');
+    const valores = [uLow];
+    if (uLow.includes('@')) { const base = usuarioDesdeCorreo(uLow); if (base && !valores.includes(base)) valores.push(base); }
+    let rows = [], errPerfil = null;
+    for (const col of [CONFIG.col_user, 'email']) {
+      for (const v of valores) {
+        const r = await supabaseClient.from(CONFIG.tabla_usuarios).select('*').ilike(col, esc_(v)).limit(5);
+        if (r.error) { errPerfil = r.error; continue; }
+        (r.data || []).forEach(x => { if (!rows.some(y => y.id === x.id)) rows.push(x); });
+      }
+    }
+    if (!rows.length && errPerfil) { $('loginErr').textContent = '❌ Error consultando usuarios: ' + errPerfil.message; return; }
+    const perfil = rows.find(x => String(x[CONFIG.col_pass] ?? '').trim() === p) || rows[0];
     if (!perfil) { $('loginErr').textContent = 'Usuario no encontrado.'; return; }
     if (perfil[CONFIG.col_activo] === false) { $('loginErr').textContent = 'Usuario inactivo.'; return; }
 
@@ -2629,6 +2674,7 @@ async function doLogin() {
     };
     _lastActivity = Date.now();
     saveSession();
+    if (_lg) { _lg.classList.remove('loading'); _lg.classList.add('ok'); }
 
     await registrarLog('Inicio de sesión', '-', SESSION.username);
     await cargarEstadoElecciones();
@@ -2639,6 +2685,7 @@ async function doLogin() {
   } finally {
     $('loginLoad').classList.add('hide');
     $('loginBtn').disabled = false;
+    if (_lg) _lg.classList.remove('loading');
   }
 }
 
@@ -7861,23 +7908,17 @@ function _guardar(nombre, modulo) {
   </div>
   <div class="dlg-sop-bd">
     <div><label>Nombre completo</label><input class="in" id="regNombre" autocomplete="name" style="width:100%"></div>
-    <div><label>Correo institucional</label><input class="in" id="regEmail" type="email" autocomplete="email" placeholder="nombre.apellido@unbosque.edu.co" oninput="actualizarPrevUsuarioReg()" style="width:100%">
-      <p class="help" style="margin:6px 0 0">Tu usuario será: <b id="regUserPrev">—</b> <span style="opacity:.7">(tu correo sin el @dominio)</span></p></div>
-    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
-      <div><label>Contraseña</label>
-        <div class="pass-wrap" style="position:relative">
-          <input class="in" id="regPass1" type="password" style="width:100%;padding-right:44px">
-          <button type="button" class="pass-eye" onclick="togglePassVisibility('regPass1', this)">👁</button>
-        </div>
-      </div>
-      <div><label>Confirmar contraseña</label>
-        <div class="pass-wrap" style="position:relative">
-          <input class="in" id="regPass2" type="password" style="width:100%;padding-right:44px">
-          <button type="button" class="pass-eye" onclick="togglePassVisibility('regPass2', this)">👁</button>
-        </div>
+    <div><label>Correo institucional</label><input class="in" id="regEmail" type="email" autocomplete="email" placeholder="nombre.apellido@unbosque.edu.co" oninput="actualizarPrevUsuarioReg()" style="width:100%"></div>
+    <div><label>Usuario <span style="font-weight:500;opacity:.7">(automático: tu correo sin el @dominio)</span></label>
+      <input class="in" id="regUser" readonly tabindex="-1" placeholder="—" style="width:100%;background:#eef6f1;font-weight:700;color:var(--oscuro)"></div>
+    <div><label>Contraseña</label>
+      <div class="pass-wrap" style="position:relative">
+        <input class="in" id="regPass1" type="password" autocomplete="new-password" style="width:100%;padding-right:44px">
+        <button type="button" class="pass-eye" onclick="togglePassVisibility('regPass1', this)" aria-label="Ver contraseña">👁</button>
       </div>
     </div>
-    <div><label>Motivo / área (opcional)</label><input class="in" id="regMotivo" placeholder="Ej. Facultad de Medicina · apoyo electoral" style="width:100%"></div>
+    <div><label>Facultad o área</label>
+      <select class="in" id="regFacultad" style="width:100%"></select></div>
     <p class="help" style="margin:0">No eliges permisos aquí: el administrador los asigna al aprobar.</p>
   </div>
   <div class="dlg-sop-ft">
