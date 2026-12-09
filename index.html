@@ -1063,6 +1063,11 @@ aside,.side{display:flex;flex-direction:column}
   padding:4px 8px; border-radius:999px; background:#eef7f1; font-weight:700;
 }
 
+
+#dlgUsuarios .wrap{overflow-x:auto}
+#dlgUsuarios .tbl-pro{min-width:960px}
+#dlgUsuarios .tbl-pro td,#dlgUsuarios .tbl-pro th{vertical-align:top}
+
 </style>
 </head>
 <body class="logged-out">
@@ -1927,12 +1932,68 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
         </div>
       </div>
     </div>
+    <div class="bar" id="usrBulkBar" style="margin:12px 0;flex-wrap:wrap;gap:8px;align-items:center">
+      <label class="chip-t" style="cursor:pointer;margin:0"><input type="checkbox" id="usrSelAll" onchange="toggleUsrSelAll(this.checked)"> <span>Seleccionar todos</span></label>
+      <button class="btn hide" id="btnUsrBulkEdit" onclick="abrirEdicionMasivaUsuarios()">✎ Aplicar mismo cambio (<span id="usrSelN">0</span>)</button>
+      <button class="btn hide" id="btnUsrBulkSuspend" style="background:#F7941D;color:#fff;border-color:#F7941D" onclick="usrBulkSetActivo(false)">⏸ Suspender</button>
+      <button class="btn hide" id="btnUsrBulkActivate" style="background:#0B7A4B;color:#fff;border-color:#0B7A4B" onclick="usrBulkSetActivo(true)">▶ Activar</button>
+      <button class="btn hide" id="btnUsrBulkDel" style="background:#d1433a;color:#fff;border-color:#d1433a" onclick="usrBulkEliminar()">🗑 Eliminar</button>
+    </div>
     <div class="wrap"><table class="tbl-pro" style="min-width:100%">
-      <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Módulos</th><th>Estado</th><th class="c u-act">Acción</th></tr></thead>
+      <thead><tr>
+        <th class="c" style="width:36px"><input type="checkbox" id="usrSelAllHead" title="Seleccionar todos" onchange="toggleUsrSelAll(this.checked)"></th>
+        <th>Usuario</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Permisos / módulos</th><th>Alcance</th><th>Estado</th><th class="c u-act">Acción</th>
+      </tr></thead>
       <tbody id="tablaUsuarios"></tbody>
     </table></div>
   </div>
   <div class="df"><button class="btn" onclick="dlgUsuarios.close()">Cerrar</button></div>
+</dialog>
+
+
+<dialog id="dlgUsrBulk">
+  <div class="dh"><h3>✎ Aplicar el mismo cambio a seleccionados</h3><button onclick="dlgUsrBulk.close()">✕</button></div>
+  <div class="db">
+    <p class="help" id="usrBulkInfo" style="margin-top:0">Se aplicará a los usuarios seleccionados.</p>
+    <div class="grid">
+      <div>
+        <label style="font-weight:700"><input type="checkbox" id="ub_do_rol"> Cambiar rol (todos los seleccionados)</label>
+        <select class="in" id="ub_rol" onchange="actualizarPermisosUI('ub',true)" style="width:100%;margin-top:6px">
+          <option value="administrador">Administrador</option>
+          <option value="editor">Editor</option>
+          <option value="lectura">Lectura</option>
+          <option value="agente_mesa">Agente Mesa de Servicio</option>
+          <option value="coordinador">Coordinador Electoral</option>
+          <option value="auditor">Auditor</option>
+          <option value="th">Talento Humano</option>
+          <option value="egresados">Egresados</option>
+          <option value="sec_general">Secretaría General</option>
+          <option value="fac_prog">Facultad / Programa</option>
+          <option value="registrador">Registrador (SILVIA)</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-weight:700"><input type="checkbox" id="ub_do_activo"> Cambiar estado</label>
+        <select class="in" id="ub_activo" style="width:100%;margin-top:6px">
+          <option value="true">Activo</option>
+          <option value="false">Suspendido / Inactivo</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <label style="font-weight:700"><input type="checkbox" id="ub_do_perms" checked> Aplicar los mismos permisos / módulos a todos</label>
+      <div id="ub_perm" class="perm-box"></div>
+      <div id="ub_mods" style="margin-top:6px"></div>
+      <div id="ub_cronbox" class="hide" style="margin-top:8px">
+        <label style="font-weight:700">Cronograma visible</label>
+        <div id="ub_cron" class="cron-radio"></div>
+      </div>
+    </div>
+  </div>
+  <div class="df">
+    <button class="btn" onclick="dlgUsrBulk.close()">Cancelar</button>
+    <button class="btn p" onclick="aplicarEdicionMasivaUsuarios()">Aplicar a todos los seleccionados</button>
+  </div>
 </dialog>
 
 <dialog id="dlgEditarUsuario">
@@ -3248,7 +3309,7 @@ async function cargarUsuariosDeSupabase() {
 }
 
 function renderTablaUsuarios() {
-  if (USERS_CACHE.length === 0) { $('tablaUsuarios').innerHTML = '<tr><td colspan="7" class="empty">No hay usuarios cargados.</td></tr>'; try{actualizarUsrSelUI()}catch(e){} return; }
+  if (USERS_CACHE.length === 0) { $('tablaUsuarios').innerHTML = '<tr><td colspan="9" class="empty">No hay usuarios cargados.</td></tr>'; try{actualizarUsrSelUI()}catch(e){} return; }
   $('tablaUsuarios').innerHTML = USERS_CACHE.map(u => {
     const rol = u[CONFIG.col_rol];
     const activo = u[CONFIG.col_activo];
@@ -3267,13 +3328,27 @@ function renderTablaUsuarios() {
     const _incCron = rolDef?.mods === '*' || (Array.isArray(rolDef?.mods) && rolDef.mods.includes('vCron')) || mods.includes('vCron');
     const cronBadge = (_incCron && rol !== 'administrador') ? ` <span class="rol-validador-badge">Cron: ${({ ambos: 'público + interno', publico: 'solo público', interno: 'solo interno' })[cronVistaDeLista(mods, rol)]}</span>` : '';
     const checked = window._usrSel && _usrSel.has(String(u.id)) ? 'checked' : '';
+    const email = u.email || u[CONFIG.col_email] || '';
+    const fac = facultadDeLista(mods);
+    const esAprob = mods.includes('aprobador');
+    const esFirm = mods.includes('firmante_acta');
+    const cronV = cronVistaDeLista(mods, rol);
+    const alcance = [];
+    if (fac) alcance.push('🏛 ' + fac);
+    if (_incCron) alcance.push('📅 Cron: ' + ({ ambos: 'público+interno', publico: 'público', interno: 'interno' }[cronV] || cronV));
+    if (esAprob) alcance.push('✅ Aprobador');
+    if (esFirm) alcance.push('✍ Firmante acta');
+    if (rolDef?.validador) alcance.push('🛡 Validador ' + (Array.isArray(rolDef.validador) ? rolDef.validador.join('/') : ''));
+    if (!alcance.length) alcance.push('—');
     return `<tr data-uid="${u.id}">
       <td class="c"><input type="checkbox" class="usr-sel" data-uid="${u.id}" ${checked} onchange="toggleUsrSel('${u.id}', this.checked)"></td>
       <td><b>${esc(u[CONFIG.col_user])}</b></td>
-      <td>${esc(u[CONFIG.col_nombre] || '')}</td>
-      <td><span class="tag ${ROLES[rol]?.color || 'b'}">${ROLES[rol]?.label || rol}</span></td>
-      <td style="font-size:11.5px">${modsLabel}${cronBadge}${rol === 'fac_prog' ? (facultadDeLista(mods) ? ` <span class="rol-validador-badge">🏛️ ${esc(facultadDeLista(mods))}</span>` : ' <span class="rol-validador-badge" style="background:#fde7e5;color:#b5302a">⚠ sin facultad (ve todas)</span>') : ''}</td>
-      <td>${activo ? '<span class="pill ok">Activo</span>' : '<span class="pill no">Inactivo</span>'}</td>
+      <td>${esc(u[CONFIG.col_nombre] || '—')}</td>
+      <td style="font-size:12.5px;word-break:break-all">${email ? esc(email) : '<span style="color:var(--mut)">—</span>'}</td>
+      <td><span class="tag ${ROLES[rol]?.color || 'b'}">${ROLES[rol]?.label || rol || '—'}</span></td>
+      <td style="font-size:11.5px;max-width:280px">${modsLabel || '—'}</td>
+      <td style="font-size:11.5px">${alcance.map(a => `<span class="rol-validador-badge" style="display:inline-block;margin:2px 2px 0 0">${esc(a)}</span>`).join('')}</td>
+      <td>${activo ? '<span class="pill ok">Activo</span>' : '<span class="pill no">Suspendido</span>'}</td>
       <td class="c u-act" style="white-space:nowrap">
         <button class="ic" title="Editar permisos" onclick="abrirEditarUsuario('${u.id}')">✎</button>
         <button class="ic" title="Restablecer contraseña" onclick="abrirResetParaUsuario('${esc(u[CONFIG.col_user])}','${esc(u.email || '')}')">🔑</button>
@@ -3362,8 +3437,12 @@ async function usrBulkEliminar() {
 function abrirEdicionMasivaUsuarios() {
   if (!puedeGestUsuarios()) { toast('⛔ Solo administrador'); return; }
   const ids = usrIdsSeleccionados();
-  if (!ids.length) { toast('Selecciona al menos un usuario'); return; }
-  $('usrBulkInfo').textContent = `Se aplicará a ${ids.length} usuario(s) seleccionado(s). Marca qué campos quieres cambiar.`;
+  if (!ids.length) { toast('Selecciona uno o más usuarios'); return; }
+  const names = ids.map(id => {
+    const u = USERS_CACHE.find(x => String(x.id) === String(id));
+    return u ? (u[CONFIG.col_user] || '') : id;
+  }).filter(Boolean);
+  $('usrBulkInfo').innerHTML = `<b>${ids.length} usuario(s) seleccionado(s):</b> ${esc(names.slice(0,12).join(', '))}${names.length>12?'…':''}<br><span style="color:var(--mut)">Marca qué quieres cambiar; ese mismo cambio se aplicará a <b>todos</b> los seleccionados.</span>`;
   $('ub_do_rol').checked = false;
   $('ub_do_activo').checked = false;
   $('ub_do_perms').checked = true;
@@ -3375,34 +3454,77 @@ function abrirEdicionMasivaUsuarios() {
 async function aplicarEdicionMasivaUsuarios() {
   if (!puedeGestUsuarios()) { toast('⛔ Solo administrador'); return; }
   const ids = usrIdsSeleccionados();
-  if (!ids.length) return;
-  const doRol = $('ub_do_rol')?.checked;
-  const doAct = $('ub_do_activo')?.checked;
-  const doPerms = $('ub_do_perms')?.checked;
-  if (!doRol && !doAct && !doPerms) { toast('Marca al menos un cambio (rol, estado o permisos)'); return; }
+  if (!ids.length) { toast('Selecciona 2 o más usuarios (o al menos uno)'); return; }
+  const doRol = !!$('ub_do_rol')?.checked;
+  const doAct = !!$('ub_do_activo')?.checked;
+  const doPerms = !!$('ub_do_perms')?.checked;
+  if (!doRol && !doAct && !doPerms) {
+    toast('Marca qué aplicar: rol, estado y/o permisos');
+    return;
+  }
+  const nombres = ids.map(id => {
+    const u = USERS_CACHE.find(x => String(x.id) === String(id));
+    return u ? (u[CONFIG.col_user] || u[CONFIG.col_nombre] || id) : id;
+  });
+  const cambios = [];
   const patch = {};
-  if (doRol) patch[CONFIG.col_rol] = $('ub_rol').value;
-  if (doAct) patch[CONFIG.col_activo] = $('ub_activo').value === 'true';
+  if (doRol) {
+    const rol = $('ub_rol').value;
+    patch[CONFIG.col_rol] = rol;
+    cambios.push('Rol → ' + (ROLES[rol]?.label || rol));
+  }
+  if (doAct) {
+    const act = $('ub_activo').value === 'true';
+    patch[CONFIG.col_activo] = act;
+    cambios.push(act ? 'Estado → Activo' : 'Estado → Suspendido');
+  }
   if (doPerms) {
     const { mods } = leerPermisos('ub');
     patch[CONFIG.col_modulos] = mods;
+    const nMod = modulosDeLista(mods).length;
+    cambios.push('Permisos → ' + nMod + ' módulo(s) configurado(s)');
   }
-  if (!(await uiConfirm(`Confirmar cambios en ${ids.length} usuario(s).`, { titulo: '¿Aplicar modificación masiva?', ok: 'Aplicar', peligro: false }))) return;
+  const msg = `Se aplicará a ${ids.length} usuario(s):\n• ${nombres.slice(0, 8).join(', ')}${nombres.length > 8 ? '…' : ''}\n\nCambios:\n• ${cambios.join('\n• ')}`;
+  if (!(await uiConfirm(msg, { titulo: '¿Aplicar a todos los seleccionados?', ok: 'Aplicar a ' + ids.length, peligro: false }))) return;
   if (!supabaseClient) { toast('Sin conexión'); return; }
-  let ok = 0, fail = 0;
-  for (const id of ids) {
-    try {
-      const { error } = await supabaseClient.from(CONFIG.tabla_usuarios).update(patch).eq('id', id);
-      if (error) throw error;
+  let ok = 0, fail = 0, errores = [];
+  // Intento en lote
+  try {
+    const { error } = await supabaseClient.from(CONFIG.tabla_usuarios).update(patch).in('id', ids);
+    if (error) throw error;
+    ids.forEach(id => {
       const u = USERS_CACHE.find(x => String(x.id) === String(id));
-      if (u) Object.assign(u, patch);
-      ok++;
-    } catch (e) { console.error(e); fail++; }
+      if (u) {
+        if (doRol) u[CONFIG.col_rol] = patch[CONFIG.col_rol];
+        if (doAct) u[CONFIG.col_activo] = patch[CONFIG.col_activo];
+        if (doPerms) u[CONFIG.col_modulos] = patch[CONFIG.col_modulos];
+      }
+    });
+    ok = ids.length;
+  } catch (e) {
+    console.warn('Update lote falló, uno a uno:', e);
+    for (const id of ids) {
+      try {
+        const { error } = await supabaseClient.from(CONFIG.tabla_usuarios).update(patch).eq('id', id);
+        if (error) throw error;
+        const u = USERS_CACHE.find(x => String(x.id) === String(id));
+        if (u) {
+          if (doRol) u[CONFIG.col_rol] = patch[CONFIG.col_rol];
+          if (doAct) u[CONFIG.col_activo] = patch[CONFIG.col_activo];
+          if (doPerms) u[CONFIG.col_modulos] = patch[CONFIG.col_modulos];
+        }
+        ok++;
+      } catch (err) {
+        console.error(err);
+        fail++;
+        errores.push(String(id));
+      }
+    }
   }
   try { $('dlgUsrBulk').close(); } catch (e) {}
   renderTablaUsuarios();
-  toast(`✅ ${ok} usuario(s) actualizado(s)` + (fail ? ` · ${fail} error(es)` : ''));
-  try { registrarLog('Edición masiva usuarios', 'Usuarios', ok + ' usuarios'); } catch (e) {}
+  toast(`✅ ${ok}/${ids.length} usuario(s) actualizado(s)` + (fail ? ` · ${fail} fallaron` : ''));
+  try { registrarLog('Edición masiva usuarios', 'Usuarios', ok + ' de ' + ids.length + ': ' + cambios.join('; ')); } catch (e) {}
 }
 
 function abrirEditarUsuario(id) {
