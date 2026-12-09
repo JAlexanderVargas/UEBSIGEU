@@ -1080,9 +1080,9 @@ aside,.side{display:flex;flex-direction:column}
   padding:0;
   overflow:hidden;
   box-shadow:0 40px 100px rgba(0,0,0,.35);
-  display:flex;
-  flex-direction:column;
 }
+#dlgUsuarios:not([open]){display:none !important}
+#dlgUsuarios[open]{display:flex !important;flex-direction:column}
 #dlgUsuarios::backdrop{background:rgba(4,26,18,.55);backdrop-filter:blur(6px)}
 #dlgUsuarios .dh{
   flex:none;
@@ -1168,6 +1168,7 @@ aside,.side{display:flex;flex-direction:column}
 }
 
 
+dialog:not([open]){display:none!important}
 </style>
 </head>
 <body class="logged-out">
@@ -4223,10 +4224,26 @@ function aplicarModoLectura() {
 /* =====================================================================
    TABS
    ===================================================================== */
+function cerrarDialogosAbiertos() {
+  try {
+    document.querySelectorAll('dialog[open]').forEach(d => {
+      try { d.close(); } catch (e) { try { d.removeAttribute('open'); } catch (_) {} }
+    });
+    // Forzar ocultar por si quedó sin atributo open pero visible por CSS
+    ['dlgUsuarios','dlgUsrBulk','dlgEditarUsuario','dlg','dlgAct','dlgListas','dlgLog'].forEach(id => {
+      const d = document.getElementById(id);
+      if (d && !d.open) {
+        d.removeAttribute('open');
+        d.style.display = '';
+      }
+    });
+  } catch (e) {}
+}
 function tab(n) {
   const mapa = { 1: 'vCron', 2: 'vSeg', 3: 'vVotantes', 4: 'vAnal', 5: 'vVac', 6: 'vCargaVotos', 7: 'vAct', 8: 'vGanadores', 9: 'vSoporte', 10: 'vDocs' };
   const modKey = mapa[n];
   if (SESSION && modKey && !puedeVer(modKey)) { toast('⛔ No tienes permiso para este módulo'); return; }
+  cerrarDialogosAbiertos();
   pullYRefrescar();
   ['vCron', 'vSeg', 'vVotantes', 'vAnal', 'vVac', 'vCargaVotos', 'vAct', 'vGanadores', 'vSoporte', 'vDocs'].forEach((id, i) => {
     $(id).classList.toggle('hide', i + 1 !== n);
