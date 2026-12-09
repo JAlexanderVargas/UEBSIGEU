@@ -1071,60 +1071,102 @@ aside,.side{display:flex;flex-direction:column}
 
 /* Gestión de usuarios — modal amplio */
 #dlgUsuarios{
-  width:min(1180px,96vw);
-  max-width:96vw;
-  height:min(920px,94vh);
-  max-height:94vh;
+  width:min(1280px,98vw);
+  max-width:98vw;
+  height:96vh;
+  max-height:96vh;
   border:none;
-  border-radius:20px;
+  border-radius:18px;
   padding:0;
   overflow:hidden;
   box-shadow:0 40px 100px rgba(0,0,0,.35);
+  display:flex;
+  flex-direction:column;
 }
 #dlgUsuarios::backdrop{background:rgba(4,26,18,.55);backdrop-filter:blur(6px)}
 #dlgUsuarios .dh{
+  flex:none;
   background:linear-gradient(135deg,#0B3B2C 0%,#0B7A4B 100%);
   color:#fff;
-  padding:16px 20px;
+  padding:14px 18px;
   border-radius:0;
   display:flex;align-items:center;justify-content:space-between;
 }
 #dlgUsuarios .dh h3{margin:0;font-size:18px;font-weight:800}
 #dlgUsuarios .dh button{color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:10px;width:36px;height:36px;font-size:18px;cursor:pointer}
 #dlgUsuarios .db{
-  padding:16px 18px 20px;
+  flex:1 1 auto;
+  padding:12px 14px 10px;
   overflow:auto;
-  max-height:calc(94vh - 120px);
-  background:linear-gradient(180deg,#f4faf6 0%,#fff 120px);
+  max-height:none !important;
+  height:auto;
+  background:linear-gradient(180deg,#f4faf6 0%,#fff 80px);
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  min-height:0;
 }
 #dlgUsuarios .usr-layout{display:grid;grid-template-columns:1fr;gap:14px}
 #dlgUsuarios .usr-panel{
-  background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;
+  background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;
   box-shadow:0 8px 24px -16px rgba(11,59,44,.25);
 }
-#dlgUsuarios .usr-panel h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+#dlgUsuarios .usr-panel.usr-list-panel{
+  flex:1 1 auto;
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  margin:0 !important;
+}
+#dlgUsuarios .usr-panel h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:8px}
 #dlgUsuarios .usr-filters{
   display:flex;flex-wrap:wrap;gap:8px;align-items:center;
-  padding:10px 12px;border-radius:14px;background:#eef7f1;border:1px solid #d5e8dc;
+  padding:8px 10px;border-radius:12px;background:#eef7f1;border:1px solid #d5e8dc;
+  flex:none;
 }
 #dlgUsuarios .usr-filters .in{min-width:0}
 #dlgUsuarios .usr-stats{
-  display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;
+  display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;flex:none;
 }
 #dlgUsuarios .usr-stat{
-  padding:8px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);
+  padding:6px 10px;border-radius:10px;background:#fff;border:1px solid var(--line);
   font-size:12.5px;font-weight:700;color:var(--oscuro);
 }
-#dlgUsuarios .usr-stat b{color:#0B7A4B;font-size:16px;margin-right:4px}
-#dlgUsuarios .wrap{overflow:auto;max-height:min(420px,46vh);border-radius:12px;border:1px solid var(--line)}
-#dlgUsuarios .tbl-pro{min-width:1040px}
+#dlgUsuarios .usr-stat b{color:#0B7A4B;font-size:15px;margin-right:4px}
+/* Tabla: usa casi toda la altura disponible, sin límite de 1 fila */
+#dlgUsuarios .usr-list-panel > .wrap{
+  flex:1 1 auto;
+  overflow:auto !important;
+  max-height:none !important;
+  min-height:min(520px, 58vh);
+  height:min(620px, 62vh);
+  border-radius:12px;
+  border:1px solid var(--line);
+}
+#dlgUsuarios .wrap{overflow:auto;border-radius:12px;border:1px solid var(--line)}
+#dlgUsuarios .tbl-pro{min-width:1040px;width:100%}
+#dlgUsuarios .tbl-pro tbody tr{height:auto}
+#dlgUsuarios .tbl-pro tbody td{padding:10px 8px;font-size:12.5px;line-height:1.35}
 #dlgUsuarios .tbl-pro thead th{
   position:sticky;top:0;z-index:2;background:#0B3B2C;color:#fff;font-size:12px;
+  padding:10px 8px;
 }
 #dlgUsuarios .df{
-  padding:12px 18px;border-top:1px solid var(--line);background:#fff;
+  flex:none;
+  padding:10px 16px;border-top:1px solid var(--line);background:#fff;
   display:flex;justify-content:flex-end;gap:8px;
 }
+#dlgUsuarios details.usr-collapse{flex:none}
+#dlgUsuarios details.usr-collapse > summary{
+  cursor:pointer;font-weight:800;padding:10px 12px;border-radius:12px;
+  background:#fff;border:1px solid var(--line);list-style:none;
+}
+#dlgUsuarios details.usr-collapse[open] > summary{border-radius:12px 12px 0 0;border-bottom-color:transparent}
+#dlgUsuarios details.usr-collapse .usr-collapse-body{
+  border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;
+  padding:12px;background:#fff;
+}
+
 
 </style>
 </head>
@@ -1925,9 +1967,11 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
 <dialog id="dlgUsuarios">
   <div class="dh"><h3>👥 Gestión de usuarios</h3><button type="button" onclick="dlgUsuarios.close()" aria-label="Cerrar">✕</button></div>
   <div class="db">
-    <details class="card matriz" style="margin-bottom:12px;"><summary>📋 Matriz de roles y permisos</summary><div id="matrizRoles" class="wrap"></div></details>
-    <div class="card u-admin-only usr-panel" style="margin-bottom:12px;">
-      <h3>➕ Nuevo usuario</h3>
+    <details class="card matriz usr-collapse" style="margin-bottom:8px;flex:none"><summary>📋 Matriz de roles y permisos (opcional)</summary><div id="matrizRoles" class="wrap"></div></details>
+    <details class="usr-collapse u-admin-only" style="margin-bottom:8px;flex:none">
+      <summary>➕ Nuevo usuario (clic para expandir)</summary>
+      <div class="usr-collapse-body">
+      <h3 style="margin-top:0">➕ Nuevo usuario</h3>
       <div class="grid">
         <div><label>Usuario</label><input class="in" id="u_new_user"></div>
         <div><label>Nombre completo</label><input class="in" id="u_new_nombre"></div>
@@ -1990,7 +2034,9 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
         </div>
       </div>
     </div>
-    <div class="usr-panel" style="margin-top:4px">
+      </div>
+    </details>
+    <div class="usr-panel usr-list-panel" style="margin-top:4px">
     <h3>📋 Usuarios registrados <span id="usrCountLabel" style="font-weight:600;color:var(--mut);font-size:13px"></span></h3>
     <div class="usr-stats" id="usrStats"></div>
     <div class="usr-filters">
