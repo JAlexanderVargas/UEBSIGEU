@@ -952,6 +952,117 @@ aside,.side{display:flex;flex-direction:column}
 .fac-warn{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fdecea;color:#8f1d17;font-size:12.5px;font-weight:600}
 @media(max-width:720px){.carrera-row{grid-template-columns:1fr}}
 
+
+/* ===== KPIs y charts en 3D ===== */
+.kpis, .dash-grid{
+  perspective: 1200px;
+  perspective-origin: 50% 40%;
+}
+.kpi-card{
+  transform-style: preserve-3d;
+  transform: rotateX(6deg) rotateY(-4deg) translateZ(0);
+  box-shadow:
+    0 2px 0 rgba(11,59,44,.06),
+    0 12px 24px -8px rgba(11,59,44,.28),
+    0 28px 48px -20px rgba(11,59,44,.22),
+    inset 0 1px 0 rgba(255,255,255,.65);
+  border: 1px solid rgba(11,59,44,.08);
+  background: linear-gradient(145deg, #ffffff 0%, #f3faf5 55%, #e8f5ee 100%);
+  transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s;
+}
+.kpi-card:hover{
+  transform: rotateX(2deg) rotateY(2deg) translateY(-6px) scale(1.02);
+  box-shadow:
+    0 4px 0 rgba(11,59,44,.05),
+    0 20px 40px -12px rgba(11,59,44,.35),
+    0 40px 64px -24px rgba(11,59,44,.25);
+}
+.kpi-num{
+  text-shadow: 0 2px 0 rgba(255,255,255,.8), 0 8px 16px rgba(11,59,44,.12);
+  transform: translateZ(24px);
+}
+.kpi-ico{
+  box-shadow: 0 8px 16px rgba(11,59,44,.15);
+  transform: translateZ(18px);
+}
+.kpi-bar{
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(11,59,44,.08);
+  box-shadow: inset 0 1px 2px rgba(11,59,44,.12);
+  overflow: hidden;
+}
+.kpi-bar i{
+  box-shadow: 0 0 12px rgba(11,122,75,.35);
+}
+.dash-grid .card, .card.chart-3d, #vAnal .card, #vVotantes .card, #vSeg .card{
+  transform-style: preserve-3d;
+  transform: rotateX(3deg);
+  box-shadow: 0 14px 36px -16px rgba(11,59,44,.28), 0 4px 12px rgba(11,59,44,.06);
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+.dash-grid .card:hover, #vAnal .card:hover{
+  transform: rotateX(0deg) translateY(-4px);
+  box-shadow: 0 22px 48px -18px rgba(11,59,44,.32);
+}
+.chart-md, .chart-xl{
+  transform: translateZ(12px);
+  filter: drop-shadow(0 12px 18px rgba(11,59,44,.12));
+}
+@media (prefers-reduced-motion: reduce){
+  .kpi-card, .dash-grid .card{ transform: none !important; }
+}
+
+
+/* Login pro v2 */
+.login-screen{
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(108,190,40,.35), transparent 55%),
+    radial-gradient(900px 500px at 100% 100%, rgba(11,122,75,.4), transparent 50%),
+    linear-gradient(160deg, #041a12 0%, #0B3B2C 40%, #06261c 100%);
+}
+.login-shell{
+  backdrop-filter: blur(0px);
+  box-shadow: 0 40px 100px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.1), 0 0 80px rgba(108,190,40,.12);
+}
+.login-brand{
+  position: relative;
+  overflow: hidden;
+}
+.login-brand::after{
+  content:"";
+  position:absolute; inset:auto -20% -30% auto; width:280px; height:280px;
+  background: radial-gradient(circle, rgba(198,237,110,.25), transparent 70%);
+  pointer-events:none;
+}
+.login-card{
+  background: rgba(255,255,255,.97);
+  backdrop-filter: blur(12px);
+}
+.login-btn{
+  background: linear-gradient(135deg, #0B7A4B 0%, #0B3B2C 100%) !important;
+  box-shadow: 0 12px 28px -8px rgba(11,122,75,.55) !important;
+  letter-spacing: .02em;
+  transition: transform .2s, box-shadow .2s !important;
+}
+.login-btn:hover{
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px -8px rgba(11,122,75,.65) !important;
+}
+.login-btn:active{ transform: translateY(0); }
+.login-in:focus{
+  border-color:#6CBE28 !important;
+  box-shadow: 0 0 0 4px rgba(108,190,40,.2) !important;
+}
+.login-secure{
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  margin-top:14px; font-size:11.5px; color:#6b8378;
+}
+.login-secure span{
+  display:inline-flex; align-items:center; gap:4px;
+  padding:4px 8px; border-radius:999px; background:#eef7f1; font-weight:700;
+}
+
 </style>
 </head>
 <body class="logged-out">
@@ -994,6 +1105,11 @@ aside,.side{display:flex;flex-direction:column}
       </div>
       <div id="loginErr" class="login-err" role="alert"></div>
       <button class="btn p login-btn" id="loginBtn" onclick="doLogin()">Ingresar al sistema</button>
+      <div class="login-secure">
+        <span>🔒 Conexión segura</span>
+        <span>🛡 Roles y permisos</span>
+        <span>☁ Supabase</span>
+      </div>
       <div class="login-links">
         <button type="button" class="reset-link hide" id="btnRegistroPublico" onclick="abrirRegistroPublico()">📝 Solicitar registro</button>
         <button type="button" class="reset-link" onclick="abrirResetDesdeLogin()">¿Olvidaste tu contraseña?</button>
@@ -1683,7 +1799,7 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
    <div><label>Facultad del cargo (postulación)</label><select class="in" id="f_fac"></select></div>
    <div><label>Programa principal (resumen)</label><input class="in" id="f_prog" placeholder="Se completa con las carreras abajo"></div>
   </div>
-  <p class="help" id="f_fac_help" style="margin:8px 0 0">En <b>Consejo de Facultad</b>, principal y suplente deben ser de la <b>misma facultad</b> (carreras distintas sí). Cada carrera requiere <b>semestre actual</b> y <b>total de semestres</b>. Norma: desde el <b>2.º</b> hasta el <b>penúltimo</b> semestre (ej. carrera de 10 → válidos 2 a 9).</p>
+  <p class="help" id="f_fac_help" style="margin:8px 0 0">En <b>Consejo de Facultad</b>, principal y suplente deben ser de la <b>misma facultad</b> (carreras distintas sí). Cada carrera tiene su propio total (8, 9, 10, 12…). Norma: desde el <b>2.º</b> hasta el <b>penúltimo</b> de <em>esa</em> carrera (8→2–7 · 9→2–8 · 10→2–9 · 12→2–11).</p>
   <div class="two">
    <div class="panel"><h4><span class="cg">Principal</span></h4>
     <label>Nombre completo</label><input class="in" id="p_nombre">
@@ -2943,13 +3059,18 @@ function getCronVista() {
 function getModulosPermitidos() {
   if (!SESSION) return [];
   const rol = ROLES[SESSION.rol]; if (!rol) return [];
-  if (rol.mods === '*') return MODULOS.map(m => m.key);
   const guardados = modulosDeLista(SESSION.modulos);
+  // Si hay personalización guardada, manda sobre la plantilla del rol
   let base;
-  if (SESSION.rol === 'editor' || SESSION.rol === 'lectura') base = guardados;
-  else if (Array.isArray(rol.mods) && rol.mods.length) base = [...new Set([...rol.mods, ...guardados])];
-  else base = guardados;
-  // Firmante del acta: acceso al módulo Actas aunque no esté en la lista
+  if (guardados.length) {
+    base = guardados;
+  } else if (rol.mods === '*') {
+    base = MODULOS.map(m => m.key);
+  } else if (Array.isArray(rol.mods) && rol.mods.length) {
+    base = [...rol.mods];
+  } else {
+    base = [];
+  }
   if ((SESSION.modulos || []).includes('firmante_acta') && !base.includes('vAct')) base = [...base, 'vAct'];
   return base;
 }
@@ -2983,15 +3104,19 @@ function enAlcance(c) {
 
 function puedeEditar(modulo) {
   if (!SESSION) return false;
-  if (esAdm()) return true;
-  if (ELECCIONES_CERRADAS) return false;
-  const rol = ROLES[SESSION.rol]; if (!rol) return false;
-  if (rol.validador) return false;
-  if (!getModulosPermitidos().includes(modulo)) return false;
+  if (ELECCIONES_CERRADAS && SESSION.rol !== 'administrador') return false;
   const lista = SESSION.modulos || [];
   const edits = editsDeLista(lista);
   const tieneTokensEdit = (Array.isArray(lista) ? lista : []).some(x => String(x).startsWith('edit:'));
-  if (tieneTokensEdit) return edits.includes(modulo);
+  const modsExplicitos = modulosDeLista(lista);
+  if (tieneTokensEdit || modsExplicitos.length) {
+    if (tieneTokensEdit) return edits.includes(modulo);
+    return false;
+  }
+  if (esAdm()) return true;
+  const rol = ROLES[SESSION.rol]; if (!rol) return false;
+  if (rol.validador) return false;
+  if (!getModulosPermitidos().includes(modulo)) return false;
   if (SESSION.rol === 'lectura' || SESSION.rol === 'auditor') return false;
   if (SESSION.rol === 'editor') return true;
   if (rol.puedeEditar === '*') return true;
@@ -3123,7 +3248,7 @@ async function cargarUsuariosDeSupabase() {
 }
 
 function renderTablaUsuarios() {
-  if (USERS_CACHE.length === 0) { $('tablaUsuarios').innerHTML = '<tr><td colspan="6" class="empty">No hay usuarios cargados.</td></tr>'; return; }
+  if (USERS_CACHE.length === 0) { $('tablaUsuarios').innerHTML = '<tr><td colspan="7" class="empty">No hay usuarios cargados.</td></tr>'; try{actualizarUsrSelUI()}catch(e){} return; }
   $('tablaUsuarios').innerHTML = USERS_CACHE.map(u => {
     const rol = u[CONFIG.col_rol];
     const activo = u[CONFIG.col_activo];
@@ -3141,7 +3266,9 @@ function renderTablaUsuarios() {
     }
     const _incCron = rolDef?.mods === '*' || (Array.isArray(rolDef?.mods) && rolDef.mods.includes('vCron')) || mods.includes('vCron');
     const cronBadge = (_incCron && rol !== 'administrador') ? ` <span class="rol-validador-badge">Cron: ${({ ambos: 'público + interno', publico: 'solo público', interno: 'solo interno' })[cronVistaDeLista(mods, rol)]}</span>` : '';
-    return `<tr>
+    const checked = window._usrSel && _usrSel.has(String(u.id)) ? 'checked' : '';
+    return `<tr data-uid="${u.id}">
+      <td class="c"><input type="checkbox" class="usr-sel" data-uid="${u.id}" ${checked} onchange="toggleUsrSel('${u.id}', this.checked)"></td>
       <td><b>${esc(u[CONFIG.col_user])}</b></td>
       <td>${esc(u[CONFIG.col_nombre] || '')}</td>
       <td><span class="tag ${ROLES[rol]?.color || 'b'}">${ROLES[rol]?.label || rol}</span></td>
@@ -3155,6 +3282,127 @@ function renderTablaUsuarios() {
       </td>
     </tr>`;
   }).join('');
+  try { actualizarUsrSelUI(); } catch (e) {}
+}
+
+let _usrSel = new Set();
+function toggleUsrSel(id, on) {
+  if (!_usrSel) _usrSel = new Set();
+  id = String(id);
+  if (on) _usrSel.add(id); else _usrSel.delete(id);
+  actualizarUsrSelUI();
+}
+function toggleUsrSelAll(on) {
+  if (!_usrSel) _usrSel = new Set();
+  (USERS_CACHE || []).forEach(u => {
+    const id = String(u.id);
+    if (on) _usrSel.add(id); else _usrSel.delete(id);
+  });
+  document.querySelectorAll('#tablaUsuarios .usr-sel').forEach(cb => { cb.checked = !!on; });
+  const a = $('usrSelAll'), h = $('usrSelAllHead');
+  if (a) a.checked = !!on; if (h) h.checked = !!on;
+  actualizarUsrSelUI();
+}
+function actualizarUsrSelUI() {
+  const n = _usrSel ? _usrSel.size : 0;
+  const lab = $('usrSelN'); if (lab) lab.textContent = String(n);
+  ['btnUsrBulkEdit','btnUsrBulkSuspend','btnUsrBulkActivate','btnUsrBulkDel'].forEach(id => {
+    const el = $(id); if (el) el.classList.toggle('hide', n === 0);
+  });
+}
+function usrIdsSeleccionados() {
+  return [...(_usrSel || [])].filter(id => (USERS_CACHE || []).some(u => String(u.id) === String(id)));
+}
+async function usrBulkSetActivo(activo) {
+  if (!puedeGestUsuarios()) { toast('⛔ Solo administrador'); return; }
+  const ids = usrIdsSeleccionados();
+  if (!ids.length) { toast('No hay usuarios seleccionados'); return; }
+  const verb = activo ? 'activar' : 'suspender';
+  if (!(await uiConfirm(`Se va a ${verb} a ${ids.length} usuario(s).`, { titulo: activo ? '¿Activar seleccionados?' : '¿Suspender seleccionados?', ok: activo ? 'Activar' : 'Suspender', peligro: !activo }))) return;
+  if (!supabaseClient) { toast('Sin conexión'); return; }
+  let ok = 0, fail = 0;
+  for (const id of ids) {
+    try {
+      const { error } = await supabaseClient.from(CONFIG.tabla_usuarios).update({ [CONFIG.col_activo]: !!activo }).eq('id', id);
+      if (error) throw error;
+      const u = USERS_CACHE.find(x => String(x.id) === String(id));
+      if (u) u[CONFIG.col_activo] = !!activo;
+      ok++;
+    } catch (e) { console.error(e); fail++; }
+  }
+  renderTablaUsuarios();
+  toast(`✅ ${ok} ${verb}${ok===1?'':'ados'}` + (fail ? ` · ${fail} error(es)` : ''));
+  try { registrarLog(activo ? 'Activar usuarios' : 'Suspender usuarios', 'Usuarios', ok + ' usuarios'); } catch (e) {}
+}
+async function usrBulkEliminar() {
+  if (!puedeGestUsuarios()) { toast('⛔ Solo administrador'); return; }
+  const ids = usrIdsSeleccionados();
+  if (!ids.length) return;
+  // no auto-eliminar la sesión actual
+  const self = SESSION?.id ? String(SESSION.id) : '';
+  const filtrados = ids.filter(id => String(id) !== self);
+  if (filtrados.length < ids.length) toast('No puedes eliminarte a ti mismo; se omitió tu cuenta');
+  if (!filtrados.length) return;
+  if (!(await uiConfirm(`Se eliminarán ${filtrados.length} usuario(s) de forma permanente.`, { titulo: '¿Eliminar seleccionados?', ok: 'Eliminar' }))) return;
+  if (!supabaseClient) { toast('Sin conexión'); return; }
+  let ok = 0, fail = 0;
+  for (const id of filtrados) {
+    try {
+      const { error } = await supabaseClient.from(CONFIG.tabla_usuarios).delete().eq('id', id);
+      if (error) throw error;
+      ok++;
+      _usrSel.delete(String(id));
+    } catch (e) { console.error(e); fail++; }
+  }
+  USERS_CACHE = USERS_CACHE.filter(u => !filtrados.includes(String(u.id)));
+  renderTablaUsuarios();
+  toast(`🗑 ${ok} eliminado(s)` + (fail ? ` · ${fail} error(es)` : ''));
+  try { registrarLog('Eliminar usuarios', 'Usuarios', ok + ' usuarios'); } catch (e) {}
+}
+function abrirEdicionMasivaUsuarios() {
+  if (!puedeGestUsuarios()) { toast('⛔ Solo administrador'); return; }
+  const ids = usrIdsSeleccionados();
+  if (!ids.length) { toast('Selecciona al menos un usuario'); return; }
+  $('usrBulkInfo').textContent = `Se aplicará a ${ids.length} usuario(s) seleccionado(s). Marca qué campos quieres cambiar.`;
+  $('ub_do_rol').checked = false;
+  $('ub_do_activo').checked = false;
+  $('ub_do_perms').checked = true;
+  $('ub_rol').value = 'lectura';
+  $('ub_activo').value = 'true';
+  try { actualizarPermisosUI('ub', true); } catch (e) {}
+  $('dlgUsrBulk').showModal();
+}
+async function aplicarEdicionMasivaUsuarios() {
+  if (!puedeGestUsuarios()) { toast('⛔ Solo administrador'); return; }
+  const ids = usrIdsSeleccionados();
+  if (!ids.length) return;
+  const doRol = $('ub_do_rol')?.checked;
+  const doAct = $('ub_do_activo')?.checked;
+  const doPerms = $('ub_do_perms')?.checked;
+  if (!doRol && !doAct && !doPerms) { toast('Marca al menos un cambio (rol, estado o permisos)'); return; }
+  const patch = {};
+  if (doRol) patch[CONFIG.col_rol] = $('ub_rol').value;
+  if (doAct) patch[CONFIG.col_activo] = $('ub_activo').value === 'true';
+  if (doPerms) {
+    const { mods } = leerPermisos('ub');
+    patch[CONFIG.col_modulos] = mods;
+  }
+  if (!(await uiConfirm(`Confirmar cambios en ${ids.length} usuario(s).`, { titulo: '¿Aplicar modificación masiva?', ok: 'Aplicar', peligro: false }))) return;
+  if (!supabaseClient) { toast('Sin conexión'); return; }
+  let ok = 0, fail = 0;
+  for (const id of ids) {
+    try {
+      const { error } = await supabaseClient.from(CONFIG.tabla_usuarios).update(patch).eq('id', id);
+      if (error) throw error;
+      const u = USERS_CACHE.find(x => String(x.id) === String(id));
+      if (u) Object.assign(u, patch);
+      ok++;
+    } catch (e) { console.error(e); fail++; }
+  }
+  try { $('dlgUsrBulk').close(); } catch (e) {}
+  renderTablaUsuarios();
+  toast(`✅ ${ok} usuario(s) actualizado(s)` + (fail ? ` · ${fail} error(es)` : ''));
+  try { registrarLog('Edición masiva usuarios', 'Usuarios', ok + ' usuarios'); } catch (e) {}
 }
 
 function abrirEditarUsuario(id) {
@@ -3479,19 +3727,26 @@ function actualizarPermisosUI(pre, cambioRol, init) {
       }
     });
   }
-  const bloqueado = todos || esVal;
+  // Permisos 100% personalizables (nunca se deshabilitan)
   const rows = MODULOS.map(m => {
     const niv = niveles[m.key] || 'none';
-    const disabled = bloqueado ? 'disabled' : '';
     return `<div class="perm-mod-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid var(--line)">
       <span style="font-weight:700;font-size:13px;color:var(--oscuro)">${esc(m.label)}</span>
-      <select class="in" data-mod-level data-pre="${pre}" data-mod="${m.key}" ${disabled} onchange="actualizarPermisosUI('${pre}',false)" style="width:140px;padding:6px 8px;font-size:12.5px;font-weight:700">
+      <select class="in" data-mod-level data-pre="${pre}" data-mod="${m.key}" onchange="actualizarPermisosUI('${pre}',false)" style="width:140px;padding:6px 8px;font-size:12.5px;font-weight:700">
         <option value="none" ${niv === 'none' ? 'selected' : ''}>— Sin acceso</option>
         <option value="read" ${niv === 'read' ? 'selected' : ''}>👁 Lectura</option>
         <option value="edit" ${niv === 'edit' ? 'selected' : ''}>✎ Editar</option>
       </select>
     </div>`;
   }).join('');
+  const plantillaBar = `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center">
+    <span style="font-size:12px;font-weight:700;color:var(--mut)">Personalización:</span>
+    <button type="button" class="btn sm" onclick="aplicarPlantillaRol('${pre}')">↻ Defaults de «${esc(def?.label || rolKey)}»</button>
+    <button type="button" class="btn sm" onclick="permisosTodo('${pre}','edit')">✎ Todo editar</button>
+    <button type="button" class="btn sm" onclick="permisosTodo('${pre}','read')">👁 Todo lectura</button>
+    <button type="button" class="btn sm" onclick="permisosTodo('${pre}','none')">— Quitar todo</button>
+  </div>
+  <p class="help" style="margin:0 0 8px">Permisos <b>100% personalizables</b> por módulo. El rol solo es una plantilla inicial.</p>`;
   const flagsInit = init && Array.isArray(init.mods) ? init.mods : (SESSION && pre === 'x' ? [] : null);
   let ckAprob = false, ckFirm = false;
   if (init && Array.isArray(init.mods)) {
@@ -3501,7 +3756,7 @@ function actualizarPermisosUI(pre, cambioRol, init) {
     ckAprob = !!$(pre + '_flag_aprob')?.checked;
     ckFirm = !!$(pre + '_flag_firm')?.checked;
   }
-  $(pre + '_mods').innerHTML = `<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${rows}</div>
+  $(pre + '_mods').innerHTML = `${plantillaBar}<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${rows}</div>
     <div style="margin-top:14px;padding:12px;border-radius:12px;background:#f0f7ff;border:1px solid #b3d4f5">
       <div style="font-weight:800;margin-bottom:8px;color:#1b5fae">⭐ Permisos especiales</div>
       <label style="display:flex;gap:10px;align-items:center;margin-bottom:8px;cursor:pointer">
@@ -3546,31 +3801,38 @@ function actualizarPermisosUI(pre, cambioRol, init) {
 function leerPermisos(pre) {
   const rolKey = $(pre + '_rol').value;
   const def = ROLES[rolKey];
-  const todos = def?.mods === '*';
   let mods = [];
-  if (!todos) {
-    document.querySelectorAll(`select[data-mod-level][data-pre="${pre}"]`).forEach(sel => {
-      const key = sel.getAttribute('data-mod');
-      const niv = sel.value;
-      if (niv === 'read') mods.push(key);
-      else if (niv === 'edit') { mods.push(key); mods.push('edit:' + key); }
-    });
-  }
+  document.querySelectorAll(`select[data-mod-level][data-pre="${pre}"]`).forEach(sel => {
+    const key = sel.getAttribute('data-mod');
+    const niv = sel.value;
+    if (niv === 'read') mods.push(key);
+    else if (niv === 'edit') { mods.push(key); mods.push('edit:' + key); }
+  });
   const tieneCron = mods.includes('vCron') || mods.includes('edit:vCron');
-  const incCron = rolKey !== 'administrador' && (todos || tieneCron);
   const cv = document.querySelector(`input[name="${pre}_cronv"]:checked`)?.value || (def?.cronVista || 'ambos');
-  if (incCron) {
+  if (tieneCron) {
     if (cv === 'ambos' || cv === 'publico') mods.push(CRON_TOK.publico);
     if (cv === 'ambos' || cv === 'interno') mods.push(CRON_TOK.interno);
   }
   let fac = '';
-  if (rolKey === 'fac_prog') { fac = $(pre + '_fac')?.value || ''; if (fac) mods.push(FAC_TOK + fac); }
+  if ($(pre + '_fac')) {
+    fac = $(pre + '_fac')?.value || '';
+    if (fac) mods.push(FAC_TOK + fac);
+  }
   if ($(pre + '_flag_aprob')?.checked) mods.push('aprobador');
   if ($(pre + '_flag_firm')?.checked) {
     mods.push('firmante_acta');
     if (!mods.includes('vAct') && !mods.includes('edit:vAct')) mods.push('vAct');
   }
   return { mods, cron: cv, fac };
+}
+function aplicarPlantillaRol(pre) {
+  actualizarPermisosUI(pre, true);
+  toast('Plantilla del rol aplicada · puedes seguir personalizando');
+}
+function permisosTodo(pre, niv) {
+  document.querySelectorAll(`select[data-mod-level][data-pre="${pre}"]`).forEach(sel => { sel.value = niv; });
+  actualizarPermisosUI(pre, false);
 }
 
 function aplicarVistaCron() {
@@ -4232,10 +4494,10 @@ function _facOptionsHTML(selected) {
   if (sel && !facs.includes(sel)) opts += `<option value="${esc(sel)}" selected>${esc(sel)}</option>`;
   return opts;
 }
-/** Norma de participación estudiantil:
+/** Norma de participación estudiantil (por carrera, según su propio total):
  *  - Desde semestre 2
- *  - Hasta el penúltimo semestre de la carrera (tot - 1)
- *  Ej. carrera de 10 semestres → válidos 2..9; inválidos 1 y 10.
+ *  - Hasta el penúltimo de ESA carrera (tot - 1)
+ *  Ej. tot=8 → 2..7 | tot=9 → 2..8 | tot=10 → 2..9 | tot=12 → 2..11
  */
 function cumpleNormaSemestre(sem, tot) {
   const s = Number(sem);
@@ -5747,6 +6009,12 @@ function chartBase() {
   if (typeof Chart === 'undefined') return false;
   Chart.defaults.font.family = '"Plus Jakarta Sans",system-ui,sans-serif';
   Chart.defaults.font.size = 13;
+  try {
+    Chart.defaults.datasets.bar.borderRadius = 10;
+    Chart.defaults.datasets.bar.borderSkipped = false;
+    Chart.defaults.datasets.doughnut.borderWidth = 4;
+  } catch (e) {}
+
   Chart.defaults.color = '#40594d';
   Chart.defaults.plugins.tooltip.padding = 10;
   Chart.defaults.plugins.tooltip.cornerRadius = 10;
