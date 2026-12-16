@@ -1291,6 +1291,10 @@ dialog:not([open]){display:none!important}
 .org-title::before{content:"";width:6px;height:26px;border-radius:6px;background:linear-gradient(180deg,var(--p-bri),var(--p-or))}
 .org-title .cnt{font-size:12px;font-weight:700;color:var(--p-mut);padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--p-line)}
 .rol-label{margin:16px 0 12px 18px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--p-bri)}
+.fac-block{margin:18px 0 8px;padding:18px clamp(14px,2vw,22px) 8px;border-radius:22px;background:rgba(255,255,255,.045);border:1px solid var(--p-line)}
+.fac-title{margin:0 0 4px;display:flex;align-items:center;gap:10px;font-size:clamp(16px,2vw,19px);font-weight:800;color:#fff}
+.fac-title small{display:inline-block;font-size:11px;font-weight:700;color:var(--p-mut);background:rgba(255,255,255,.1);padding:3px 9px;border-radius:99px}
+.fac-block .rol-label{margin-left:2px}
 .portal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
 .portal-card{
   background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.05));
@@ -1511,7 +1515,7 @@ document.addEventListener('DOMContentLoaded', function(){
       </div>
     </div>
     <nav class="portal-nav">
-      <a class="portal-chip-link" href="javascript:void(0)" onclick="portalIrAMesa()">🎧 Mesa de servicio</a>
+      <button type="button" class="portal-btn portal-btn-primary" onclick="portalIrAlSistema()">🔐 Ingresar al sistema</button>
     </nav>
   </div>
 
@@ -1596,7 +1600,6 @@ document.addEventListener('DOMContentLoaded', function(){
 
   <footer class="portal-foot">
     © 2026 Universidad El Bosque · Sistema Integral de Elecciones · Registro Académico
-    <button type="button" class="lock" onclick="portalIrAlSistema()" title="Acceso interno" aria-label="Acceso interno">🔒</button>
   </footer>
 </div>
 
@@ -2241,6 +2244,9 @@ document.addEventListener('DOMContentLoaded', function(){
         <option>Docente</option>
         <option>Egresado</option>
       </select>
+    </div>
+    <div><label>Facultad <span style="font-weight:500;color:var(--mut)">(para Consejo de Facultad)</span></label>
+      <input class="in" id="pz_fac" list="pzFacList" placeholder="Ej. Facultad de Ingeniería"><datalist id="pzFacList"></datalist>
     </div>
     <div><label>Estado</label>
       <select class="in" id="pz_activo"><option value="true">Publicada</option><option value="false">Borrador / oculta</option></select>
@@ -4178,38 +4184,63 @@ function renderPortalPublicaciones() {
   }
   const keys = filtro === 'Todos' ? todas : [filtro];
   let n = 0;
+  const roleOrder = ['Estudiante', 'Docente', 'Egresado', 'General'];
+  const tarjeta = p => {
+    const src = p.imagen_url || '';
+    let i = -1;
+    if (src) { window._portalLbList.push(src); i = window._portalLbList.length - 1; }
+    const partes = String(p.titulo || '').split(' · ');
+    const nombre = (partes.length > 1 ? partes.slice(0, -1).join(' · ') : partes[0]).trim();
+    const cargo = ((partes.length > 1 ? partes[partes.length - 1] : '') || p.rol || '').trim();
+    const delay = Math.min(n++, 12) * 55;
+    return `<article class="portal-card" style="animation-delay:${delay}ms" ${i >= 0 ? `onclick="portalLightboxAbrir(${i})"` : ''}>
+      <div class="portal-card-img">
+        ${src ? `<img src="${src.startsWith('data:') ? src : esc(src)}" alt="${esc(nombre)}" loading="lazy" onerror="this.style.opacity=.25"><span class="pc-zoom">🔍</span>`
+          : `<div class="pc-noimg">👤</div>`}
+      </div>
+      <div class="portal-card-body">
+        <h5 class="pc-name">${esc(nombre || 'Candidatura')}</h5>
+        ${cargo ? `<span class="pc-role">${esc(cargo)}</span>` : ''}
+      </div>
+    </article>`;
+  };
+  const bloqueRoles = lista => {
+    const porRol = {};
+    lista.forEach(p => { const r = p.rol || 'General'; (porRol[r] = porRol[r] || []).push(p); });
+    const rk = [...new Set([...roleOrder, ...Object.keys(porRol)])].filter(r => porRol[r] && porRol[r].length);
+    return rk.map(rol => `<div>
+      ${rol === 'General' && rk.length === 1 ? '' : `<div class="rol-label">${esc(rol === 'General' ? 'General' : 'Rol · ' + rol)}</div>`}
+      <div class="portal-grid">${porRol[rol].map(tarjeta).join('')}</div>
+    </div>`).join('');
+  };
+  const facultadDe = p => {
+    if (p.facultad) return String(p.facultad).trim();
+    try {
+      const c = (typeof D !== 'undefined' ? D : []).find(x => p.candidato_id && String(x.id) === String(p.candidato_id));
+      if (c && c.fac) return String(c.fac).trim();
+    } catch (e) {}
+    const parts = String(p.descripcion || '').split(' · ').map(x => x.trim()).filter(Boolean);
+    if (parts.length > 1 && parts[0] === (p.organo || '')) return parts[1];
+    return 'Facultad sin especificar';
+  };
   host.innerHTML = keys.map(org => {
-    const roles = grupos[org];
-    const roleOrder = ['Estudiante', 'Docente', 'Egresado', 'General'];
-    const roleKeys = [...new Set([...roleOrder, ...Object.keys(roles)])].filter(r => roles[r] && roles[r].length);
+    const todasOrg = Object.values(grupos[org]).flat();
+    const cnt = todasOrg.length;
+    let cuerpo;
+    if (org === 'Consejo de Facultad') {
+      const porFac = {};
+      todasOrg.forEach(p => { const f = facultadDe(p); (porFac[f] = porFac[f] || []).push(p); });
+      cuerpo = Object.keys(porFac).sort((a, b) => a.localeCompare(b, 'es')).map(f => `
+        <div class="fac-block">
+          <h5 class="fac-title"><span>🎓</span> ${esc(f)} <small>${porFac[f].length}</small></h5>
+          ${bloqueRoles(porFac[f])}
+        </div>`).join('');
+    } else {
+      cuerpo = bloqueRoles(todasOrg);
+    }
     return `<div class="org-block">
-      <h4 class="org-title">${esc(org)} <span class="cnt">${cntOrg(org)} ${cntOrg(org) === 1 ? 'candidatura' : 'candidaturas'}</span></h4>
-      ${roleKeys.map(rol => `
-        <div>
-          ${rol === 'General' && roleKeys.length === 1 ? '' : `<div class="rol-label">${esc(rol === 'General' ? 'General' : 'Rol · ' + rol)}</div>`}
-          <div class="portal-grid">
-            ${roles[rol].map(p => {
-              const src = p.imagen_url || '';
-              let i = -1;
-              if (src) { window._portalLbList.push(src); i = window._portalLbList.length - 1; }
-              const partes = String(p.titulo || '').split(' · ');
-              const nombre = (partes.length > 1 ? partes.slice(0, -1).join(' · ') : partes[0]).trim();
-              const cargo = (partes.length > 1 ? partes[partes.length - 1] : '').trim();
-              const delay = Math.min(n++, 12) * 55;
-              return `<article class="portal-card" style="animation-delay:${delay}ms" ${i >= 0 ? `onclick="portalLightboxAbrir(${i})"` : ''}>
-                <div class="portal-card-img">
-                  ${src ? `<img src="${src.startsWith('data:') ? src : esc(src)}" alt="${esc(nombre)}" loading="lazy" onerror="this.style.opacity=.25"><span class="pc-zoom">🔍</span>`
-                    : `<div class="pc-noimg">👤</div>`}
-                </div>
-                <div class="portal-card-body">
-                  <h5 class="pc-name">${esc(nombre || 'Candidatura')}</h5>
-                  ${cargo ? `<span class="pc-role">${esc(cargo)}</span>` : ''}
-                  ${p.descripcion ? `<p class="pc-desc">${esc(p.descripcion)}</p>` : ''}
-                </div>
-              </article>`;
-            }).join('')}
-          </div>
-        </div>`).join('')}
+      <h4 class="org-title">${esc(org)} <span class="cnt">${cnt} ${cnt === 1 ? 'candidatura' : 'candidaturas'}</span></h4>
+      ${cuerpo}
     </div>`;
   }).join('');
 }
@@ -4301,6 +4332,7 @@ function piezasLimpiarForm() {
   if ($('pz_activo')) $('pz_activo').value = 'true';
   if ($('pz_organo')) $('pz_organo').value = 'General';
   if ($('pz_rol')) $('pz_rol').value = '';
+  if ($('pz_fac')) $('pz_fac').value = '';
   if ($('pz_file')) $('pz_file').value = '';
   if ($('pzBatchPreview')) $('pzBatchPreview').innerHTML = '';
   if ($('pzBtnGuardarLote')) $('pzBtnGuardarLote').disabled = true;
@@ -4317,6 +4349,8 @@ async function piezasGuardar() {
     descripcion: ($('pz_desc')?.value || '').trim(),
     imagen_url,
     organo: ($('pz_organo')?.value || 'General'),
+    rol: ($('pz_rol')?.value || ''),
+    facultad: ($('pz_fac')?.value || '').trim(),
     orden: Number($('pz_orden')?.value || 0),
     activo: $('pz_activo')?.value !== 'false',
     candidato_id: window._pzCandId || (window._pzEditId && (PORTAL_PUBS || []).find(x => String(x.id) === String(window._pzEditId)) || {}).candidato_id || null
@@ -4414,6 +4448,7 @@ async function piezasGuardarLote() {
   if (!lote.length) { toast('Carga al menos una imagen'); return; }
   const organo = ($('pz_organo')?.value || 'General');
   const rol = ($('pz_rol')?.value || '');
+  const facultad = ($('pz_fac')?.value || '').trim();
   const activo = $('pz_activo')?.value !== 'false';
   if (!Array.isArray(PORTAL_PUBS)) PORTAL_PUBS = [];
   const baseOrden = PORTAL_PUBS.length;
@@ -4425,6 +4460,7 @@ async function piezasGuardarLote() {
       imagen_url: p.imagen_url,
       organo,
       rol,
+      facultad,
       orden: baseOrden + i + 1,
       activo
     });
@@ -4559,6 +4595,7 @@ async function piezasPublicarCandidato(id) {
     descripcion: [c.org, c.fac, c.prog, c.sup?.nombre ? 'Suplente: ' + c.sup.nombre : ''].filter(Boolean).join(' · '),
     imagen_url: p.foto || '',
     organo: c.org || 'General',
+    facultad: c.fac || '',
     orden: existing >= 0 ? PORTAL_PUBS[existing].orden : (PORTAL_PUBS.length + 1),
     activo: true
   };
@@ -4586,6 +4623,7 @@ async function piezasGenerarDesdeHabilitados() {
       descripcion: [c.org, c.fac, c.prog, c.sup?.nombre ? 'Suplente: ' + c.sup.nombre : ''].filter(Boolean).join(' · '),
       imagen_url: p.foto || '',
       organo: c.org || 'General',
+      facultad: c.fac || '',
       orden: existing >= 0 ? PORTAL_PUBS[existing].orden : (PORTAL_PUBS.length + 1 + n),
       activo: true
     };
@@ -4702,6 +4740,8 @@ function piezasEditar(id) {
   if ($('pz_orden')) $('pz_orden').value = p.orden || 0;
   if ($('pz_activo')) $('pz_activo').value = p.activo === false ? 'false' : 'true';
   if ($('pz_organo')) $('pz_organo').value = p.organo || 'General';
+  if ($('pz_rol')) $('pz_rol').value = p.rol || '';
+  if ($('pz_fac')) $('pz_fac').value = p.facultad || '';
   if ($('pzFormTitle')) $('pzFormTitle').textContent = 'Editar pieza';
   piezasPreviewUrl();
   try { $('pz_titulo').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
@@ -5738,7 +5778,7 @@ function tab(n) {
     const el = $(id); if (el) el.classList.toggle('hide', i + 1 !== n);
     const nav = $('n' + (i + 1)); if (nav) nav.classList.toggle('on', i + 1 === n);
   });
-  if (n === 11) { try { cargarPortalPublicaciones().then(() => renderPiezasAdmin()); } catch (e) {} }
+  if (n === 11) { try { cargarPortalPublicaciones().then(() => { renderPiezasAdmin(); try { const dl = $('pzFacList'); if (dl) dl.innerHTML = [...new Set((D || []).map(c => c.fac).filter(Boolean))].sort().map(f => `<option value="${esc(f)}">`).join(''); } catch (e) {} }); } catch (e) {} }
   if (n === 12) { try { renderDirectorioCandidatos(); } catch (e) {} }
   if (n === 1) { try { if (esAdm() || esAprobadorCron()) cargarUsuariosDeSupabase().then(() => renderCronAprobacion()); } catch(e) {} }
   if (n === 1 /*cron*/) aplicarVistaCron();
@@ -10525,9 +10565,8 @@ setInterval(async () => { if (SESSION && supabaseClient) { await cargarEstadoEle
 setInterval(() => { if (!document.hidden) pullYRefrescar(true); }, 8000);
 /* Casos de Forms que llegan por Power Automate: se traen solos cada minuto mientras Soporte esté abierto */
 setInterval(() => {
-  const sv = $('vSoporte');
-  if (document.hidden || !SESSION || !supabaseClient || !sv || sv.classList.contains('hide')) return;
-  traerSoporteForms(true).then(r => { if (r && r.count) { renderSoportes(); toast(`⚡ ${r.count} caso(s) nuevo(s) desde Forms`); } }).catch(() => {});
+  if (document.hidden || !SESSION || !supabaseClient) return;
+  traerSoporteForms(true).then(r => { if (r && r.count) { renderSoportes(); toast(`⚡ ${r.count} solicitud(es) nueva(s) en Mesa de servicio`); } }).catch(() => {});
 }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pullYRefrescar(true); });
 window.addEventListener('focus', () => pullYRefrescar());
