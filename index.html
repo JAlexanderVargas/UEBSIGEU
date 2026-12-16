@@ -1373,6 +1373,12 @@ textarea.sf-in{min-height:110px;resize:vertical}
 .sf-ok-card h4{font-size:22px;margin:0 0 6px}
 .sf-ok-card .rad{display:inline-block;margin:10px 0 14px;padding:10px 20px;border-radius:14px;background:#eef7f1;border:1.5px dashed #2faa5a;font-weight:800;font-size:18px;letter-spacing:.06em;color:#0B7A4B}
 .sf-submit{width:100%;margin-top:16px;padding:15px}
+.svc-cta{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+.svc-cta .cta-ico{width:84px;height:84px;border-radius:26px;display:grid;place-items:center;font-size:40px;margin-bottom:8px;background:linear-gradient(135deg,#ffe3bd,#ffc27a);box-shadow:0 18px 30px -14px rgba(247,148,29,.8)}
+.svc-cta h4{font-size:clamp(20px,2.4vw,26px)}
+.svc-cta .sub{max-width:44ch;margin:4px 0 18px}
+.svc-cta .cta-big{padding:16px 34px;font-size:16px}
+.svc-cta .cta-note{margin-top:14px;color:#4a6b5e}
 
 /* Pie */
 .portal-foot{margin-top:30px;text-align:center;padding:28px 16px 34px;font-size:12.5px;color:var(--p-mut);border-top:1px solid var(--p-line);
@@ -1530,7 +1536,7 @@ document.addEventListener('DOMContentLoaded', function(){
         <p>Consulta las imágenes institucionales del proceso electoral. Para gestionar el proceso, ingresa al sistema con tu usuario autorizado.</p>
         <div class="hero-cta">
           <button type="button" class="portal-btn portal-btn-primary" onclick="portalIrACandidatos()">👥 Conoce a tus candidatos</button>
-          <button type="button" class="portal-btn portal-btn-hot" onclick="portalIrAMesa()">✉️ Radicar una solicitud</button>
+          <button type="button" class="portal-btn portal-btn-hot" onclick="portalAbrirFormulario()">✉️ Radicar una solicitud</button>
         </div>
       </div>
       <div class="hero-stats" aria-label="Resumen">
@@ -1575,27 +1581,12 @@ document.addEventListener('DOMContentLoaded', function(){
           <li><b>3</b><span>Te responderemos por tu correo institucional.</span></li>
         </ol>
       </div>
-      <div class="svc-form" id="svcFormBox">
-        <div id="svcFormInner">
-          <h4>Solicitud a mesa de servicio</h4>
-          <p class="sub">Los campos con <span style="color:#d9480f;font-weight:800">*</span> son obligatorios.</p>
-          <div class="sf-grid">
-            <div class="sf-field sf-full"><label for="sf_nombre">Nombre completo <i>*</i></label><input class="sf-in" id="sf_nombre" autocomplete="name" placeholder="Ej. Juan Pérez Gómez" maxlength="120"></div>
-            <div class="sf-field"><label for="sf_doc">Número de documento <i>*</i></label><input class="sf-in" id="sf_doc" inputmode="numeric" autocomplete="off" placeholder="Ej. 10203040" maxlength="20"></div>
-            <div class="sf-field"><label for="sf_rol">Rol <i>*</i></label>
-              <select class="sf-in" id="sf_rol"><option value="">Selecciona…</option><option>Estudiante</option><option>Docente</option><option>Egresado</option><option>Administrativo</option><option>Otro</option></select></div>
-            <div class="sf-field"><label for="sf_correo">Correo electrónico <i>*</i></label><input class="sf-in" id="sf_correo" type="email" autocomplete="email" placeholder="usuario@unbosque.edu.co" maxlength="120"></div>
-            <div class="sf-field"><label for="sf_cel">Celular</label><input class="sf-in" id="sf_cel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ej. 3001234567" maxlength="20"></div>
-            <div class="sf-field"><label for="sf_fac">Facultad o área</label><input class="sf-in" id="sf_fac" placeholder="Ej. Facultad de Ingeniería" maxlength="100"></div>
-            <div class="sf-field"><label for="sf_tipo">Motivo de la solicitud <i>*</i></label>
-              <select class="sf-in" id="sf_tipo"><option value="">Selecciona…</option><option>No aparezco en el censo</option><option>Error en mis datos</option><option>Problema para votar</option><option>Consulta sobre candidatos</option><option>Consulta sobre el cronograma</option><option>Felicitación o sugerencia</option><option>Otro</option></select></div>
-            <div class="sf-field sf-full"><label for="sf_detalle">Cuéntanos tu caso <i>*</i></label><textarea class="sf-in" id="sf_detalle" placeholder="Describe con detalle tu solicitud…" maxlength="1500"></textarea></div>
-            <div class="sf-hp" aria-hidden="true"><label>No llenar</label><input id="sf_web" tabindex="-1" autocomplete="off"></div>
-          </div>
-          <label class="sf-consent"><input type="checkbox" id="sf_ok"><span>Autorizo el tratamiento de mis datos personales para gestionar esta solicitud, conforme a la política institucional de protección de datos.</span></label>
-          <div class="sf-msg" id="sf_msg" role="alert"></div>
-          <button type="button" class="portal-btn portal-btn-primary sf-submit" id="sf_btn" onclick="portalEnviarSolicitud()">📨 Enviar solicitud</button>
-        </div>
+      <div class="svc-form svc-cta" id="svcFormBox">
+        <div class="cta-ico">✉️</div>
+        <h4>Formulario oficial de solicitudes</h4>
+        <p class="sub">Completa el formulario con tus datos y el detalle de tu caso. Se abrirá en una pestaña nueva y recibirás la respuesta en tu correo.</p>
+        <button type="button" class="portal-btn portal-btn-hot cta-big" onclick="portalAbrirFormulario()">✉️ Radicar una solicitud</button>
+        <small class="cta-note">Tu solicitud llega directamente a la mesa de servicio del proceso electoral.</small>
       </div>
     </div>
   </section>
@@ -4256,71 +4247,14 @@ function portalIrAMesa() {
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-/* ===== Formulario público → Mesa de servicio (Registro de Soporte) =====
-   Inserta en la tabla soporte_forms (misma que usa Power Automate); la app la trae sola a Soporte.
-   Requiere esta política en Supabase (una sola vez):
-   create policy "portal inserta soporte_forms" on soporte_forms for insert to anon with check (true); */
-async function portalEnviarSolicitud() {
-  const g = id => (document.getElementById(id)?.value || '').trim();
-  const msg = document.getElementById('sf_msg');
-  const btn = document.getElementById('sf_btn');
-  const show = (t, ok) => { msg.className = 'sf-msg ' + (ok ? 'ok' : 'bad'); msg.textContent = t; };
-  ['sf_nombre','sf_doc','sf_rol','sf_correo','sf_tipo','sf_detalle'].forEach(id => document.getElementById(id).classList.remove('err'));
-  if (g('sf_web')) return; // honeypot
-  const faltan = ['sf_nombre','sf_doc','sf_rol','sf_correo','sf_tipo','sf_detalle'].filter(id => !g(id));
-  if (faltan.length) {
-    faltan.forEach(id => document.getElementById(id).classList.add('err'));
-    show('Completa los campos obligatorios marcados en rojo.', false); return;
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g('sf_correo'))) { document.getElementById('sf_correo').classList.add('err'); show('Escribe un correo válido.', false); return; }
-  if (!/^[0-9A-Za-z.\-]{4,20}$/.test(g('sf_doc'))) { document.getElementById('sf_doc').classList.add('err'); show('Revisa tu número de documento.', false); return; }
-  if (!document.getElementById('sf_ok').checked) { show('Debes autorizar el tratamiento de datos para continuar.', false); return; }
-  const ultimo = Number(localStorage.getItem('portal_sol_ts') || 0);
-  if (Date.now() - ultimo < 30000) { show('Espera unos segundos antes de enviar otra solicitud.', false); return; }
-  if (!supabaseClient) { show('El servicio no está disponible en este momento. Intenta más tarde.', false); return; }
-  const radicado = 'PUB-' + Date.now().toString(36).toUpperCase().slice(-6) + Math.random().toString(36).slice(2, 4).toUpperCase();
-  const payload = {
-    'Id': 'portal_' + radicado,
-    'Hora de finalización': new Date().toISOString(),
-    'Nombres completos': g('sf_nombre'),
-    'Número de Documento3': g('sf_doc'),
-    'Rol': g('sf_rol'),
-    'Facultad': g('sf_fac'),
-    'Correo institucional': g('sf_correo'),
-    'Celular': g('sf_cel'),
-    '¿Que vas a reportar hoy?': g('sf_tipo'),
-    'reportar novedades o incidencias': g('sf_detalle'),
-    'Canales': 'Portal público',
-    'Gestor': 'Mesa de servicio'
-  };
-  btn.disabled = true; btn.textContent = 'Enviando…';
-  try {
-    const { error } = await supabaseClient.from('soporte_forms').insert({ forms_id: 'portal_' + radicado, payload });
-    if (error) throw error;
-    localStorage.setItem('portal_sol_ts', String(Date.now()));
-    document.getElementById('svcFormInner').innerHTML = `
-      <div class="sf-ok-card">
-        <div class="tick">✓</div>
-        <h4>¡Solicitud enviada!</h4>
-        <p style="margin:0;color:#4a6b5e;font-size:14px">Tu número de radicado es</p>
-        <div class="rad">${esc(radicado)}</div>
-        <p style="margin:0 0 16px;color:#4a6b5e;font-size:13.5px;line-height:1.55">Guárdalo para cualquier consulta. Responderemos a <b>${esc(g('sf_correo'))}</b>.</p>
-        <button type="button" class="portal-btn portal-btn-ghost" style="background:#eef7f1;color:#0B3B2C;border-color:#cfe0d5" onclick="portalNuevaSolicitud()">Enviar otra solicitud</button>
-      </div>`;
-  } catch (e) {
-    console.warn('portal solicitud', e);
-    const det = e && (e.message || e.details || e.code) ? ' (' + String(e.message || e.details || e.code).slice(0, 140) + (e.code ? ' · ' + e.code : '') + ')' : '';
-    show('No pudimos enviar tu solicitud.' + det + ' Si el problema continúa, avisa a la mesa de servicio.', false);
-    btn.disabled = false; btn.textContent = '📨 Enviar solicitud';
-  }
-}
-function portalNuevaSolicitud() {
-  const box = document.getElementById('svcFormInner');
-  if (box && window._svcFormHTML) { box.innerHTML = window._svcFormHTML; }
+/* ===== Solicitudes: formulario de Microsoft Forms → Power Automate → Registro de Soporte =====
+   Pega aquí el enlace de tu Forms (Compartir → Enviar un vínculo). */
+const PORTAL_FORMS_URL = '';
+function portalAbrirFormulario() {
+  if (!PORTAL_FORMS_URL) { alert('El formulario de solicitudes aún no está configurado.'); return; }
+  window.open(PORTAL_FORMS_URL, '_blank', 'noopener');
 }
 document.addEventListener('DOMContentLoaded', function () {
-  const b = document.getElementById('svcFormInner');
-  if (b) window._svcFormHTML = b.innerHTML;
   if (/(^|[#?&])acceso\b/i.test(location.hash + location.search)) { try { portalIrAlSistema(); } catch (e) {} }
 });
 
