@@ -1491,6 +1491,37 @@ textarea.sf-in{min-height:110px;resize:vertical}
 .portal-card{cursor:pointer}
 .portal-card-img{cursor:zoom-in}
 
+/* ===== Solicitudes públicas + carpetas + KPIs piezas ===== */
+#dlgSolicitud{border:none;border-radius:24px;padding:0;width:min(640px,94vw);max-height:92vh;overflow:auto;box-shadow:0 40px 80px -30px rgba(0,0,0,.6)}
+#dlgSolicitud::backdrop{background:rgba(4,26,18,.65);backdrop-filter:blur(4px)}
+.rq-hd{display:flex;justify-content:space-between;gap:12px;padding:20px 24px;background:linear-gradient(120deg,#0B3B2C,#0B7A4B);color:#fff}
+.rq-hd h3{margin:0;font-size:20px}.rq-hd p{margin:3px 0 0;opacity:.8;font-size:12.5px}
+.rq-x{border:0;background:rgba(255,255,255,.15);color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px}
+.rq-bd{padding:22px 24px 26px;background:#fff}
+.pc-folder{position:absolute;left:12px;top:12px;z-index:2;padding:4px 10px;border-radius:99px;font-size:11.5px;font-weight:800;background:rgba(247,148,29,.95);color:#fff}
+.pc-acts{display:flex;gap:6px;margin-top:4px}
+.pc-acts button{flex:1;padding:7px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.pc-acts button.f{background:linear-gradient(135deg,#7ccb36,#0B7A4B);border-color:transparent}
+.portal-card.has-folder{box-shadow:6px 6px 0 -2px rgba(255,255,255,.10),12px 12px 0 -4px rgba(255,255,255,.06),0 22px 44px -22px rgba(0,0,0,.6)}
+#portalLbBar{position:absolute;bottom:50px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;max-width:92vw}
+#portalLbBar .lb-mode{padding:9px 18px;border-radius:99px;border:0;background:linear-gradient(135deg,#7ccb36,#0B7A4B);color:#fff;font:inherit;font-weight:800;font-size:13px;cursor:pointer;display:none}
+#portalLbThumbs{display:flex;gap:8px;overflow-x:auto;max-width:92vw;padding:2px}
+#portalLbThumbs img{width:58px;height:58px;max-width:none;max-height:none;object-fit:cover;border-radius:10px;opacity:.55;cursor:pointer;border:2px solid transparent;box-shadow:none}
+#portalLbThumbs img.on{opacity:1;border-color:#c6ed6e}
+#dlgEditSoporte{max-height:92vh;overflow:auto}
+.sop-reply{border-top:1px dashed #b9d3c4;padding-top:12px;display:flex;flex-direction:column;gap:8px}
+#vPiezas .pz-card{border-radius:20px;border-color:#d9e8df}
+#vPiezas .pz-card-img{aspect-ratio:4/5;overflow:hidden}
+#vPiezas .pz-card-img img{object-position:center top;transition:transform .4s}
+#vPiezas .pz-card:hover .pz-card-img img{transform:scale(1.05)}
+#vPiezas .pz-card-img::after{content:"";position:absolute;inset:auto 0 0;height:35%;background:linear-gradient(transparent,rgba(4,26,18,.6));pointer-events:none}
+#vPiezas .pz-fold{position:absolute;right:8px;top:8px;z-index:2;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:800;background:#F7941D;color:#fff}
+#vPiezas .pz-minis{position:absolute;left:8px;bottom:8px;z-index:2;display:flex;gap:4px}
+#vPiezas .pz-minis img{width:30px;height:30px;border-radius:7px;border:2px solid #fff;object-fit:cover}
+#vPiezas .pz-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+#vPiezas input#pz_file{border:2px dashed #9fcbb0;background:#f3faf5;padding:22px 12px;border-radius:16px;cursor:pointer}
+.pz-folder-opt{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff6e8;border:1px solid #f7d29b;font-size:12.5px;line-height:1.4}
+
 </style>
 </head>
 <body class="logged-out">
@@ -1602,6 +1633,7 @@ document.addEventListener('DOMContentLoaded', function(){
   <img id="portalLightboxImg" src="" alt="Publicación" onclick="event.stopPropagation()">
   <button type="button" class="lb-btn lb-next" onclick="event.stopPropagation();portalLightboxNav(1)" aria-label="Siguiente">›</button>
   <div class="lb-counter" id="portalLightboxCounter"></div>
+  <div id="portalLbBar" onclick="event.stopPropagation()"><button type="button" class="lb-mode" id="portalLbMode"></button><div id="portalLbThumbs"></div></div>
 </div>
 
 <dialog id="dlgPortalPub">
@@ -1629,6 +1661,30 @@ document.addEventListener('DOMContentLoaded', function(){
     </div>
   </div>
   <div class="df"><button class="btn" onclick="dlgPortalPub.close()">Cerrar</button></div>
+</dialog>
+
+<dialog id="dlgSolicitud">
+ <form onsubmit="portalEnviarSolicitud(event)" novalidate>
+  <div class="rq-hd"><div><h3>✉️ Radicar una solicitud</h3><p>Mesa de servicio · Proceso electoral · Universidad El Bosque</p></div><button type="button" class="rq-x" onclick="dlgSolicitud.close()" aria-label="Cerrar">✕</button></div>
+  <div class="rq-bd" id="rqBody">
+   <div class="sf-grid">
+    <div class="sf-field sf-full"><label>Nombres completos <i>*</i></label><input class="sf-in" id="rq_nombre" autocomplete="name"></div>
+    <div class="sf-field"><label>Tipo de documento</label><select class="sf-in" id="rq_tdoc"><option>CC</option><option>TI</option><option>CE</option><option>Pasaporte</option></select></div>
+    <div class="sf-field"><label>Número de documento <i>*</i></label><input class="sf-in" id="rq_doc" inputmode="numeric"></div>
+    <div class="sf-field"><label>Correo institucional <i>*</i></label><input class="sf-in" id="rq_correo" type="email" autocomplete="email"></div>
+    <div class="sf-field"><label>Celular</label><input class="sf-in" id="rq_cel" inputmode="tel"></div>
+    <div class="sf-field"><label>Rol <i>*</i></label><select class="sf-in" id="rq_rol"><option value="">Selecciona…</option><option>Estudiante</option><option>Docente</option><option>Egresado</option><option>Administrativo</option><option>Otro</option></select></div>
+    <div class="sf-field"><label>Facultad</label><input class="sf-in" id="rq_fac" placeholder="Ej. Facultad de Ingeniería"></div>
+    <div class="sf-field sf-full"><label>Programa</label><input class="sf-in" id="rq_prog"></div>
+    <div class="sf-field sf-full"><label>Motivo <i>*</i></label><select class="sf-in" id="rq_motivo"><option value="">Selecciona…</option><option>No aparece en el censo</option><option>Error en mis datos / documento</option><option>Inscripción o requisitos de candidatura</option><option>Novedad o incidencia de un candidato</option><option>Votaciones: acceso o procedimiento</option><option>Consulta general</option><option>Otro</option></select></div>
+    <div class="sf-field sf-full"><label>Cuéntanos tu caso <i>*</i></label><textarea class="sf-in" id="rq_detalle" placeholder="Describe con detalle tu solicitud"></textarea></div>
+   </div>
+   <input class="sf-hp" id="rq_web" tabindex="-1" autocomplete="off" aria-hidden="true">
+   <label class="sf-consent"><input type="checkbox" id="rq_ok"><span>Autorizo a la Universidad El Bosque el tratamiento de mis datos personales para gestionar esta solicitud (Ley 1581 de 2012).</span></label>
+   <div class="sf-msg" id="rqMsg"></div>
+   <button class="portal-btn portal-btn-hot sf-submit" id="rqBtn" type="submit">✉️ Enviar solicitud</button>
+  </div>
+ </form>
 </dialog>
 
 <div id="loginScreen" class="login-screen">
@@ -2216,6 +2272,7 @@ document.addEventListener('DOMContentLoaded', function(){
    <h1>📢 Piezas publicitarias</h1>
    <p>Crea, organiza y publica imágenes del portal por órgano (consejos y comités).</p>
  </div>
+ <div class="kpis" id="pzKpis"></div>
  <div class="pz-layout">
   <div class="card pz-form-card">
    <h3 id="pzFormTitle">Carga de piezas</h3>
@@ -2248,6 +2305,8 @@ document.addEventListener('DOMContentLoaded', function(){
       <label>Imágenes JPG / PNG (una o varias)</label>
       <input class="in" id="pz_file" type="file" accept="image/jpeg,image/png,image/jpg,image/webp" multiple onchange="piezasCargaMasiva(this)">
       <p class="help" style="margin:6px 0 0">Selecciona varios archivos y se publicarán juntos en el órgano y rol elegidos.</p>
+      <label class="pz-folder-opt"><input type="checkbox" id="pz_carpeta"><span>📁 Agrupar todas en <b>una sola carpeta</b>: la 1.ª es la principal y las demás se ven al abrir la carpeta.</span></label>
+      <input class="in" id="pz_carpeta_titulo" placeholder="Título de la carpeta (opcional)" style="margin-top:6px">
     </div>
     <input type="hidden" id="pz_url">
     <input type="hidden" id="pz_titulo">
@@ -2442,7 +2501,7 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
    <div class="sop-filtros">
      <input class="in" id="sopBuscar" placeholder="🔎 Buscar" oninput="renderSoportes()" style="flex:1;min-width:240px">
      <select class="in" id="sopFiltroEstado" onchange="renderSoportes()"><option value="">Todos los estados</option><option value="si">Solucionados</option><option value="no">Pendientes</option></select>
-     <select class="in" id="sopFiltroCanal" onchange="renderSoportes()"><option value="">Todos los canales</option><option>Teléfono</option><option>Teams</option><option>Presencial</option><option>Correo</option><option>WhatsApp</option><option>Forms</option></select>
+     <select class="in" id="sopFiltroCanal" onchange="renderSoportes()"><option value="">Todos los canales</option><option>Teléfono</option><option>Teams</option><option>Presencial</option><option>Correo</option><option>WhatsApp</option><option>Forms</option><option>Portal</option></select>
      <button class="btn" style="background:#1d6f42;color:white;border-color:#1d6f42" onclick="expSoporteXL()">Descargar Excel</button>
      <button class="btn" id="btnSopDelSel" style="display:none;background:#d1433a;color:white;border-color:#d1433a" onclick="eliminarSopSeleccionados()">🗑 Eliminar seleccionados (<span id="sopSelN">0</span>)</button>
      <button class="btn" id="btnSopDelAll" style="display:none;background:#8f1d17;color:white;border-color:#8f1d17" onclick="eliminarSopTodo()">🗑 Eliminar todo</button>
@@ -2796,7 +2855,8 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const EMAILJS_CONFIG = {
   publicKey: 'bKplucMMXJM3iUbfk',
   serviceId: 'service_2uume1n',
-  templateId: 'template_sy5xcrg'
+  templateId: 'template_sy5xcrg',
+  templateSoporteId: '' // ← pega aquí el ID de la plantilla NUEVA de EmailJS para soporte (ver guía)
 };
 
 const CONFIG = {
@@ -3988,33 +4048,52 @@ let PORTAL_PUBS = [];
 const PORTAL_CFG_KEY = 'portal_publicaciones_v1';
 
 
-window._portalLbIdx = 0;
+window._portalLbIdx = 0; window._portalLbPubs = []; window._lbFolder = null;
+function pzImgs(p) {
+  const a = (p && Array.isArray(p.imagenes)) ? p.imagenes.filter(Boolean) : [];
+  const m = p && p.imagen_url;
+  if (m && !a.includes(m)) a.unshift(m);
+  return a;
+}
+function pzMergePrincipal(old, nuevo) { return [nuevo, ...pzImgs(old).filter(u => u !== old.imagen_url && u !== nuevo)].filter(Boolean); }
+const _lbList = () => window._lbFolder ? window._lbFolder.imgs : (window._portalLbList || []);
+function portalLightboxPintar() {
+  const list = _lbList(); if (!list.length) return;
+  const f = window._lbFolder, i = window._portalLbIdx = Math.max(0, Math.min(window._portalLbIdx, list.length - 1));
+  document.getElementById('portalLightboxImg').src = list[i];
+  document.getElementById('portalLightboxCounter').textContent = (f ? '📁 ' + f.nombre + ' · ' : '') + (i + 1) + ' / ' + list.length;
+  const pub = (PORTAL_PUBS || []).find(x => String(x.id) === String(f ? f.id : window._portalLbPubs[i]));
+  const n = pub ? pzImgs(pub).length : 1, btn = document.getElementById('portalLbMode'), th = document.getElementById('portalLbThumbs');
+  btn.style.display = (f || n > 1) ? 'block' : 'none';
+  btn.textContent = f ? '🖼 Ver solo la principal' : '📁 Ver carpeta completa (' + n + ')';
+  btn.onclick = f ? portalLightboxSoloPrincipal : () => portalLightboxCarpeta(String(pub.id));
+  th.innerHTML = f ? f.imgs.map((u, k) => `<img src="${u.startsWith('data:') ? u : esc(u)}" class="${k === i ? 'on' : ''}" onclick="window._portalLbIdx=${k};portalLightboxPintar()">`).join('') : '';
+}
 function portalLightboxAbrir(idx) {
-  const list = window._portalLbList || [];
-  if (!list.length) return;
-  window._portalLbIdx = Math.max(0, Math.min(idx, list.length - 1));
-  const box = document.getElementById('portalLightbox');
-  const img = document.getElementById('portalLightboxImg');
-  const cnt = document.getElementById('portalLightboxCounter');
-  if (!box || !img) return;
-  img.src = list[window._portalLbIdx];
-  if (cnt) cnt.textContent = (window._portalLbIdx + 1) + ' / ' + list.length;
-  box.classList.add('on');
-  document.body.style.overflow = 'hidden';
+  if (!(window._portalLbList || []).length) return;
+  window._lbFolder = null; window._portalLbIdx = idx;
+  document.getElementById('portalLightbox').classList.add('on'); document.body.style.overflow = 'hidden';
+  portalLightboxPintar();
+}
+function portalLightboxCarpeta(id) {
+  const pub = (PORTAL_PUBS || []).find(x => String(x.id) === String(id)); if (!pub) return;
+  window._lbFolder = { id: String(pub.id), nombre: String(pub.titulo || 'Carpeta').split(' · ')[0], imgs: pzImgs(pub) };
+  window._portalLbIdx = 0;
+  document.getElementById('portalLightbox').classList.add('on'); document.body.style.overflow = 'hidden';
+  portalLightboxPintar();
+}
+function portalLightboxSoloPrincipal() {
+  const k = window._portalLbPubs.indexOf(window._lbFolder.id);
+  window._lbFolder = null; window._portalLbIdx = k >= 0 ? k : 0; portalLightboxPintar();
 }
 function portalLightboxCerrar() {
   const box = document.getElementById('portalLightbox');
   if (box) box.classList.remove('on');
-  document.body.style.overflow = '';
+  window._lbFolder = null; document.body.style.overflow = '';
 }
 function portalLightboxNav(dir) {
-  const list = window._portalLbList || [];
-  if (!list.length) return;
-  window._portalLbIdx = (window._portalLbIdx + dir + list.length) % list.length;
-  const img = document.getElementById('portalLightboxImg');
-  const cnt = document.getElementById('portalLightboxCounter');
-  if (img) img.src = list[window._portalLbIdx];
-  if (cnt) cnt.textContent = (window._portalLbIdx + 1) + ' / ' + list.length;
+  const list = _lbList(); if (!list.length) return;
+  window._portalLbIdx = (window._portalLbIdx + dir + list.length) % list.length; portalLightboxPintar();
 }
 document.addEventListener('keydown', function (e) {
   const box = document.getElementById('portalLightbox');
@@ -4139,7 +4218,7 @@ async function cargarPortalPublicaciones() {
 function renderPortalPublicaciones() {
   const host = document.getElementById('portalPorOrgano') || document.getElementById('portalGrid');
   if (!host) return;
-  window._portalLbList = [];
+  window._portalLbList = []; window._portalLbPubs = [];
   const ordenOrg = ['Consejo Directivo', 'Consejo Académico', 'Consejo de Facultad', 'Comité de Posgrado', 'General'];
   const visibles = (PORTAL_PUBS || []).filter(p => p.activo !== false)
     .sort((a, b) => (a.orden || 0) - (b.orden || 0));
@@ -4181,19 +4260,21 @@ function renderPortalPublicaciones() {
   const tarjeta = p => {
     const src = p.imagen_url || '';
     let i = -1;
-    if (src) { window._portalLbList.push(src); i = window._portalLbList.length - 1; }
+    if (src) { window._portalLbList.push(src); i = window._portalLbList.length - 1; window._portalLbPubs[i] = String(p.id); }
+    const imgs = pzImgs(p), extra = imgs.length > 1;
     const partes = String(p.titulo || '').split(' · ');
     const nombre = (partes.length > 1 ? partes.slice(0, -1).join(' · ') : partes[0]).trim();
     const cargo = ((partes.length > 1 ? partes[partes.length - 1] : '') || p.rol || '').trim();
     const delay = Math.min(n++, 12) * 55;
-    return `<article class="portal-card" style="animation-delay:${delay}ms" ${i >= 0 ? `onclick="portalLightboxAbrir(${i})"` : ''}>
+    return `<article class="portal-card${extra ? ' has-folder' : ''}" style="animation-delay:${delay}ms" ${i >= 0 ? `onclick="portalLightboxAbrir(${i})"` : ''}>
       <div class="portal-card-img">
-        ${src ? `<img src="${src.startsWith('data:') ? src : esc(src)}" alt="${esc(nombre)}" loading="lazy" onerror="this.style.opacity=.25"><span class="pc-zoom">🔍</span>`
+        ${src ? `<img src="${src.startsWith('data:') ? src : esc(src)}" alt="${esc(nombre)}" loading="lazy" onerror="this.style.opacity=.25"><span class="pc-zoom">🔍</span>${extra ? `<span class="pc-folder">📁 ${imgs.length}</span>` : ''}`
           : `<div class="pc-noimg">👤</div>`}
       </div>
       <div class="portal-card-body">
         <h5 class="pc-name">${esc(nombre || 'Candidatura')}</h5>
         ${cargo ? `<span class="pc-role">${esc(cargo)}</span>` : ''}
+        ${extra ? `<div class="pc-acts"><button type="button" onclick="event.stopPropagation();portalLightboxAbrir(${i})">🖼 Principal</button><button type="button" class="f" onclick="event.stopPropagation();portalLightboxCarpeta('${esc(String(p.id))}')">📁 Carpeta · ${imgs.length}</button></div>` : ''}
       </div>
     </article>`;
   };
@@ -4249,10 +4330,59 @@ function portalIrAMesa() {
 
 /* ===== Solicitudes: formulario de Microsoft Forms → Power Automate → Registro de Soporte =====
    Pega aquí el enlace de tu Forms (Compartir → Enviar un vínculo). */
-const PORTAL_FORMS_URL = '';
 function portalAbrirFormulario() {
-  if (!PORTAL_FORMS_URL) { alert('El formulario de solicitudes aún no está configurado.'); return; }
-  window.open(PORTAL_FORMS_URL, '_blank', 'noopener');
+  const d = document.getElementById('dlgSolicitud'); if (!d) return;
+  if (!document.getElementById('rqForm_ok')) { /* reset si venía de un envío exitoso */ }
+  d.showModal();
+}
+async function portalCorreoSoporte(p) {
+  if (!emailjsReady || !EMAILJS_CONFIG.templateSoporteId) throw new Error('EmailJS: falta templateSoporteId');
+  await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateSoporteId, Object.assign({}, p, {
+    message_html: esc(p.message).replace(/\n/g, '<br>'),
+    app_name: 'Mesa de servicio · Elecciones Universidad El Bosque', current_year: new Date().getFullYear() }));
+}
+async function portalEnviarSolicitud(ev) {
+  ev.preventDefault();
+  const g = id => ($(id).value || '').trim(), msg = $('rqMsg'), btn = $('rqBtn');
+  const bad = t => { msg.className = 'sf-msg bad'; msg.textContent = t; };
+  if (g('rq_web')) return;
+  const req = ['rq_nombre', 'rq_doc', 'rq_correo', 'rq_rol', 'rq_motivo', 'rq_detalle'];
+  req.forEach(id => $(id).classList.toggle('err', !g(id)));
+  if (req.some(id => !g(id))) return bad('Completa los campos obligatorios (*).');
+  if (!/^\S+@\S+\.\S+$/.test(g('rq_correo'))) { $('rq_correo').classList.add('err'); return bad('Escribe un correo válido.'); }
+  if (!$('rq_ok').checked) return bad('Debes autorizar el tratamiento de datos para continuar.');
+  if (Date.now() - (+localStorage.getItem('rq_last') || 0) < 30000) return bad('Espera unos segundos antes de enviar otra solicitud.');
+  if (!supabaseClient) return bad('Sin conexión con el servidor. Intenta más tarde.');
+  const rad = 'RAD-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
+  const payload = { Id: rad, 'Hora de finalización': new Date().toISOString(), 'Nombres completos': g('rq_nombre'), 'Tipo de Documento3': g('rq_tdoc'), 'Número de Documento3': g('rq_doc'),
+    '¿Que vas a reportar hoy?': g('rq_motivo'), 'reportar novedades o incidencias': g('rq_detalle'), Rol: g('rq_rol'), Facultad: g('rq_fac'), Programas: g('rq_prog'),
+    'Correo institucional': g('rq_correo'), 'Celular principal': g('rq_cel'), Canales: 'Portal', Origen: 'portal' };
+  btn.disabled = true; btn.textContent = '⏳ Enviando…'; msg.className = 'sf-msg';
+  const { error } = await supabaseClient.from('soporte_forms').insert({ forms_id: rad, payload });
+  if (error) { console.warn(error); btn.disabled = false; btn.textContent = '✉️ Enviar solicitud'; return bad('No pudimos radicar tu solicitud. Intenta de nuevo en unos minutos.'); }
+  localStorage.setItem('rq_last', Date.now());
+  let mail = false;
+  try {
+    await portalCorreoSoporte({ to_email: g('rq_correo'), to_name: g('rq_nombre'), radicado: rad, subject: 'Recibimos tu solicitud ' + rad,
+      message: `Hola ${g('rq_nombre')},\n\nRecibimos tu solicitud en la mesa de servicio del proceso electoral.\n\nNúmero de radicado: ${rad}\nMotivo: ${g('rq_motivo')}\n\nTe responderemos a este correo.` });
+    mail = true;
+  } catch (e) { console.warn('correo acuse', e); }
+  $('rqBody').innerHTML = `<div class="sf-ok-card"><div class="tick">✓</div><h4>¡Solicitud radicada!</h4><div class="rad">${esc(rad)}</div><p style="margin:0 0 16px;color:#4a6b5e;font-size:14px;line-height:1.5">Guarda este número. ${mail ? 'Te enviamos la confirmación a <b>' + esc(g('rq_correo')) + '</b> y ' : ''}te responderemos por correo.</p><button type="button" class="portal-btn portal-btn-primary" onclick="dlgSolicitud.close();location.reload()">Cerrar</button></div>`;
+}
+async function enviarRespuestaSoporte() {
+  const s = SOPORTES.find(x => x.id === $('editSopId').value); if (!s) return;
+  const to = $('editSopCorreo').value.trim(), txt = $('editSopResp').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(to)) { toast('El caso no tiene un correo válido'); return; }
+  if (!txt) { toast('Escribe la respuesta'); return; }
+  if (!EMAILJS_CONFIG.templateSoporteId) { toast('⚠️ Falta templateSoporteId de EmailJS'); return; }
+  const rad = (s.meta && s.meta.formsId) || _nroCaso(s.nro);
+  try { await portalCorreoSoporte({ to_email: to, to_name: s.nombre, radicado: rad, subject: 'Respuesta a tu solicitud ' + rad, message: txt }); }
+  catch (e) { toast('❌ No se pudo enviar: ' + (e.text || e.message)); return; }
+  s.meta = Object.assign({}, s.meta, { correo: to, correoEnviado: to, fechaEnvio: new Date().toLocaleString('es-CO'), respuesta: txt });
+  if ($('editSopResolver').checked) s.solucionado = true;
+  if (!s.gestor && SESSION) s.gestor = SESSION.nombre || SESSION.username || '';
+  saveSoportes(); renderSoportes(); try { dlgEditSoporte.close(); } catch (e) {}
+  toast('✅ Respuesta enviada a ' + to);
 }
 document.addEventListener('DOMContentLoaded', function () {
   if (/(^|[#?&])acceso\b/i.test(location.hash + location.search)) { try { portalIrAlSistema(); } catch (e) {} }
@@ -4351,7 +4481,7 @@ async function piezasCargaMasiva(input) {
     const okType = /image\/(jpeg|jpg|png|webp)/i.test(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name || '');
     if (!okType) { fail++; continue; }
     try {
-      const dataUrl = await piezasFileToDataUrl(file);
+      const dataUrl = await piezasFileToDataUrl(file, files.length > 1 ? 1000 : 1200, files.length > 1 ? 0.62 : 0.7);
       const name = (file.name || 'pieza').replace(/\.[^.]+$/, '');
       window._pzLote.push({
         titulo: name,
@@ -4389,6 +4519,9 @@ async function piezasGuardarLote() {
   const activo = $('pz_activo')?.value !== 'false';
   if (!Array.isArray(PORTAL_PUBS)) PORTAL_PUBS = [];
   const baseOrden = PORTAL_PUBS.length;
+  if ($('pz_carpeta') && $('pz_carpeta').checked && lote.length > 1) {
+    PORTAL_PUBS.push({ id: uid(), titulo: ($('pz_carpeta_titulo').value || '').trim() || lote[0].titulo, descripcion: rol ? ('Rol: ' + rol) : '', imagen_url: lote[0].imagen_url, imagenes: lote.map(x => x.imagen_url), organo, rol, facultad, orden: baseOrden + 1, activo });
+  } else
   lote.forEach((p, i) => {
     PORTAL_PUBS.push({
       id: uid(),
@@ -4536,7 +4669,7 @@ async function piezasPublicarCandidato(id) {
     orden: existing >= 0 ? PORTAL_PUBS[existing].orden : (PORTAL_PUBS.length + 1),
     activo: true
   };
-  if (existing >= 0) PORTAL_PUBS[existing] = row; else PORTAL_PUBS.push(row);
+  if (existing >= 0) { const old = PORTAL_PUBS[existing]; row.imagenes = pzMergePrincipal(old, row.imagen_url); PORTAL_PUBS[existing] = Object.assign({}, old, row); } else PORTAL_PUBS.push(row);
   await portalGuardarPubsPersistencia();
   renderPiezasAdmin();
   renderPiezasCandidatosHabil();
@@ -4564,7 +4697,7 @@ async function piezasGenerarDesdeHabilitados() {
       orden: existing >= 0 ? PORTAL_PUBS[existing].orden : (PORTAL_PUBS.length + 1 + n),
       activo: true
     };
-    if (existing >= 0) PORTAL_PUBS[existing] = row; else { PORTAL_PUBS.push(row); n++; }
+    if (existing >= 0) { const old = PORTAL_PUBS[existing]; row.imagenes = pzMergePrincipal(old, row.imagen_url); PORTAL_PUBS[existing] = Object.assign({}, old, row); } else { PORTAL_PUBS.push(row); n++; }
   });
   await portalGuardarPubsPersistencia();
   renderPiezasAdmin();
@@ -4632,6 +4765,7 @@ function exportarDirectorioExcel() {
 function renderPiezasAdmin() {
   const tb = $('tablaPiezas');
   if (!tb) return;
+  try { renderPiezasKpis(); } catch (e) { console.warn(e); }
   const fil = ($('pz_filtro_org')?.value || '');
   const filRol = ($('pz_filtro_rol')?.value || '');
   let list = [...(PORTAL_PUBS || [])].sort((a, b) => (a.orden || 0) - (b.orden || 0));
@@ -4652,6 +4786,7 @@ function renderPiezasAdmin() {
       <div class="pz-card-img">
         <span class="pz-badge ${p.activo === false ? 'off' : ''}">${p.activo === false ? 'Oculta' : 'Publicada'}</span>
         ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" onerror="this.style.opacity=.25">` : ''}
+        ${pzImgs(p).length > 1 ? `<span class="pz-fold">📁 ${pzImgs(p).length}</span><div class="pz-minis">${pzImgs(p).slice(1, 4).map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}
       </div>
       <div class="pz-card-body">
         <div style="font-size:11px;font-weight:800;color:#0B7A4B">${esc(p.organo || 'General')}${p.rol ? ' · ' + esc(p.rol) : ''} · #${esc(p.orden)}</div>
@@ -4659,13 +4794,46 @@ function renderPiezasAdmin() {
         <h4>${esc(p.titulo || 'Sin título')}</h4>
         <p>${esc(p.descripcion || 'Sin descripción')}</p>
         <div class="pz-card-actions">
-          <button class="btn sm" type="button" onclick="piezasEditar('${id}')">✎ Editar</button>
+          <button class="btn sm" type="button" onclick="piezasToggle('${id}')">${p.activo === false ? '👁 Publicar' : '🙈 Ocultar'}</button>
+          <label class="btn sm" style="cursor:pointer;margin:0" title="Agregar imágenes a la carpeta">➕ 📁<input type="file" multiple accept="image/jpeg,image/png,image/webp" style="display:none" onchange="piezasAgregarImagenes('${id}', this)"></label>
           <button class="btn sm" type="button" onclick="piezasEliminar('${id}')">🗑</button>
         </div>
       </div>
     </article>`;
   }).join('');
   try { renderPiezasCandidatosHabil(); } catch (e) {}
+}
+
+async function piezasToggle(id) {
+  const p = (PORTAL_PUBS || []).find(x => String(x.id) === String(id)); if (!p) return;
+  p.activo = p.activo === false; await portalGuardarPubsPersistencia(); renderPiezasAdmin(); renderPortalPublicaciones();
+  toast(p.activo ? '✅ Pieza publicada' : '🙈 Pieza oculta');
+}
+async function piezasAgregarImagenes(id, input) {
+  if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
+  const p = (PORTAL_PUBS || []).find(x => String(x.id) === String(id)), files = [...(input.files || [])];
+  if (!p || !files.length) return;
+  const imgs = pzImgs(p);
+  for (const f of files) { try { imgs.push(await piezasFileToDataUrl(f, 1000, 0.62)); } catch (e) { console.warn(e); } }
+  p.imagenes = imgs; input.value = '';
+  try { await portalGuardarPubsPersistencia(); } catch (e) { toast('⚠️ Almacenamiento lleno: usa menos imágenes'); }
+  renderPiezasAdmin(); renderPortalPublicaciones();
+  toast('📁 Carpeta con ' + imgs.length + ' imágenes · la principal sigue siendo la primera');
+}
+function renderPiezasKpis() {
+  const el = $('pzKpis'); if (!el) return;
+  if (!KPI_ICO.image) { KPI_ICO.image = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>'; KPI_ICO.folder = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>'; }
+  const all = PORTAL_PUBS || [], tot = all.length, pub = all.filter(p => p.activo !== false).length;
+  const imgs = all.reduce((n, p) => n + pzImgs(p).length, 0), car = all.filter(p => pzImgs(p).length > 1).length;
+  let hab = [], cub = 0; try { hab = candidatosHabilitados(); cub = hab.filter(c => piezasYaPublicadaCand(c.id)).length; } catch (e) {}
+  const mb = JSON.stringify(all).length / 1048576, pc = (a, b) => b ? Math.round(a / b * 100) : 0;
+  el.innerHTML = kpiCard('Piezas', fmt(tot), null, null, 'en total', 'd', 'file')
+    + kpiCard('Publicadas', fmt(pub), fmt(tot), pc(pub, tot), 'visibles en el portal', 'g', 'ok')
+    + kpiCard('Ocultas', fmt(tot - pub), fmt(tot), pc(tot - pub, tot), 'en borrador', 'o', 'clock')
+    + kpiCard('Imágenes', fmt(imgs), null, null, 'incluye carpetas', 'b', 'image')
+    + kpiCard('Carpetas', fmt(car), fmt(tot), pc(car, tot), 'con varias imágenes', 'p', 'folder')
+    + kpiCard('Candidatos con pieza', fmt(cub), fmt(hab.length), pc(cub, hab.length), 'de los habilitados', 't', 'users')
+    + kpiCard('Peso de imágenes', mb.toFixed(1) + ' MB', null, Math.min(100, pc(mb, 4.5)), 'del límite aprox. (4,5 MB)', mb > 3.8 ? 'r' : 'k', 'chart');
 }
 function piezasEditar(id) {
   const p = (PORTAL_PUBS || []).find(x => String(x.id) === String(id));
@@ -9004,6 +9172,8 @@ function editarSoporte(id) {
   $('editSopCorreo').value = m.correo || '';
   $('editSopCel').value = m.celular || '';
   $('editSopObs').value = s.observaciones || '';
+  $('editSopResp').value = ''; $('editSopResolver').checked = true;
+  $('editSopRespInfo').textContent = m.correoEnviado ? ('✉️ Última respuesta enviada a ' + m.correoEnviado + (m.fechaEnvio ? ' · ' + m.fechaEnvio : '')) : '';
   $('dlgEditSoporte').showModal();
 }
 function guardarEditSoporte() {
@@ -9028,7 +9198,7 @@ function guardarEditSoporte() {
   try { $('dlgEditSoporte').close(); } catch (e) {}
   toast('✅ Caso actualizado');
 }
-const CANAL_INFO = { 'Teléfono': ['📞', 'b'], 'Teams': ['💬', 'p'], 'Presencial': ['🏢', 'o'], 'Correo': ['✉️', 't'], 'WhatsApp': ['🟢', 'g'], 'Forms': ['📋', 'r'] };
+const CANAL_INFO = { 'Teléfono': ['📞', 'b'], 'Teams': ['💬', 'p'], 'Presencial': ['🏢', 'o'], 'Correo': ['✉️', 't'], 'WhatsApp': ['🟢', 'g'], 'Forms': ['📋', 'r'], 'Portal': ['🌐', 'g'] };
 const AV_COLORS = ['#0B7A4B', '#1f6fd1', '#7d3c98', '#d9730d', '#1a9a86', '#d1433a', '#5b6b73'];
 const avColor = t => AV_COLORS[[...String(t || '?')].reduce((a, ch) => a + ch.charCodeAt(0), 0) % AV_COLORS.length];
 
@@ -9090,7 +9260,7 @@ function renderSoporteDash() {
     + kpiCard('Canal más usado', topCanal ? esc(topCanal[0]) : '—', null, topCanal ? pc(topCanal[1], tot) : null, topCanal ? 'de los casos' : 'sin datos', 'b', 'phone')
     + kpiCard('Motivo frecuente', topMot ? `<span style="font-size:20px;letter-spacing:0">${esc(topMot[0].length > 26 ? topMot[0].slice(0, 25) + '…' : topMot[0])}</span>` : '—', null, topMot ? pc(topMot[1], tot) : null, topMot ? `de los casos (${topMot[1]})` : 'sin datos', 'p', 'alert');
   const canales = Object.keys(CANAL_INFO);
-  chartSopCanalInstance = nuevoChart('chartSopCanal', chartSopCanalInstance, { type: 'bar', data: { labels: canales, datasets: [{ label: 'Casos', data: canales.map(c => cont[c] || 0), backgroundColor: ['#1f6fd1', '#7d3c98', '#d9730d', '#1a9a86', '#0B7A4B', '#d1433a'], borderRadius: 10, maxBarThickness: 46 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(11,59,44,.07)' } }, x: { grid: { display: false } } } } });
+  chartSopCanalInstance = nuevoChart('chartSopCanal', chartSopCanalInstance, { type: 'bar', data: { labels: canales, datasets: [{ label: 'Casos', data: canales.map(c => cont[c] || 0), backgroundColor: ['#1f6fd1', '#7d3c98', '#d9730d', '#1a9a86', '#0B7A4B', '#d1433a', '#F7941D'], borderRadius: 10, maxBarThickness: 46 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(11,59,44,.07)' } }, x: { grid: { display: false } } } } });
   chartSopEstadoInstance = nuevoChart('chartSopEstado', chartSopEstadoInstance, { type: 'doughnut', data: { labels: ['Solucionados', 'Pendientes'], datasets: [{ data: [sol, pen], backgroundColor: ['#0B7A4B', '#F7941D'], borderWidth: 3, borderColor: '#fff', hoverOffset: 8 }] }, options: { cutout: '66%', plugins: { legend: { position: 'bottom' }, centerText: { text: pc(sol, tot) + '%', sub: 'resueltos' } } }, plugins: [centerText] });
   const dias = {};
   SOPORTES.forEach(x => { const d = fechaISOsop(x.fecha); if (d) dias[d] = (dias[d] || 0) + 1; });
@@ -9106,7 +9276,7 @@ function asegurarNroSoportes() {
   SOPORTES.forEach(x => { if (!x.nro) { x.nro = ++max; cambio = true; } });
   return cambio;
 }
-const _ORIGEN_SOP = { 'power-automate': '⚡ Power Automate', forms: 'Forms', 'forms-excel': 'Forms (Excel)', api: 'API', 'api-paste': 'API (JSON)', scrape: 'Web', manual: 'Manual' };
+const _ORIGEN_SOP = { 'power-automate': '⚡ Power Automate', forms: 'Forms', 'forms-excel': 'Forms (Excel)', api: 'API', 'api-paste': 'API (JSON)', scrape: 'Web', manual: 'Manual', portal: '🌐 Portal público' };
 function renderSoportes() {
   if (asegurarNroSoportes() && (esAdm() || puedeEditar('vSoporte') || SESSION?.rol === 'agente_mesa')) saveSoportes();
   renderSoporteDash();
@@ -9279,7 +9449,7 @@ function mapearFilaForms(row) {
     gestor: String(gestor).trim(),
     solucionado,
     observaciones: detalle,
-    origen: 'forms',
+    origen: String(_pickCol(row, ['Origen']) || '').toLowerCase() === 'portal' ? 'portal' : 'forms',
     meta: {
       rol: rol || '',
       facultad: facultad || '',
@@ -10545,6 +10715,13 @@ function _guardar(nombre, modulo) {
       <div><label>Celular</label><input class="in" id="editSopCel" style="width:100%"></div>
     </div>
     <div><label>Detalle / observaciones</label><textarea class="in" id="editSopObs" rows="3" style="width:100%"></textarea></div>
+     <div class="sop-reply">
+       <label style="margin:0">✉️ Responder al usuario por correo</label>
+       <small id="editSopRespInfo" style="color:var(--mut)"></small>
+       <textarea class="in" id="editSopResp" rows="4" placeholder="Escribe la respuesta que recibirá en su correo…" style="width:100%"></textarea>
+       <label style="display:flex;gap:6px;align-items:center;font-weight:600;margin:0"><input type="checkbox" id="editSopResolver" checked> Marcar como solucionado al enviar</label>
+       <button class="btn p" type="button" onclick="enviarRespuestaSoporte()">📧 Enviar respuesta</button>
+     </div>
   </div>
   <div class="dlg-sop-ft">
     <button class="btn" onclick="dlgEditSoporte.close()">Cancelar</button>
