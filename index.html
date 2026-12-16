@@ -1169,11 +1169,281 @@ aside,.side{display:flex;flex-direction:column}
 
 
 dialog:not([open]){display:none!important}
+
+/* ===== Portal público / interfaz principal ===== */
+#portalPublico{
+  position:fixed;inset:0;z-index:10000;overflow:auto;
+  background:
+    radial-gradient(1000px 500px at 0% 0%, rgba(108,190,40,.22), transparent 55%),
+    radial-gradient(900px 500px at 100% 100%, rgba(11,122,75,.28), transparent 50%),
+    linear-gradient(165deg,#041a12 0%,#0B3B2C 42%,#06261c 100%);
+  color:#e8f5ee;
+  font-family:"Plus Jakarta Sans",system-ui,sans-serif;
+}
+#portalPublico.portal-hide{display:none !important}
+.portal-top{
+  position:sticky;top:0;z-index:5;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 22px;
+  background:rgba(4,26,18,.72);backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.portal-brand{display:flex;align-items:center;gap:12px}
+.portal-brand img,.portal-logo{
+  width:44px;height:44px;border-radius:12px;object-fit:cover;
+  background:#0B7A4B;display:grid;place-items:center;font-size:22px;
+  box-shadow:0 8px 20px rgba(0,0,0,.25);
+}
+.portal-brand h1{margin:0;font-size:17px;font-weight:800;letter-spacing:.01em}
+.portal-brand p{margin:0;font-size:12px;opacity:.75}
+.portal-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.portal-btn{
+  border:0;border-radius:12px;padding:11px 16px;font-weight:800;font-size:13.5px;
+  cursor:pointer;transition:transform .15s,box-shadow .15s;
+  font-family:inherit;
+}
+.portal-btn:hover{transform:translateY(-1px)}
+.portal-btn-primary{
+  background:linear-gradient(135deg,#6CBE28,#0B7A4B);color:#fff;
+  box-shadow:0 10px 24px -8px rgba(108,190,40,.55);
+}
+.portal-btn-ghost{
+  background:rgba(255,255,255,.08);color:#e8f5ee;border:1px solid rgba(255,255,255,.14);
+}
+.portal-hero{
+  max-width:1100px;margin:28px auto 12px;padding:0 20px;
+  display:grid;grid-template-columns:1.2fr .8fr;gap:24px;align-items:center;
+}
+@media(max-width:860px){.portal-hero{grid-template-columns:1fr}}
+.portal-hero h2{
+  margin:0 0 10px;font-size:clamp(26px,4vw,40px);line-height:1.15;font-weight:800;
+}
+.portal-hero p{margin:0;opacity:.85;font-size:15px;line-height:1.55;max-width:52ch}
+.portal-hero-card{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+  border-radius:20px;padding:18px;backdrop-filter:blur(8px);
+  box-shadow:0 24px 50px rgba(0,0,0,.25);
+}
+.portal-hero-card ul{margin:10px 0 0;padding-left:18px;opacity:.9;font-size:13.5px;line-height:1.7}
+.portal-section{max-width:1100px;margin:0 auto;padding:12px 20px 40px}
+.portal-section h3{
+  margin:0 0 14px;font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px;
+}
+.portal-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;
+}
+.portal-card{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+  border-radius:18px;overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:0 16px 40px -20px rgba(0,0,0,.45);
+  transform:translateZ(0);transition:transform .2s,box-shadow .2s;
+}
+.portal-card:hover{transform:translateY(-4px);box-shadow:0 22px 48px -18px rgba(0,0,0,.5)}
+.portal-card-img{
+  aspect-ratio:16/10;background:#0a2a20;overflow:hidden;position:relative;
+}
+.portal-card-img img{width:100%;height:100%;object-fit:cover;display:block}
+.portal-card-body{padding:12px 14px 14px;flex:1}
+.portal-card-body h4{margin:0 0 6px;font-size:14.5px;font-weight:800}
+.portal-card-body p{margin:0;font-size:12.5px;opacity:.8;line-height:1.45}
+.portal-empty{
+  padding:28px;border-radius:16px;border:1px dashed rgba(255,255,255,.2);
+  text-align:center;opacity:.85;font-size:14px;
+}
+.portal-foot{
+  text-align:center;padding:18px 16px 28px;font-size:12px;opacity:.65;
+}
+.portal-admin-bar{
+  max-width:1100px;margin:0 auto 10px;padding:0 20px;
+}
+.portal-admin-bar .card-lite{
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+  border-radius:14px;padding:12px 14px;
+}
+
+
+/* Piezas publicitarias + Directorio */
+#vPiezas .pz-layout{
+  display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:16px;align-items:start;
+}
+@media(max-width:960px){#vPiezas .pz-layout{grid-template-columns:1fr}}
+#vPiezas .pz-form-card h3,#vPiezas .pz-list-card h3{margin:0 0 12px}
+#vPiezas .pz-preview{
+  margin-top:12px;border-radius:14px;overflow:hidden;border:1px solid var(--line);
+  background:#0a2a20;aspect-ratio:16/10;display:grid;place-items:center;color:#9bb5a8;font-size:13px;
+}
+#vPiezas .pz-preview img{width:100%;height:100%;object-fit:cover;display:block}
+#vPiezas .pz-stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#vPiezas .pz-stat{
+  padding:8px 12px;border-radius:12px;background:#eef7f1;border:1px solid #d5e8dc;
+  font-size:12.5px;font-weight:700;color:var(--oscuro);
+}
+#vPiezas .pz-stat b{color:#0B7A4B;font-size:15px;margin-right:4px}
+#vPiezas .pz-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;
+}
+#vPiezas .pz-card{
+  border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;
+  box-shadow:0 10px 28px -18px rgba(11,59,44,.28);display:flex;flex-direction:column;
+  transition:transform .2s,box-shadow .2s;
+}
+#vPiezas .pz-card:hover{transform:translateY(-3px);box-shadow:0 16px 36px -16px rgba(11,59,44,.35)}
+#vPiezas .pz-card-img{aspect-ratio:16/10;background:#e8f0eb;position:relative}
+#vPiezas .pz-card-img img{width:100%;height:100%;object-fit:cover}
+#vPiezas .pz-badge{
+  position:absolute;top:8px;left:8px;padding:3px 8px;border-radius:999px;
+  font-size:10.5px;font-weight:800;background:rgba(11,59,44,.88);color:#fff;
+}
+#vPiezas .pz-badge.off{background:rgba(180,60,40,.9)}
+#vPiezas .pz-card-body{padding:10px 12px 12px;flex:1;display:flex;flex-direction:column;gap:6px}
+#vPiezas .pz-card-body h4{margin:0;font-size:13.5px;font-weight:800;color:var(--oscuro);line-height:1.3}
+#vPiezas .pz-card-body p{margin:0;font-size:12px;color:var(--mut);line-height:1.4;flex:1}
+#vPiezas .pz-card-actions{display:flex;gap:6px;margin-top:6px}
+#vDirCand .dc-toolbar{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  padding:12px;border-radius:14px;background:#eef7f1;border:1px solid #d5e8dc;margin-bottom:12px;
+}
+#vDirCand .dc-stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#vDirCand .dc-stat{
+  padding:8px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);
+  font-size:12.5px;font-weight:700;
+}
+#vDirCand .dc-stat b{color:#0B7A4B;font-size:15px;margin-right:4px}
+#vDirCand .dc-groups{display:flex;flex-direction:column;gap:16px}
+#vDirCand .dc-group{
+  border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;
+  box-shadow:0 8px 24px -16px rgba(11,59,44,.2);
+}
+#vDirCand .dc-group-hd{
+  padding:12px 14px;background:linear-gradient(135deg,#0B3B2C,#0B7A4B);color:#fff;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+#vDirCand .dc-group-hd h3{margin:0;font-size:14.5px;font-weight:800}
+#vDirCand .dc-group-hd span{font-size:12px;opacity:.85}
+#vDirCand .dc-cards{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;padding:12px;
+  background:#f7fbf8;
+}
+#vDirCand .dc-card{
+  background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;
+  box-shadow:0 6px 16px -12px rgba(11,59,44,.2);
+}
+#vDirCand .dc-card-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:8px}
+#vDirCand .dc-card .chip{font-size:11px}
+#vDirCand .dc-person{margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+#vDirCand .dc-person:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+#vDirCand .dc-person b{display:block;font-size:13.5px;color:var(--oscuro)}
+#vDirCand .dc-person small{display:block;color:var(--mut);font-size:11.5px;line-height:1.4}
+#vDirCand .dc-tag{display:inline-block;margin:2px 4px 0 0;padding:2px 7px;border-radius:999px;background:#e8f5ee;color:#0B7A4B;font-size:10.5px;font-weight:700}
+
 </style>
 </head>
 <body class="logged-out">
 
 <!-- LOGIN -->
+
+
+<!-- INTERFAZ PRINCIPAL PÚBLICA -->
+<script>
+window.__portalBoot = function(){
+  try{
+    var p=document.getElementById('portalPublico');
+    var ls=document.getElementById('loginScreen');
+    if(p) p.classList.remove('portal-hide');
+    if(ls){ ls.classList.add('hide'); ls.style.display='none'; }
+  }catch(e){}
+};
+document.addEventListener('DOMContentLoaded', function(){
+  window.__portalBoot && window.__portalBoot();
+  setTimeout(function(){ try{ cargarPortalPublicaciones(); }catch(e){} }, 400);
+});
+</script>
+
+<div id="portalPublico">
+  <div class="portal-top">
+    <div class="portal-brand">
+      <div class="portal-logo">🗳️</div>
+      <div>
+        <h1>Elecciones · Universidad El Bosque</h1>
+        <p>Portal de información y acceso al sistema</p>
+      </div>
+    </div>
+    <div class="portal-actions">
+      <button type="button" class="portal-btn portal-btn-ghost" onclick="portalIrAPublicaciones()">📢 Publicaciones</button>
+      <button type="button" class="portal-btn portal-btn-primary" onclick="portalIrAlSistema()">🔐 Ingresar al sistema</button>
+    </div>
+  </div>
+
+  <div class="portal-hero">
+    <div>
+      <h2>Información oficial del proceso electoral</h2>
+      <p>Consulta las publicaciones e imágenes institucionales del proceso. Para gestionar cronograma, candidatos, censo, actas y más, ingresa al sistema con tu usuario autorizado.</p>
+      <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" class="portal-btn portal-btn-primary" onclick="portalIrAlSistema()">Ingresar al sistema</button>
+        <button type="button" class="portal-btn portal-btn-ghost" onclick="portalIrAPublicaciones()">Ver publicaciones</button>
+      </div>
+    </div>
+    <div class="portal-hero-card">
+      <b style="font-size:14px">En el sistema encontrarás</b>
+      <ul>
+        <li>Cronograma y aprobaciones</li>
+        <li>Seguimiento de candidatos y cargos</li>
+        <li>Censo, votos y analítica</li>
+        <li>Actas, soporte y permisos</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="portal-admin-bar hide" id="portalAdminBar">
+    <div class="card-lite">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+        <div>
+          <b>Administración del portal</b>
+          <div style="font-size:12px;opacity:.8;margin-top:2px">Publica imágenes visibles en esta página (no requiere otra base de datos).</div>
+        </div>
+        <button type="button" class="portal-btn portal-btn-primary" onclick="portalAbrirGestor()">➕ Gestionar publicaciones</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="portal-section" id="portalPublicaciones">
+    <h3>🖼️ Publicaciones por órgano</h3>
+    <p style="opacity:.8;margin:0 0 14px;font-size:13.5px">Piezas publicitarias clasificadas por consejo o comité.</p>
+    <div id="portalPorOrgano"></div>
+  </div>
+
+  <div class="portal-foot">
+    © 2026 Universidad El Bosque · Sistema Integral de Elecciones · Registro Académico
+  </div>
+</div>
+
+<dialog id="dlgPortalPub">
+  <div class="dh"><h3>🖼️ Publicaciones del portal</h3><button type="button" onclick="dlgPortalPub.close()">✕</button></div>
+  <div class="db">
+    <p class="help" style="margin-top:0">Las imágenes se guardan en <b>sis_config</b> (clave <code>portal_publicaciones_v1</code>) o en la tabla opcional <code>portal_publicaciones</code>. Recomendado: mismo proyecto Supabase + Storage.</p>
+    <div class="grid">
+      <div><label>Órgano</label><select class="in" id="pp_organo"><option>General</option><option>Consejo de Facultad</option><option>Consejo Directivo</option><option>Consejo Académico</option><option>Comité de Posgrado</option></select></div>
+      <div><label>Título</label><input class="in" id="pp_titulo" placeholder="Ej. Apertura de inscripciones"></div>
+      <div><label>Orden</label><input class="in" id="pp_orden" type="number" value="1" min="0"></div>
+      <div style="grid-column:1/-1"><label>URL de la imagen</label><input class="in" id="pp_url" placeholder="https://... o ruta de Supabase Storage"></div>
+      <div style="grid-column:1/-1"><label>Descripción</label><input class="in" id="pp_desc" placeholder="Texto breve"></div>
+      <div><label>Estado</label>
+        <select class="in" id="pp_activo"><option value="true">Publicada</option><option value="false">Oculta</option></select>
+      </div>
+    </div>
+    <div class="bar" style="margin-top:12px">
+      <button class="btn p" type="button" onclick="portalGuardarPublicacion()">Guardar publicación</button>
+    </div>
+    <div class="wrap" style="margin-top:14px;max-height:40vh;overflow:auto">
+      <table class="tbl-pro" style="min-width:100%">
+        <thead><tr><th>Orden</th><th>Título</th><th>Estado</th><th class="c">Acción</th></tr></thead>
+        <tbody id="ppTabla"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="df"><button class="btn" onclick="dlgPortalPub.close()">Cerrar</button></div>
+</dialog>
+
 <div id="loginScreen" class="login-screen">
   <div class="login-bg" aria-hidden="true">
     <div class="login-orb login-orb-1"></div>
@@ -1217,6 +1487,7 @@ dialog:not([open]){display:none!important}
         <span>☁ Supabase</span>
       </div>
       <div class="login-links">
+        <button type="button" class="reset-link" onclick="portalVolverPublico()">← Volver al portal público</button>
         <button type="button" class="reset-link hide" id="btnRegistroPublico" onclick="abrirRegistroPublico()">📝 Solicitar registro</button>
         <button type="button" class="reset-link" onclick="abrirResetDesdeLogin()">¿Olvidaste tu contraseña?</button>
       </div>
@@ -1280,6 +1551,8 @@ dialog:not([open]){display:none!important}
  <button class="nav" id="n8" onclick="tab(8)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>Directorio Ganadores</button>
  <button class="nav" id="n9" onclick="tab(9)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>Registro Soporte</button>
  <button class="nav" id="n10" onclick="tab(10)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Actas, Anexos, Informes</button>
+ <button class="nav" id="n11" onclick="tab(11)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Piezas publicitarias</button>
+ <button class="nav" id="n12" onclick="tab(12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Directorio candidatos</button>
 
  <div id="sideActions" class="hide" style="margin-top:14px;padding-top:14px;border-top:1px solid #2a5e4d;">
    <div style="font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#9ac0b0;padding:0 12px 8px;">Acciones del sistema</div>
@@ -1755,6 +2028,99 @@ dialog:not([open]){display:none!important}
  </div>
  <div id="docsActaWrap" class="hide"><div class="acta-page" id="docsActaOut"></div></div>
 </section>
+<section id="vPiezas" class="hide">
+ <div class="top">
+   <h1>📢 Piezas publicitarias</h1>
+   <p>Crea, organiza y publica imágenes del portal por órgano (consejos y comités).</p>
+ </div>
+ <div class="pz-layout">
+  <div class="card pz-form-card">
+   <h3 id="pzFormTitle">Nueva pieza</h3>
+   <div class="grid" style="grid-template-columns:1fr">
+    <div><label>Título</label><input class="in" id="pz_titulo" placeholder="Ej. Apertura de inscripciones"></div>
+    <div><label>Órgano / sección del portal</label>
+      <select class="in" id="pz_organo">
+        <option value="General">General / Institucional</option>
+        <option>Consejo de Facultad</option>
+        <option>Consejo Directivo</option>
+        <option>Consejo Académico</option>
+        <option>Comité de Posgrado</option>
+      </select>
+    </div>
+    <div class="r2">
+      <div><label>Orden</label><input class="in" id="pz_orden" type="number" value="1" min="0"></div>
+      <div><label>Estado</label>
+        <select class="in" id="pz_activo"><option value="true">Publicada</option><option value="false">Borrador / oculta</option></select>
+      </div>
+    </div>
+    <div>
+      <label>Imagen (JPG o PNG)</label>
+      <input class="in" id="pz_file" type="file" accept="image/jpeg,image/png,image/jpg,image/webp" onchange="piezasCargarArchivo(this)">
+      <p class="help" style="margin:6px 0 0">Carga el archivo desde tu computador. Máx. recomendado ~1.5 MB.</p>
+    </div>
+    <div>
+      <label>URL (opcional, si ya la tienes)</label>
+      <input class="in" id="pz_url" placeholder="https://… o se llena al subir el archivo" oninput="piezasPreviewUrl()">
+    </div>
+    <div><label>Descripción</label>
+      <input class="in" id="pz_desc" placeholder="Texto breve que se verá en el portal">
+    </div>
+   </div>
+   <div class="pz-preview" id="pzPreview"><span>Vista previa de la imagen</span></div>
+   <div class="bar" style="margin-top:12px">
+     <button class="btn p" type="button" onclick="piezasGuardar()">💾 Guardar pieza</button>
+     <button class="btn" type="button" onclick="piezasLimpiarForm()">Limpiar</button>
+   </div>
+   <p class="help" style="margin-bottom:0">También puedes generar piezas automáticamente desde <b>candidatos habilitados</b> (con su foto y datos).</p>
+  </div>
+  <div class="card pz-list-card">
+   <div class="bar" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+     <h3 style="margin:0">✅ Candidatos habilitados → publicar</h3>
+     <button type="button" class="btn p sm" onclick="piezasGenerarDesdeHabilitados()">📢 Publicar todos los habilitados con foto</button>
+   </div>
+   <div id="pzCandsHabil" class="pz-grid" style="margin-bottom:16px"></div>
+   <div class="bar" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+     <h3 style="margin:0">Galería de piezas publicadas</h3>
+     <select class="in" id="pz_filtro_org" onchange="renderPiezasAdmin()" style="width:200px">
+       <option value="">Todos los órganos</option>
+       <option value="General">General</option>
+       <option>Consejo de Facultad</option>
+       <option>Consejo Directivo</option>
+       <option>Consejo Académico</option>
+       <option>Comité de Posgrado</option>
+     </select>
+   </div>
+   <div class="pz-stats" id="pzStats"></div>
+   <div id="tablaPiezas" class="pz-grid"></div>
+  </div>
+ </div>
+</section>
+
+
+<section id="vDirCand" class="hide">
+ <div class="top">
+   <h1>👥 Directorio general de candidatos</h1>
+   <p>Información completa de todas las fórmulas, organizada por órgano.</p>
+ </div>
+ <div class="card">
+  <div class="dc-toolbar">
+    <input class="in" id="dcQ" placeholder="🔎 Buscar nombre, documento, facultad…" oninput="renderDirectorioCandidatos()" style="flex:1;min-width:200px">
+    <select class="in" id="dcOrg" onchange="renderDirectorioCandidatos()" style="width:190px"><option value="">Todos los órganos</option></select>
+    <select class="in" id="dcRol" onchange="renderDirectorioCandidatos()" style="width:140px"><option value="">Todos los roles</option><option>Estudiante</option><option>Docente</option><option>Egresado</option></select>
+    <select class="in" id="dcFac" onchange="renderDirectorioCandidatos()" style="width:190px"><option value="">Todas las facultades</option></select>
+    <button type="button" class="btn sm" onclick="document.getElementById('dcQ').value='';['dcOrg','dcRol','dcFac'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});renderDirectorioCandidatos()">Limpiar</button>
+    <button type="button" class="btn p sm" onclick="exportarDirectorioExcel()">📥 Descargar Excel</button>
+  </div>
+  <div class="dc-stats" id="dcStats"></div>
+  <p class="help" id="dcCount" style="margin:0 0 10px"></p>
+  <div id="tablaDirCand" class="dc-groups"></div>
+ </div>
+</section>
+
+
+
+
+
 
 <section id="vSoporte" class="hide">
  <div class="top"><h1>Registro de Soporte</h1><p>Gestiona los casos, PQRS y solicitudes de soporte técnico o electoral.</p></div>
@@ -1984,7 +2350,9 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
       </div></div>
         <div><label>Rol</label>
           <select class="in" id="u_new_rol" onchange="actualizarPermisosUI('u_new',true)">
+            <option value="superadministrador">Superadministrador</option>
             <option value="administrador">Administrador</option>
+            <option value="comunicaciones">Comunicaciones</option>
             <option value="editor">Editor</option>
             <option value="lectura">Lectura</option>
             <option value="agente_mesa">Agente Mesa de Servicio</option>
@@ -2083,7 +2451,9 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
       <div>
         <label style="font-weight:700"><input type="checkbox" id="ub_do_rol"> Cambiar rol (todos los seleccionados)</label>
         <select class="in" id="ub_rol" onchange="actualizarPermisosUI('ub',true)" style="width:100%;margin-top:6px">
+          <option value="superadministrador">Superadministrador</option>
           <option value="administrador">Administrador</option>
+          <option value="comunicaciones">Comunicaciones</option>
           <option value="editor">Editor</option>
           <option value="lectura">Lectura</option>
           <option value="agente_mesa">Agente Mesa de Servicio</option>
@@ -2130,7 +2500,9 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
       <div><label>Correo electrónico</label><input class="in" id="u_edit_email" type="email"></div>
       <div><label>Rol</label>
         <select class="in" id="u_edit_rol" onchange="actualizarPermisosUI('u_edit',true)">
+          <option value="superadministrador">Superadministrador</option>
           <option value="administrador">Administrador</option>
+          <option value="comunicaciones">Comunicaciones</option>
           <option value="editor">Editor</option>
           <option value="lectura">Lectura</option>
           <option value="agente_mesa">Agente Mesa de Servicio</option>
@@ -2312,11 +2684,15 @@ const MODULOS = [
   { key: 'vAct', label: 'Actas' },
   { key: 'vGanadores', label: 'Directorio Ganadores' },
   { key: 'vSoporte', label: 'Registro Soporte' },
-  { key: 'vDocs', label: 'Actas, Anexos, Informes' }
+  { key: 'vDocs', label: 'Actas, Anexos, Informes' },
+  { key: 'vPiezas', label: 'Piezas publicitarias' },
+  { key: 'vDirCand', label: 'Directorio candidatos' }
 ];
 
 const ROLES = {
+  superadministrador: { label: 'Superadministrador', mods: '*', puedeEditar: '*', color: 'r' },
   administrador: { label: 'Administrador', mods: '*', puedeEditar: '*', color: 'r' },
+  comunicaciones: { label: 'Comunicaciones', mods: ['vPiezas', 'vDirCand', 'vCron', 'vGanadores'], puedeEditar: ['vPiezas'], color: 'p' },
   editor:        { label: 'Editor',        mods: [],  puedeEditar: null,     color: 'b' },
   lectura:       { label: 'Lectura',       mods: [],  puedeEditar: [],       color: 't' },
   agente_mesa:   { label: 'Agente Mesa de Servicio', mods: ['vSoporte', 'vGanadores', 'vVotantes'], puedeEditar: ['vSoporte'], color: 'o' },
@@ -2330,9 +2706,11 @@ const ROLES = {
 };
 
 /** Administrador y Registrador tienen los mismos permisos; solo el administrador gestiona usuarios. */
-const esAdm = () => SESSION?.rol === 'administrador' || SESSION?.rol === 'registrador';
-const puedeGestUsuarios = () => SESSION?.rol === 'administrador';
+const esAdm = () => ['superadministrador','administrador','registrador'].includes(SESSION?.rol);
+const puedeGestUsuarios = () => SESSION?.rol === 'superadministrador' || SESSION?.rol === 'administrador';
 const ROLES_DESC = {
+  superadministrador: 'Control total del sistema, usuarios, portal y configuración avanzada.',
+  comunicaciones: 'Publica piezas publicitarias del portal y consulta directorio/cronograma.',
   administrador: 'Acceso total: usuarios, auditoría, cierre de elecciones y todos los módulos.',
   editor: 'Acceso a los módulos asignados. Puedes marcar Lectura o Editar por cada uno.',
   lectura: 'Por defecto solo consulta. Si marcas ✎ Editar en un módulo, podrá editar solo ese.',
@@ -3183,7 +3561,7 @@ function actualizarUserCard() {
 async function aplicarSesion() {
   document.body.classList.remove('logged-out');
   document.body.classList.add('logged-in');
-  $('loginScreen').classList.add('hide');
+  $('loginScreen').classList.add('hide'); try{document.getElementById('portalPublico')?.classList.add('portal-hide'); portalActualizarAdminBar();}catch(e){};
   $('sideActions').classList.remove('hide');
   _syncEnabled = true;
   await syncPullAll();
@@ -3324,7 +3702,7 @@ function puedeValidar(campoCheck, cand) {
 }
 
 function aplicarPermisosUI() {
-  const mapa = { vCron: 'n1', vSeg: 'n2', vVotantes: 'n3', vAnal: 'n4', vVac: 'n5', vCargaVotos: 'n6', vAct: 'n7', vGanadores: 'n8', vSoporte: 'n9', vDocs: 'n10' };
+  const mapa = { vCron: 'n1', vSeg: 'n2', vVotantes: 'n3', vAnal: 'n4', vVac: 'n5', vCargaVotos: 'n6', vAct: 'n7', vGanadores: 'n8', vSoporte: 'n9', vDocs: 'n10', vPiezas: 'n11', vDirCand: 'n12' };
   const permitidos = getModulosPermitidos();
   MODULOS.forEach(m => { const btn = $(mapa[m.key]); if (btn) btn.style.display = permitidos.includes(m.key) ? '' : 'none'; });
   const esAdmin = esAdm();
@@ -3410,6 +3788,646 @@ function actualizarBannerCierre() {
 /* =====================================================================
    USUARIOS
    ===================================================================== */
+
+/* ===== Portal público (interfaz principal) ===== */
+let PORTAL_PUBS = [];
+const PORTAL_CFG_KEY = 'portal_publicaciones_v1';
+
+function portalIrAlSistema() {
+  const p = document.getElementById('portalPublico');
+  if (p) p.classList.add('portal-hide');
+  const ls = document.getElementById('loginScreen');
+  if (ls) {
+    ls.classList.remove('hide');
+    ls.style.display = '';
+  }
+  try { $('loginUser')?.focus(); } catch (e) {}
+}
+function portalVolverPublico() {
+  const p = document.getElementById('portalPublico');
+  if (p) p.classList.remove('portal-hide');
+  const ls = document.getElementById('loginScreen');
+  if (ls) { ls.classList.add('hide'); ls.style.display = 'none'; }
+}
+function portalIrAPublicaciones() {
+  const el = document.getElementById('portalPublicaciones');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function cargarPortalPublicaciones() {
+  PORTAL_PUBS = [];
+  // 1) Tabla opcional portal_publicaciones
+  if (supabaseClient) {
+    try {
+      const { data, error } = await supabaseClient
+        .from('portal_publicaciones')
+        .select('*')
+        .order('orden', { ascending: true });
+      if (!error && Array.isArray(data) && data.length) {
+        PORTAL_PUBS = data.map(r => ({
+          id: r.id || uid(),
+          titulo: r.titulo || '',
+          descripcion: r.descripcion || '',
+          imagen_url: r.imagen_url || r.url || '',
+          organo: r.organo || r.org || 'General',
+          orden: Number(r.orden) || 0,
+          activo: r.activo !== false
+        }));
+      }
+    } catch (e) { /* tabla aún no existe: ok */ }
+  }
+  // 2) Fallback sis_config / localStorage
+  if (!PORTAL_PUBS.length) {
+    try {
+      if (supabaseClient) {
+        const { data } = await supabaseClient.from(CONFIG.tabla_config)
+          .select(CONFIG.col_config_valor)
+          .eq(CONFIG.col_config_clave, PORTAL_CFG_KEY)
+          .maybeSingle();
+        const raw = data && data[CONFIG.col_config_valor];
+        if (raw) {
+          const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          if (Array.isArray(parsed)) PORTAL_PUBS = parsed;
+        }
+      }
+    } catch (e) {}
+  }
+  if (!PORTAL_PUBS.length) {
+    try {
+      const local = JSON.parse(localStorage.getItem(PORTAL_CFG_KEY) || '[]');
+      if (Array.isArray(local)) PORTAL_PUBS = local;
+    } catch (e) {}
+  }
+  renderPortalPublicaciones();
+  renderPortalAdminTabla();
+}
+function renderPortalPublicaciones() {
+  const host = document.getElementById('portalPorOrgano') || document.getElementById('portalGrid');
+  if (!host) return;
+  const ordenOrg = ['Consejo Directivo', 'Consejo Académico', 'Consejo de Facultad', 'Comité de Posgrado', 'General'];
+  const visibles = (PORTAL_PUBS || []).filter(p => p.activo !== false)
+    .sort((a, b) => (a.orden || 0) - (b.orden || 0));
+  if (!visibles.length) {
+    host.innerHTML = `<div class="portal-empty">Aún no hay piezas publicadas.<br><span style="opacity:.8">El área de Comunicaciones o un administrador las publica desde el módulo <b>Piezas publicitarias</b>.</span></div>`;
+    return;
+  }
+  const grupos = {};
+  visibles.forEach(p => {
+    const k = p.organo || p.org || 'General';
+    if (!grupos[k]) grupos[k] = [];
+    grupos[k].push(p);
+  });
+  const keys = [...new Set([...ordenOrg, ...Object.keys(grupos)])].filter(k => grupos[k] && grupos[k].length);
+  host.innerHTML = keys.map(org => `
+    <div style="margin-bottom:22px">
+      <h4 style="margin:0 0 12px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px">
+        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#6CBE28"></span>
+        ${esc(org)}
+        <span style="font-size:12px;font-weight:600;opacity:.7">(${grupos[org].length})</span>
+      </h4>
+      <div class="portal-grid">
+        ${grupos[org].map(p => `
+          <article class="portal-card">
+            <div class="portal-card-img">
+              ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="${esc(p.titulo || '')}" loading="lazy" onerror="this.style.opacity=.3">`
+                : `<div style="display:grid;place-items:center;height:100%;opacity:.5">🖼️</div>`}
+            </div>
+            <div class="portal-card-body">
+              <h4>${esc(p.titulo || 'Sin título')}</h4>
+              <p>${esc(p.descripcion || '')}</p>
+            </div>
+          </article>`).join('')}
+      </div>
+    </div>`).join('');
+}
+function piezasLimpiarForm() {
+  window._pzEditId = null;
+  window._pzCandId = null;
+  if ($('pz_titulo')) $('pz_titulo').value = '';
+  if ($('pz_desc')) $('pz_desc').value = '';
+  if ($('pz_url')) $('pz_url').value = '';
+  if ($('pz_orden')) $('pz_orden').value = 1;
+  if ($('pz_activo')) $('pz_activo').value = 'true';
+  if ($('pz_organo')) $('pz_organo').value = 'General';
+  if ($('pzFormTitle')) $('pzFormTitle').textContent = 'Nueva pieza';
+  piezasPreviewUrl();
+}
+async function piezasGuardar() {
+  if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso para publicar'); return; }
+  const titulo = ($('pz_titulo')?.value || '').trim();
+  const imagen_url = ($('pz_url')?.value || '').trim();
+  if (!titulo && !imagen_url) { toast('Indica título o URL de imagen'); return; }
+  const row = {
+    id: window._pzEditId || uid(),
+    titulo,
+    descripcion: ($('pz_desc')?.value || '').trim(),
+    imagen_url,
+    organo: ($('pz_organo')?.value || 'General'),
+    orden: Number($('pz_orden')?.value || 0),
+    activo: $('pz_activo')?.value !== 'false',
+    candidato_id: window._pzCandId || (window._pzEditId && (PORTAL_PUBS || []).find(x => String(x.id) === String(window._pzEditId)) || {}).candidato_id || null
+  };
+  if (!Array.isArray(PORTAL_PUBS)) PORTAL_PUBS = [];
+  const ix = PORTAL_PUBS.findIndex(x => String(x.id) === String(row.id));
+  if (ix >= 0) PORTAL_PUBS[ix] = row; else PORTAL_PUBS.push(row);
+  window._pzEditId = null;
+  await portalGuardarPubsPersistencia();
+  piezasLimpiarForm();
+  renderPiezasAdmin();
+  renderPortalPublicaciones();
+  toast('✅ Pieza guardada · visible en el portal si está publicada');
+}
+
+async function piezasCargarArchivo(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const okType = /image\/(jpeg|jpg|png|webp)/i.test(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name);
+  if (!okType) { toast('Solo se permiten imágenes JPG o PNG'); input.value = ''; return; }
+  // ~1.8MB soft limit before compress attempt
+  try {
+    const dataUrl = await piezasFileToDataUrl(file);
+    if ($('pz_url')) $('pz_url').value = dataUrl;
+    piezasPreviewUrl();
+    toast('✅ Imagen cargada');
+  } catch (e) {
+    console.error(e);
+    toast('No se pudo leer el archivo');
+  }
+}
+function piezasFileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = reader.result;
+      // Comprimir si es muy grande (> 1.2MB en base64 aprox)
+      if (typeof raw === 'string' && raw.length > 1.2e6) {
+        piezasComprimirDataUrl(raw, 0.72, 1400).then(resolve).catch(() => resolve(raw));
+      } else resolve(raw);
+    };
+    reader.onerror = () => reject(reader.error || new Error('read fail'));
+    reader.readAsDataURL(file);
+  });
+}
+function piezasComprimirDataUrl(dataUrl, quality, maxW) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      try {
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      } catch (e) { reject(e); }
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
+async function piezasSubirFotoCandidato(id, input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const c = (D || []).find(x => String(x.id) === String(id));
+  if (!c || !c.pri) { toast('Candidato no encontrado'); return; }
+  try {
+    const dataUrl = await piezasFileToDataUrl(file);
+    c.pri.foto = dataUrl;
+    if (typeof save === 'function') save();
+    // publicar o actualizar pieza
+    await piezasPublicarCandidato(String(id));
+    renderPiezasCandidatosHabil();
+    toast('✅ Foto del candidato cargada y pieza actualizada');
+  } catch (e) {
+    console.error(e);
+    toast('Error al cargar la foto');
+  }
+}
+
+function piezasPreviewUrl() {
+  const url = ($('pz_url')?.value || '').trim();
+  const box = $('pzPreview');
+  if (!box) return;
+  if (!url) { box.innerHTML = '<span>Vista previa de la imagen</span>'; return; }
+  box.innerHTML = `<img src="${esc(url)}" alt="preview" onerror="this.parentNode.innerHTML='<span>No se pudo cargar la imagen</span>'">`;
+}
+
+function candidatosHabilitados() {
+  return (D || []).filter(c => !c.enBlanco && typeof habil === 'function' && habil(c));
+}
+function piezasYaPublicadaCand(candId) {
+  return (PORTAL_PUBS || []).some(p => String(p.candidato_id) === String(candId) && p.activo !== false);
+}
+function renderPiezasCandidatosHabil() {
+  const host = $('pzCandsHabil');
+  if (!host) return;
+  const list = candidatosHabilitados();
+  if (!list.length) {
+    host.innerHTML = '<div class="portal-empty" style="grid-column:1/-1;color:var(--mut)">No hay candidatos en estado <b>Habilitado</b>. Cuando se aprueben en Seguimiento aparecerán aquí con su foto.</div>';
+    return;
+  }
+  host.innerHTML = list.map(c => {
+    const p = c.pri || {};
+    const foto = p.foto || '';
+    const ya = piezasYaPublicadaCand(c.id);
+    const id = String(c.id).replace(/'/g, '');
+    return `<article class="pz-card">
+      <div class="pz-card-img">
+        <span class="pz-badge ${ya ? '' : 'off'}">${ya ? 'En portal' : 'Sin publicar'}</span>
+        ${foto ? `<img src="${esc(foto)}" alt="" loading="lazy" onerror="this.style.opacity=.25">` : `<div style="display:grid;place-items:center;height:100%;color:var(--mut);font-size:12px">Sin foto</div>`}
+      </div>
+      <div class="pz-card-body">
+        <div style="font-size:11px;font-weight:800;color:#0B7A4B">${esc(c.org || '')} · ${esc(c.rol || '')}</div>
+        <h4>${esc(p.nombre || '—')}</h4>
+        <p>${esc(c.fac || '')}${c.prog ? ' · ' + esc(c.prog) : ''}${c.sup?.nombre ? '<br>Suplente: ' + esc(c.sup.nombre) : ''}</p>
+        <div class="pz-card-actions" style="flex-wrap:wrap">
+          <button class="btn sm p" type="button" onclick="piezasPublicarCandidato('${id}')">${ya ? '↻ Actualizar pieza' : '📢 Publicar'}</button>
+          <button class="btn sm" type="button" onclick="piezasCargarDesdeCandidato('${id}')">✎ Formulario</button>
+          <label class="btn sm" style="cursor:pointer;margin:0">
+            📁 ${foto ? 'Cambiar foto' : 'Cargar JPG/PNG'}
+            <input type="file" accept="image/jpeg,image/png,image/jpg,image/webp" style="display:none" onchange="piezasSubirFotoCandidato('${id}', this)">
+          </label>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+}
+function piezasCargarDesdeCandidato(id) {
+  const c = (D || []).find(x => String(x.id) === String(id));
+  if (!c) return;
+  const p = c.pri || {};
+  window._pzEditId = null;
+  window._pzCandId = String(c.id);
+  if ($('pz_titulo')) $('pz_titulo').value = `${p.nombre || 'Candidato'} · ${c.rol || ''} · ${c.org || ''}`;
+  if ($('pz_desc')) $('pz_desc').value = [c.fac, c.prog, c.sup?.nombre ? 'Suplente: ' + c.sup.nombre : ''].filter(Boolean).join(' · ');
+  if ($('pz_url')) $('pz_url').value = p.foto || '';
+  if ($('pz_organo')) {
+    const org = c.org || 'General';
+    const sel = $('pz_organo');
+    const opts = [...sel.options].map(o => o.value || o.textContent);
+    if (opts.includes(org)) sel.value = org;
+    else sel.value = 'General';
+  }
+  if ($('pz_activo')) $('pz_activo').value = 'true';
+  if ($('pzFormTitle')) $('pzFormTitle').textContent = 'Pieza desde candidato habilitado';
+  piezasPreviewUrl();
+  toast('Datos del candidato cargados · revisa y guarda');
+}
+async function piezasPublicarCandidato(id) {
+  if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
+  const c = (D || []).find(x => String(x.id) === String(id));
+  if (!c) return;
+  const p = c.pri || {};
+  if (!p.foto) {
+    toast('⚠️ Este candidato no tiene foto URL en seguimiento');
+  }
+  if (!Array.isArray(PORTAL_PUBS)) PORTAL_PUBS = [];
+  const existing = PORTAL_PUBS.findIndex(x => String(x.candidato_id) === String(c.id));
+  const row = {
+    id: existing >= 0 ? PORTAL_PUBS[existing].id : uid(),
+    candidato_id: String(c.id),
+    titulo: `${p.nombre || 'Candidato'} · ${c.rol || ''}`,
+    descripcion: [c.org, c.fac, c.prog, c.sup?.nombre ? 'Suplente: ' + c.sup.nombre : ''].filter(Boolean).join(' · '),
+    imagen_url: p.foto || '',
+    organo: c.org || 'General',
+    orden: existing >= 0 ? PORTAL_PUBS[existing].orden : (PORTAL_PUBS.length + 1),
+    activo: true
+  };
+  if (existing >= 0) PORTAL_PUBS[existing] = row; else PORTAL_PUBS.push(row);
+  await portalGuardarPubsPersistencia();
+  renderPiezasAdmin();
+  renderPiezasCandidatosHabil();
+  renderPortalPublicaciones();
+  toast('✅ Pieza vinculada al candidato y publicada en el portal');
+}
+async function piezasGenerarDesdeHabilitados() {
+  if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
+  const list = candidatosHabilitados().filter(c => (c.pri && c.pri.foto));
+  if (!list.length) { toast('No hay habilitados con foto para publicar'); return; }
+  if (!(await uiConfirm(`Se publicarán o actualizarán ${list.length} pieza(s) de candidatos habilitados con foto.`, { titulo: 'Publicar habilitados', ok: 'Publicar' }))) return;
+  if (!Array.isArray(PORTAL_PUBS)) PORTAL_PUBS = [];
+  let n = 0;
+  list.forEach(c => {
+    const p = c.pri || {};
+    const existing = PORTAL_PUBS.findIndex(x => String(x.candidato_id) === String(c.id));
+    const row = {
+      id: existing >= 0 ? PORTAL_PUBS[existing].id : uid(),
+      candidato_id: String(c.id),
+      titulo: `${p.nombre || 'Candidato'} · ${c.rol || ''}`,
+      descripcion: [c.org, c.fac, c.prog, c.sup?.nombre ? 'Suplente: ' + c.sup.nombre : ''].filter(Boolean).join(' · '),
+      imagen_url: p.foto || '',
+      organo: c.org || 'General',
+      orden: existing >= 0 ? PORTAL_PUBS[existing].orden : (PORTAL_PUBS.length + 1 + n),
+      activo: true
+    };
+    if (existing >= 0) PORTAL_PUBS[existing] = row; else { PORTAL_PUBS.push(row); n++; }
+  });
+  await portalGuardarPubsPersistencia();
+  renderPiezasAdmin();
+  renderPiezasCandidatosHabil();
+  renderPortalPublicaciones();
+  toast('✅ ' + list.length + ' pieza(s) publicadas desde candidatos habilitados');
+}
+function exportarDirectorioExcel() {
+  if (typeof XLSX === 'undefined') { toast('No está disponible la librería Excel'); return; }
+  const q = (($('dcQ') && $('dcQ').value) || '').trim().toLowerCase();
+  const orgF = ($('dcOrg') && $('dcOrg').value) || '';
+  const rolF = ($('dcRol') && $('dcRol').value) || '';
+  const facF = ($('dcFac') && $('dcFac').value) || '';
+  const list = (D || []).filter(c => {
+    if (c.enBlanco) return false;
+    if (orgF && c.org !== orgF) return false;
+    if (rolF && c.rol !== rolF) return false;
+    if (facF && c.fac !== facF) return false;
+    if (q) {
+      const blob = [c.pri?.nombre, c.pri?.doc, c.sup?.nombre, c.sup?.doc, c.fac, c.prog, c.org].join(' ').toLowerCase();
+      if (!blob.includes(q)) return false;
+    }
+    return true;
+  });
+  if (!list.length) { toast('No hay filas para exportar'); return; }
+  const rows = [];
+  list.forEach(c => {
+    const p = c.pri || {}, s = c.sup || {};
+    const carrPri = (p.carreras || c.carreras || []).map(cr => [cr.fac, cr.prog, cr.sem && cr.tot ? cr.sem + '/' + cr.tot : cr.sem].filter(Boolean).join(' - ')).join(' | ');
+    const carrSup = (s.carreras || []).map(cr => [cr.fac, cr.prog, cr.sem && cr.tot ? cr.sem + '/' + cr.tot : cr.sem].filter(Boolean).join(' - ')).join(' | ');
+    let est = 'En proceso';
+    try { if (c.gan) est = 'Ganador'; else if (typeof estado === 'function') est = estado(c, p)[0] || est; } catch (e) {}
+    rows.push({
+      'Órgano': c.org || '',
+      'Facultad': c.fac || '',
+      'Programa': c.prog || '',
+      'Rol': c.rol || '',
+      'Estado': est,
+      'Principal nombre': p.nombre || '',
+      'Principal documento': p.doc || '',
+      'Principal correo': p.email || '',
+      'Principal celular': p.tel || '',
+      'Principal foto': p.foto || '',
+      'Principal carreras': carrPri,
+      'Principal semestre': p.sem || '',
+      'Principal total sem': p.tot || '',
+      'Suplente nombre': s.nombre || '',
+      'Suplente documento': s.doc || '',
+      'Suplente correo': s.email || '',
+      'Suplente celular': s.tel || '',
+      'Suplente foto': s.foto || '',
+      'Suplente carreras': carrSup,
+      'Suplente semestre': s.sem || '',
+      'Votos': c.votos || 0,
+      'Ganador': c.gan ? 'Sí' : 'No'
+    });
+  });
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Directorio');
+  XLSX.writeFile(wb, 'Directorio_Candidatos.xlsx');
+  toast('📥 Excel descargado (' + rows.length + ' filas)');
+}
+
+function renderPiezasAdmin() {
+  const tb = $('tablaPiezas');
+  if (!tb) return;
+  const fil = ($('pz_filtro_org')?.value || '');
+  let list = [...(PORTAL_PUBS || [])].sort((a, b) => (a.orden || 0) - (b.orden || 0));
+  const all = PORTAL_PUBS || [];
+  const pub = all.filter(p => p.activo !== false).length;
+  const st = $('pzStats');
+  if (st) st.innerHTML = `<div class="pz-stat"><b>${all.length}</b> total</div><div class="pz-stat"><b>${pub}</b> publicadas</div><div class="pz-stat"><b>${all.length - pub}</b> ocultas</div><div class="pz-stat"><b>${list.length}</b> visibles filtro</div>`;
+  if (fil) list = list.filter(p => (p.organo || 'General') === fil);
+  if (!list.length) {
+    tb.innerHTML = '<div class="portal-empty" style="grid-column:1/-1;color:var(--mut)">Sin piezas con este filtro. Crea la primera en el formulario.</div>';
+    return;
+  }
+  tb.innerHTML = list.map(p => {
+    const id = String(p.id).replace(/\\/g, '').replace(/'/g, '');
+    const vinculo = p.candidato_id ? '<div style="font-size:10.5px;font-weight:700;color:#6b8378">🔗 Candidato vinculado</div>' : '';
+    return `<article class="pz-card">
+      <div class="pz-card-img">
+        <span class="pz-badge ${p.activo === false ? 'off' : ''}">${p.activo === false ? 'Oculta' : 'Publicada'}</span>
+        ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" onerror="this.style.opacity=.25">` : ''}
+      </div>
+      <div class="pz-card-body">
+        <div style="font-size:11px;font-weight:800;color:#0B7A4B">${esc(p.organo || 'General')} · orden ${esc(p.orden)}</div>
+        ${vinculo}
+        <h4>${esc(p.titulo || 'Sin título')}</h4>
+        <p>${esc(p.descripcion || 'Sin descripción')}</p>
+        <div class="pz-card-actions">
+          <button class="btn sm" type="button" onclick="piezasEditar('${id}')">✎ Editar</button>
+          <button class="btn sm" type="button" onclick="piezasEliminar('${id}')">🗑</button>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+  try { renderPiezasCandidatosHabil(); } catch (e) {}
+}
+function piezasEditar(id) {
+  const p = (PORTAL_PUBS || []).find(x => String(x.id) === String(id));
+  if (!p) return;
+  window._pzEditId = String(id);
+  if ($('pz_titulo')) $('pz_titulo').value = p.titulo || '';
+  if ($('pz_desc')) $('pz_desc').value = p.descripcion || '';
+  if ($('pz_url')) $('pz_url').value = p.imagen_url || '';
+  if ($('pz_orden')) $('pz_orden').value = p.orden || 0;
+  if ($('pz_activo')) $('pz_activo').value = p.activo === false ? 'false' : 'true';
+  if ($('pz_organo')) $('pz_organo').value = p.organo || 'General';
+  if ($('pzFormTitle')) $('pzFormTitle').textContent = 'Editar pieza';
+  piezasPreviewUrl();
+  try { $('pz_titulo').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+  toast('Pieza cargada en el formulario');
+}
+async function piezasEliminar(id) {
+  if (!(await uiConfirm('¿Eliminar esta pieza publicitaria?', { titulo: 'Eliminar pieza', ok: 'Eliminar' }))) return;
+  PORTAL_PUBS = (PORTAL_PUBS || []).filter(x => String(x.id) !== String(id));
+  await portalGuardarPubsPersistencia();
+  renderPiezasAdmin();
+  renderPortalPublicaciones();
+  toast('Pieza eliminada');
+}
+function renderDirectorioCandidatos() {
+  const host = $('tablaDirCand');
+  if (!host) return;
+  const orgSel = $('dcOrg'), facSel = $('dcFac');
+  if (orgSel && orgSel.options.length <= 1) {
+    (ORG_ACTIVOS && ORG_ACTIVOS.length ? ORG_ACTIVOS : Object.keys(ORG || {})).forEach(o => {
+      const op = document.createElement('option'); op.value = o; op.textContent = o; orgSel.appendChild(op);
+    });
+  }
+  if (facSel && facSel.options.length <= 1) {
+    const facs = [...new Set((D || []).map(c => c.fac).filter(Boolean))].sort();
+    facs.forEach(f => { const op = document.createElement('option'); op.value = f; op.textContent = f; facSel.appendChild(op); });
+  }
+  const q = (($('dcQ') && $('dcQ').value) || '').trim().toLowerCase();
+  const orgF = ($('dcOrg') && $('dcOrg').value) || '';
+  const rolF = ($('dcRol') && $('dcRol').value) || '';
+  const facF = ($('dcFac') && $('dcFac').value) || '';
+  const list = (D || []).filter(c => {
+    if (c.enBlanco) return false;
+    if (orgF && c.org !== orgF) return false;
+    if (rolF && c.rol !== rolF) return false;
+    if (facF && c.fac !== facF) return false;
+    if (q) {
+      const blob = [c.pri?.nombre, c.pri?.doc, c.sup?.nombre, c.sup?.doc, c.fac, c.prog, c.org]
+        .concat((c.pri?.carreras || []).map(x => (x.prog || '') + ' ' + (x.fac || '')))
+        .concat((c.sup?.carreras || []).map(x => (x.prog || '') + ' ' + (x.fac || '')))
+        .join(' ').toLowerCase();
+      if (!blob.includes(q)) return false;
+    }
+    return true;
+  });
+  const rolesN = new Set(list.map(c => c.rol)).size;
+  const facsN = new Set(list.map(c => c.fac).filter(Boolean)).size;
+  const st = $('dcStats');
+  if (st) st.innerHTML = `<div class="dc-stat"><b>${list.length}</b> fórmulas</div><div class="dc-stat"><b>${rolesN}</b> roles</div><div class="dc-stat"><b>${facsN}</b> facultades</div>`;
+  if ($('dcCount')) $('dcCount').textContent = list.length ? 'Resultados agrupados por órgano' : '';
+  if (!list.length) {
+    host.innerHTML = '<div class="empty" style="padding:24px;text-align:center">No hay candidatos con estos filtros.</div>';
+    return;
+  }
+  const fmtCarr = (p, c) => {
+    const arr = (p && p.carreras && p.carreras.length) ? p.carreras
+      : (c.carreras && c.carreras.length ? c.carreras : [{ fac: c.fac, prog: c.prog, sem: p?.sem, tot: p?.tot }]);
+    return arr.filter(cr => cr.fac || cr.prog || cr.sem).map(cr => {
+      const stt = (cr.sem && cr.tot) ? `${cr.sem}/${cr.tot}` : (cr.sem || '');
+      const label = [cr.prog, stt ? 'Sem. ' + stt : ''].filter(Boolean).join(' · ') || cr.fac || '';
+      return label ? `<span class="dc-tag">${esc(label)}</span>` : '';
+    }).join('') || '<span class="dc-tag">Sin carrera</span>';
+  };
+  const est = (c) => {
+    if (c.gan) return '<span class="pill ok">Ganador</span>';
+    if (c.pri?.nov) return '<span class="pill no">' + esc(c.pri.nov) + '</span>';
+    return '<span class="pill">En proceso</span>';
+  };
+  const grupos = {};
+  list.forEach(c => {
+    const k = c.org || 'Sin órgano';
+    if (!grupos[k]) grupos[k] = [];
+    grupos[k].push(c);
+  });
+  const orden = ['Consejo Directivo', 'Consejo Académico', 'Consejo de Facultad', 'Comité de Posgrado'];
+  const keys = [...new Set([...orden, ...Object.keys(grupos)])].filter(k => grupos[k]);
+  host.innerHTML = keys.map(org => {
+    const items = grupos[org];
+    return `<div class="dc-group">
+      <div class="dc-group-hd"><h3>${esc(org)}</h3><span>${items.length} fórmula(s)</span></div>
+      <div class="dc-cards">${items.map(c => {
+        const p = c.pri || {}, s = c.sup || {};
+        return `<article class="dc-card">
+          <div class="dc-card-top">
+            <div>
+              <span class="chip ${esc(c.rol || '')}">${esc(c.rol || '')}</span>
+              <div style="font-size:12px;color:var(--mut);margin-top:4px">${esc(c.fac || '—')}</div>
+            </div>
+            ${est(c)}
+          </div>
+          <div class="dc-person">
+            <b>Principal · ${esc(p.nombre || '—')}</b>
+            <small>Doc: ${esc(p.doc || '—')}${p.email ? ' · ' + esc(p.email) : ''}${p.tel ? ' · ' + esc(p.tel) : ''}</small>
+            <div style="margin-top:4px">${fmtCarr(p, c)}</div>
+          </div>
+          <div class="dc-person">
+            <b>Suplente · ${esc(s.nombre || 'Sin suplente')}</b>
+            ${s.nombre ? `<small>Doc: ${esc(s.doc || '—')}${s.email ? ' · ' + esc(s.email) : ''}${s.tel ? ' · ' + esc(s.tel) : ''}</small>
+            <div style="margin-top:4px">${fmtCarr(s, c)}</div>` : '<small>No registrado</small>'}
+          </div>
+        </article>`;
+      }).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+function portalAbrirGestor() {
+  if (!(SESSION && (SESSION.rol === 'administrador' || esAdm && esAdm()))) {
+    toast('⛔ Solo administrador');
+    return;
+  }
+  renderPortalAdminTabla();
+  try { document.getElementById('dlgPortalPub').showModal(); } catch (e) {}
+}
+function renderPortalAdminTabla() {
+  const tb = document.getElementById('ppTabla');
+  if (!tb) return;
+  const list = [...(PORTAL_PUBS || [])].sort((a, b) => (a.orden || 0) - (b.orden || 0));
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="4" class="empty">Sin publicaciones</td></tr>';
+    return;
+  }
+  tb.innerHTML = list.map(p => `<tr>
+    <td>${esc(p.orden)}</td>
+    <td><b>${esc(p.titulo || '')}</b><div style="font-size:11px;color:var(--mut);max-width:280px;overflow:hidden;text-overflow:ellipsis">${esc(p.imagen_url || '')}</div></td>
+    <td>${p.activo !== false ? '<span class="pill ok">Publicada</span>' : '<span class="pill no">Oculta</span>'}</td>
+    <td class="c">
+      <button class="ic" title="Editar" onclick='portalEditarPub(${JSON.stringify(String(p.id))})'>✎</button>
+      <button class="ic" title="Eliminar" onclick='portalEliminarPub(${JSON.stringify(String(p.id))})'>🗑</button>
+    </td>
+  </tr>`).join('');
+}
+function portalEditarPub(id) {
+  const p = (PORTAL_PUBS || []).find(x => String(x.id) === String(id));
+  if (!p) return;
+  $('pp_titulo').value = p.titulo || '';
+  $('pp_desc').value = p.descripcion || '';
+  $('pp_url').value = p.imagen_url || '';
+  $('pp_orden').value = p.orden || 0;
+  $('pp_activo').value = p.activo === false ? 'false' : 'true';
+  window._ppEditId = String(id);
+}
+async function portalEliminarPub(id) {
+  if (!(await uiConfirm('¿Eliminar esta publicación?', { titulo: 'Eliminar', ok: 'Eliminar' }))) return;
+  PORTAL_PUBS = (PORTAL_PUBS || []).filter(x => String(x.id) !== String(id));
+  await portalGuardarPubsPersistencia();
+  renderPortalPublicaciones();
+  renderPortalAdminTabla();
+  toast('Publicación eliminada');
+}
+async function portalGuardarPublicacion() {
+  if (!(SESSION && (SESSION.rol === 'administrador' || (typeof esAdm === 'function' && esAdm())))) {
+    toast('⛔ Solo administrador'); return;
+  }
+  const titulo = ($('pp_titulo')?.value || '').trim();
+  const imagen_url = ($('pp_url')?.value || '').trim();
+  if (!titulo && !imagen_url) { toast('Indica título o URL de imagen'); return; }
+  const row = {
+    id: window._ppEditId || uid(),
+    titulo,
+    descripcion: ($('pp_desc')?.value || '').trim(),
+    imagen_url,
+    organo: ($('pp_organo')?.value || 'General'),
+    orden: Number($('pp_orden')?.value || 0),
+    activo: $('pp_activo')?.value !== 'false'
+  };
+  const ix = (PORTAL_PUBS || []).findIndex(x => String(x.id) === String(row.id));
+  if (ix >= 0) PORTAL_PUBS[ix] = row; else PORTAL_PUBS.push(row);
+  window._ppEditId = null;
+  $('pp_titulo').value = ''; $('pp_desc').value = ''; $('pp_url').value = ''; $('pp_orden').value = 1; $('pp_activo').value = 'true';
+  await portalGuardarPubsPersistencia();
+  // Intento espejo en tabla opcional
+  try {
+    if (supabaseClient) {
+      await supabaseClient.from('portal_publicaciones').upsert({
+        id: row.id, titulo: row.titulo, descripcion: row.descripcion,
+        imagen_url: row.imagen_url, orden: row.orden, activo: row.activo
+      });
+    }
+  } catch (e) {}
+  renderPortalPublicaciones();
+  renderPortalAdminTabla();
+  toast('✅ Publicación guardada');
+}
+function portalTrasLoginOk(){
+  try {
+    const p = document.getElementById('portalPublico');
+    if (p) p.classList.add('portal-hide');
+    portalActualizarAdminBar();
+  } catch (e) {}
+}
+function portalActualizarAdminBar() {
+  const bar = document.getElementById('portalAdminBar');
+  if (!bar) return;
+  const ok = !!(SESSION && (SESSION.rol === 'administrador' || (typeof esAdm === 'function' && esAdm())));
+  bar.classList.toggle('hide', !ok);
+}
+
 async function abrirUsuarios() {
   try { actualizarUIRegistroPublico(); } catch (e) {}
 
@@ -4240,15 +5258,17 @@ function cerrarDialogosAbiertos() {
   } catch (e) {}
 }
 function tab(n) {
-  const mapa = { 1: 'vCron', 2: 'vSeg', 3: 'vVotantes', 4: 'vAnal', 5: 'vVac', 6: 'vCargaVotos', 7: 'vAct', 8: 'vGanadores', 9: 'vSoporte', 10: 'vDocs' };
+  const mapa = { 1: 'vCron', 2: 'vSeg', 3: 'vVotantes', 4: 'vAnal', 5: 'vVac', 6: 'vCargaVotos', 7: 'vAct', 8: 'vGanadores', 9: 'vSoporte', 10: 'vDocs', 11: 'vPiezas', 12: 'vDirCand' };
   const modKey = mapa[n];
   if (SESSION && modKey && !puedeVer(modKey)) { toast('⛔ No tienes permiso para este módulo'); return; }
   cerrarDialogosAbiertos();
   pullYRefrescar();
-  ['vCron', 'vSeg', 'vVotantes', 'vAnal', 'vVac', 'vCargaVotos', 'vAct', 'vGanadores', 'vSoporte', 'vDocs'].forEach((id, i) => {
-    $(id).classList.toggle('hide', i + 1 !== n);
-    $('n' + (i + 1)).classList.toggle('on', i + 1 === n);
+  ['vCron', 'vSeg', 'vVotantes', 'vAnal', 'vVac', 'vCargaVotos', 'vAct', 'vGanadores', 'vSoporte', 'vDocs', 'vPiezas', 'vDirCand'].forEach((id, i) => {
+    const el = $(id); if (el) el.classList.toggle('hide', i + 1 !== n);
+    const nav = $('n' + (i + 1)); if (nav) nav.classList.toggle('on', i + 1 === n);
   });
+  if (n === 11) { try { cargarPortalPublicaciones().then(() => renderPiezasAdmin()); } catch (e) {} }
+  if (n === 12) { try { renderDirectorioCandidatos(); } catch (e) {} }
   if (n === 1) { try { if (esAdm() || esAprobadorCron()) cargarUsuariosDeSupabase().then(() => renderCronAprobacion()); } catch(e) {} }
   if (n === 1 /*cron*/) aplicarVistaCron();
   if (n === 2) { aplicarAlcanceSeguimiento(); draw(); }
