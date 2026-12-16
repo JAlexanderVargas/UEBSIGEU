@@ -1198,7 +1198,7 @@ dialog:not([open]){display:none!important}
 .portal-top{
   position:sticky;top:0;z-index:20;
   display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:12px clamp(16px,4vw,40px);
+  padding:12px clamp(10px,1.6vw,24px);
   background:rgba(4,34,24,.66);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
   border-bottom:1px solid var(--p-line);
 }
@@ -1227,10 +1227,13 @@ dialog:not([open]){display:none!important}
 .portal-btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
 .portal-btn-primary{background:linear-gradient(135deg,#7ccb36 0%,#2faa5a 55%,#0B7A4B 100%);color:#fff;box-shadow:0 14px 30px -10px rgba(112,190,51,.65)}
 .portal-btn-primary:hover{box-shadow:0 18px 36px -10px rgba(112,190,51,.8);filter:brightness(1.05)}
+.portal-btn-hot{background:linear-gradient(135deg,#ffb23e 0%,#F7941D 50%,#e8590c 100%);color:#fff;box-shadow:0 14px 30px -10px rgba(247,148,29,.85),0 0 0 0 rgba(247,148,29,.6);animation:pHot 2.4s infinite}
+.portal-btn-hot:hover{filter:brightness(1.08);box-shadow:0 18px 38px -10px rgba(247,148,29,1)}
+@keyframes pHot{70%{box-shadow:0 14px 30px -10px rgba(247,148,29,.85),0 0 0 14px rgba(247,148,29,0)}100%{box-shadow:0 14px 30px -10px rgba(247,148,29,.85),0 0 0 0 rgba(247,148,29,0)}}
 .portal-btn-ghost{background:rgba(255,255,255,.08);color:var(--p-ink);border:1px solid var(--p-line)}
 
 /* Hero: información oficial */
-.portal-hero{max-width:1180px;margin:clamp(22px,4vw,46px) auto 10px;padding:0 clamp(16px,4vw,40px)}
+.portal-hero{max-width:1760px;margin:clamp(18px,3vw,36px) auto 10px;padding:0 clamp(10px,1.6vw,24px)}
 .hero-panel{
   position:relative;overflow:hidden;border-radius:28px;padding:clamp(26px,4.5vw,52px);
   background:
@@ -1267,7 +1270,7 @@ dialog:not([open]){display:none!important}
 .hero-stat small{color:var(--p-mut);font-size:12px}
 
 /* Secciones */
-.portal-section{max-width:1180px;margin:0 auto;padding:clamp(26px,4vw,48px) clamp(16px,4vw,40px) 10px}
+.portal-section{max-width:1760px;margin:0 auto;padding:clamp(22px,3vw,40px) clamp(10px,1.6vw,24px) 10px}
 .sec-head{text-align:center;margin-bottom:26px}
 .sec-kicker{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--p-or);margin-bottom:10px}
 .sec-head h3{margin:0;font-size:clamp(26px,4vw,42px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
@@ -1291,11 +1294,11 @@ dialog:not([open]){display:none!important}
 .org-title::before{content:"";width:6px;height:26px;border-radius:6px;background:linear-gradient(180deg,var(--p-bri),var(--p-or))}
 .org-title .cnt{font-size:12px;font-weight:700;color:var(--p-mut);padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--p-line)}
 .rol-label{margin:16px 0 12px 18px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--p-bri)}
-.fac-block{margin:18px 0 8px;padding:18px clamp(14px,2vw,22px) 8px;border-radius:22px;background:rgba(255,255,255,.045);border:1px solid var(--p-line)}
+.fac-block{margin:16px 0 8px;padding:16px clamp(10px,1.2vw,16px) 6px;border-radius:22px;background:rgba(255,255,255,.045);border:1px solid var(--p-line)}
 .fac-title{margin:0 0 4px;display:flex;align-items:center;gap:10px;font-size:clamp(16px,2vw,19px);font-weight:800;color:#fff}
 .fac-title small{display:inline-block;font-size:11px;font-weight:700;color:var(--p-mut);background:rgba(255,255,255,.1);padding:3px 9px;border-radius:99px}
 .fac-block .rol-label{margin-left:2px}
-.portal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
+.portal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
 .portal-card{
   background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.05));
   border:1px solid rgba(255,255,255,.14);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;
@@ -1323,7 +1326,7 @@ dialog:not([open]){display:none!important}
 .portal-empty .big{font-size:42px;display:block;margin-bottom:8px}
 
 /* Admin */
-.portal-admin-bar{max-width:1180px;margin:14px auto 0;padding:0 clamp(16px,4vw,40px)}
+.portal-admin-bar{max-width:1760px;margin:14px auto 0;padding:0 clamp(10px,1.6vw,24px)}
 .portal-admin-bar .card-lite{background:rgba(247,148,29,.12);border:1px solid rgba(247,148,29,.4);border-radius:16px;padding:14px 16px}
 
 /* Mesa de servicio */
@@ -1527,13 +1530,12 @@ document.addEventListener('DOMContentLoaded', function(){
         <p>Consulta las imágenes institucionales del proceso electoral. Para gestionar el proceso, ingresa al sistema con tu usuario autorizado.</p>
         <div class="hero-cta">
           <button type="button" class="portal-btn portal-btn-primary" onclick="portalIrACandidatos()">👥 Conoce a tus candidatos</button>
-          <button type="button" class="portal-btn portal-btn-ghost" onclick="portalIrAMesa()">✉️ Radicar una solicitud</button>
+          <button type="button" class="portal-btn portal-btn-hot" onclick="portalIrAMesa()">✉️ Radicar una solicitud</button>
         </div>
       </div>
       <div class="hero-stats" aria-label="Resumen">
         <div class="hero-stat"><div class="ico">🗳️</div><div><b id="heroStatPiezas">—</b><small>Candidaturas publicadas</small></div></div>
         <div class="hero-stat"><div class="ico">🏛️</div><div><b id="heroStatOrganos">—</b><small>Órganos de representación</small></div></div>
-        <div class="hero-stat"><div class="ico">🎧</div><div><b>Mesa de servicio</b><small>Atención a la comunidad</small></div></div>
       </div>
     </div>
   </header>
@@ -4307,7 +4309,8 @@ async function portalEnviarSolicitud() {
       </div>`;
   } catch (e) {
     console.warn('portal solicitud', e);
-    show('No pudimos enviar tu solicitud. Inténtalo de nuevo en unos minutos.', false);
+    const det = e && (e.message || e.details || e.code) ? ' (' + String(e.message || e.details || e.code).slice(0, 140) + (e.code ? ' · ' + e.code : '') + ')' : '';
+    show('No pudimos enviar tu solicitud.' + det + ' Si el problema continúa, avisa a la mesa de servicio.', false);
     btn.disabled = false; btn.textContent = '📨 Enviar solicitud';
   }
 }
