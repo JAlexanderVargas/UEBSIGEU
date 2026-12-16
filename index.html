@@ -4359,14 +4359,9 @@ async function portalEnviarSolicitud(ev) {
     'Correo institucional': g('rq_correo'), 'Celular principal': g('rq_cel'), Canales: 'Portal', Origen: 'portal' };
   btn.disabled = true; btn.textContent = '⏳ Enviando…'; msg.className = 'sf-msg';
   const { error } = await supabaseClient.from('soporte_forms').insert({ forms_id: rad, payload });
-  if (error) { console.warn(error); btn.disabled = false; btn.textContent = '✉️ Enviar solicitud'; return bad('No pudimos radicar tu solicitud. Intenta de nuevo en unos minutos.'); }
+  if (error) { console.warn(error); btn.disabled = false; btn.textContent = '✉️ Enviar solicitud'; return bad('No pudimos radicar tu solicitud. Detalle técnico: ' + (error.message || error.code || 'error desconocido') + (error.code ? ' [' + error.code + ']' : '')); }
   localStorage.setItem('rq_last', Date.now());
-  let mail = false;
-  try {
-    await portalCorreoSoporte({ to_email: g('rq_correo'), to_name: g('rq_nombre'), radicado: rad, subject: 'Recibimos tu solicitud ' + rad,
-      message: `Hola ${g('rq_nombre')},\n\nRecibimos tu solicitud en la mesa de servicio del proceso electoral.\n\nNúmero de radicado: ${rad}\nMotivo: ${g('rq_motivo')}\n\nTe responderemos a este correo.` });
-    mail = true;
-  } catch (e) { console.warn('correo acuse', e); }
+  const mail = false; /* correo en pausa: se conectará después */
   $('rqBody').innerHTML = `<div class="sf-ok-card"><div class="tick">✓</div><h4>¡Solicitud radicada!</h4><div class="rad">${esc(rad)}</div><p style="margin:0 0 16px;color:#4a6b5e;font-size:14px;line-height:1.5">Guarda este número. ${mail ? 'Te enviamos la confirmación a <b>' + esc(g('rq_correo')) + '</b> y ' : ''}te responderemos por correo.</p><button type="button" class="portal-btn portal-btn-primary" onclick="dlgSolicitud.close();location.reload()">Cerrar</button></div>`;
 }
 async function enviarRespuestaSoporte() {
