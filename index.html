@@ -1170,96 +1170,209 @@ aside,.side{display:flex;flex-direction:column}
 
 dialog:not([open]){display:none!important}
 
-/* ===== Portal público / interfaz principal ===== */
+/* ===== Portal público / interfaz principal (rediseño) ===== */
 #portalPublico{
-  position:fixed;inset:0;z-index:10000;overflow:auto;
+  --p-ink:#f2fbf5; --p-mut:rgba(226,244,233,.72); --p-line:rgba(255,255,255,.12);
+  --p-lima:#70BE33; --p-bri:#C6ED6E; --p-or:#F7941D; --p-deep:#062a1e;
+  position:fixed;inset:0;z-index:10000;overflow:auto;scroll-behavior:smooth;
   background:
-    radial-gradient(1000px 500px at 0% 0%, rgba(108,190,40,.22), transparent 55%),
-    radial-gradient(900px 500px at 100% 100%, rgba(11,122,75,.28), transparent 50%),
-    linear-gradient(165deg,#041a12 0%,#0B3B2C 42%,#06261c 100%);
-  color:#e8f5ee;
+    radial-gradient(900px 520px at 8% -6%, rgba(112,190,51,.34), transparent 60%),
+    radial-gradient(760px 480px at 100% 12%, rgba(247,148,29,.16), transparent 62%),
+    radial-gradient(900px 640px at 90% 100%, rgba(18,160,99,.30), transparent 58%),
+    radial-gradient(700px 500px at 0% 90%, rgba(112,190,51,.14), transparent 60%),
+    linear-gradient(170deg,#04281c 0%,#0B3B2C 38%,#07301f 70%,#041f16 100%);
+  color:var(--p-ink);
   font-family:"Plus Jakarta Sans",system-ui,sans-serif;
 }
+#portalPublico::before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 75%);
+}
 #portalPublico.portal-hide{display:none !important}
+#portalPublico > *{position:relative;z-index:1}
+#portalPublico *{box-sizing:border-box}
+
+/* Barra superior */
 .portal-top{
-  position:sticky;top:0;z-index:5;
+  position:sticky;top:0;z-index:20;
   display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:14px 22px;
-  background:rgba(4,26,18,.72);backdrop-filter:blur(12px);
-  border-bottom:1px solid rgba(255,255,255,.08);
+  padding:12px clamp(16px,4vw,40px);
+  background:rgba(4,34,24,.66);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
+  border-bottom:1px solid var(--p-line);
 }
-.portal-brand{display:flex;align-items:center;gap:12px}
-.portal-brand img,.portal-logo{
-  width:44px;height:44px;border-radius:12px;object-fit:cover;
-  background:#0B7A4B;display:grid;place-items:center;font-size:22px;
-  box-shadow:0 8px 20px rgba(0,0,0,.25);
+.portal-brand{display:flex;align-items:center;gap:13px;min-width:0}
+.portal-logo{
+  width:52px;height:52px;border-radius:15px;background:#fff;display:grid;place-items:center;flex:none;
+  box-shadow:0 10px 26px -8px rgba(0,0,0,.5),0 0 0 3px rgba(112,190,51,.35);overflow:hidden;font-size:24px;
 }
-.portal-brand h1{margin:0;font-size:17px;font-weight:800;letter-spacing:.01em}
-.portal-brand p{margin:0;font-size:12px;opacity:.75}
-.portal-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.portal-logo img{width:100%;height:100%;object-fit:contain;padding:5px;display:block}
+.portal-brand h1{margin:0;font-size:clamp(14px,2.2vw,17px);font-weight:800;letter-spacing:.01em;line-height:1.2}
+.portal-brand p{margin:2px 0 0;font-size:12px;color:var(--p-mut)}
+.portal-nav{display:flex;gap:8px;align-items:center}
+.portal-chip-link{
+  display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:999px;
+  font-size:13px;font-weight:700;color:var(--p-ink);text-decoration:none;
+  background:rgba(255,255,255,.08);border:1px solid var(--p-line);transition:.2s;
+}
+.portal-chip-link:hover{background:rgba(112,190,51,.22);border-color:rgba(198,237,110,.5);transform:translateY(-1px)}
+
+/* Botones */
 .portal-btn{
-  border:0;border-radius:12px;padding:11px 16px;font-weight:800;font-size:13.5px;
-  cursor:pointer;transition:transform .15s,box-shadow .15s;
-  font-family:inherit;
+  border:0;border-radius:14px;padding:13px 22px;font-weight:800;font-size:14px;cursor:pointer;
+  transition:transform .15s,box-shadow .2s,filter .2s;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;
 }
-.portal-btn:hover{transform:translateY(-1px)}
-.portal-btn-primary{
-  background:linear-gradient(135deg,#6CBE28,#0B7A4B);color:#fff;
-  box-shadow:0 10px 24px -8px rgba(108,190,40,.55);
+.portal-btn:hover{transform:translateY(-2px)}
+.portal-btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.portal-btn-primary{background:linear-gradient(135deg,#7ccb36 0%,#2faa5a 55%,#0B7A4B 100%);color:#fff;box-shadow:0 14px 30px -10px rgba(112,190,51,.65)}
+.portal-btn-primary:hover{box-shadow:0 18px 36px -10px rgba(112,190,51,.8);filter:brightness(1.05)}
+.portal-btn-ghost{background:rgba(255,255,255,.08);color:var(--p-ink);border:1px solid var(--p-line)}
+
+/* Hero: información oficial */
+.portal-hero{max-width:1180px;margin:clamp(22px,4vw,46px) auto 10px;padding:0 clamp(16px,4vw,40px)}
+.hero-panel{
+  position:relative;overflow:hidden;border-radius:28px;padding:clamp(26px,4.5vw,52px);
+  background:
+    radial-gradient(520px 260px at 100% 0%, rgba(198,237,110,.20), transparent 70%),
+    linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.04));
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 40px 80px -30px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.18);
+  display:grid;grid-template-columns:1.35fr .65fr;gap:28px;align-items:center;
 }
-.portal-btn-ghost{
-  background:rgba(255,255,255,.08);color:#e8f5ee;border:1px solid rgba(255,255,255,.14);
+.hero-panel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(180deg,var(--p-bri),var(--p-lima),var(--p-or))}
+.hero-panel::after{content:"";position:absolute;right:-90px;bottom:-110px;width:320px;height:320px;border-radius:50%;
+  border:1px solid rgba(198,237,110,.25);box-shadow:0 0 0 38px rgba(198,237,110,.05),0 0 0 80px rgba(198,237,110,.03)}
+@media(max-width:860px){.hero-panel{grid-template-columns:1fr}}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:9px;padding:7px 14px;border-radius:999px;margin-bottom:18px;
+  background:rgba(112,190,51,.16);border:1px solid rgba(198,237,110,.4);
+  font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--p-bri);
 }
-.portal-hero{
-  max-width:1100px;margin:28px auto 12px;padding:0 20px;
-  display:grid;grid-template-columns:1.2fr .8fr;gap:24px;align-items:center;
+.hero-eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--p-bri);box-shadow:0 0 0 0 rgba(198,237,110,.7);animation:pPulse 2s infinite}
+@keyframes pPulse{70%{box-shadow:0 0 0 10px rgba(198,237,110,0)}100%{box-shadow:0 0 0 0 rgba(198,237,110,0)}}
+.hero-panel h2{margin:0 0 16px;font-size:clamp(28px,4.8vw,52px);line-height:1.06;font-weight:800;letter-spacing:-.02em}
+.hero-panel h2 span{background:linear-gradient(100deg,var(--p-bri),#7ccb36 45%,var(--p-or));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.hero-panel p{margin:0;color:var(--p-mut);font-size:clamp(14.5px,1.6vw,17px);line-height:1.7;max-width:58ch}
+.hero-cta{margin-top:24px;display:flex;flex-wrap:wrap;gap:10px}
+.hero-stats{display:grid;gap:12px;position:relative;z-index:1}
+.hero-stat{
+  display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;
+  background:rgba(4,34,24,.45);border:1px solid var(--p-line);backdrop-filter:blur(8px);
 }
-@media(max-width:860px){.portal-hero{grid-template-columns:1fr}}
-.portal-hero h2{
-  margin:0 0 10px;font-size:clamp(26px,4vw,40px);line-height:1.15;font-weight:800;
+.hero-stat .ico{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:20px;flex:none;
+  background:linear-gradient(135deg,rgba(112,190,51,.35),rgba(11,122,75,.35))}
+.hero-stat:nth-child(2) .ico{background:linear-gradient(135deg,rgba(247,148,29,.4),rgba(247,148,29,.15))}
+.hero-stat b{display:block;font-size:20px;line-height:1.1;font-weight:800}
+.hero-stat small{color:var(--p-mut);font-size:12px}
+
+/* Secciones */
+.portal-section{max-width:1180px;margin:0 auto;padding:clamp(26px,4vw,48px) clamp(16px,4vw,40px) 10px}
+.sec-head{text-align:center;margin-bottom:26px}
+.sec-kicker{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--p-or);margin-bottom:10px}
+.sec-head h3{margin:0;font-size:clamp(26px,4vw,42px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.sec-head h3 em{font-style:normal;background:linear-gradient(100deg,var(--p-bri),var(--p-lima));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.sec-head p{margin:12px auto 0;max-width:60ch;color:var(--p-mut);font-size:15px}
+.sec-head .bar{width:84px;height:5px;border-radius:9px;margin:18px auto 0;background:linear-gradient(90deg,var(--p-lima),var(--p-or))}
+
+/* Filtros por órgano */
+.portal-filters{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 28px}
+.pf-chip{
+  border:1px solid var(--p-line);background:rgba(255,255,255,.07);color:var(--p-ink);border-radius:999px;
+  padding:9px 16px;font:700 13px/1 inherit;font-family:inherit;cursor:pointer;transition:.2s;display:inline-flex;gap:8px;align-items:center;
 }
-.portal-hero p{margin:0;opacity:.85;font-size:15px;line-height:1.55;max-width:52ch}
-.portal-hero-card{
-  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
-  border-radius:20px;padding:18px;backdrop-filter:blur(8px);
-  box-shadow:0 24px 50px rgba(0,0,0,.25);
-}
-.portal-hero-card ul{margin:10px 0 0;padding-left:18px;opacity:.9;font-size:13.5px;line-height:1.7}
-.portal-section{max-width:1100px;margin:0 auto;padding:12px 20px 40px}
-.portal-section h3{
-  margin:0 0 14px;font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px;
-}
-.portal-grid{
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;
-}
+.pf-chip small{display:inline-block;color:inherit;opacity:.75;font-size:11px;background:rgba(255,255,255,.12);padding:2px 7px;border-radius:99px}
+.pf-chip:hover{background:rgba(255,255,255,.14)}
+.pf-chip.on{background:linear-gradient(135deg,#7ccb36,#0B7A4B);border-color:transparent;color:#fff;box-shadow:0 10px 22px -10px rgba(112,190,51,.8)}
+
+/* Grupos y tarjetas */
+.org-block{margin-bottom:38px}
+.org-title{display:flex;align-items:center;gap:12px;margin:0 0 6px;font-size:clamp(19px,2.4vw,24px);font-weight:800}
+.org-title::before{content:"";width:6px;height:26px;border-radius:6px;background:linear-gradient(180deg,var(--p-bri),var(--p-or))}
+.org-title .cnt{font-size:12px;font-weight:700;color:var(--p-mut);padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--p-line)}
+.rol-label{margin:16px 0 12px 18px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--p-bri)}
+.portal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
 .portal-card{
-  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
-  border-radius:18px;overflow:hidden;display:flex;flex-direction:column;
-  box-shadow:0 16px 40px -20px rgba(0,0,0,.45);
-  transform:translateZ(0);transition:transform .2s,box-shadow .2s;
+  background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.05));
+  border:1px solid rgba(255,255,255,.14);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:0 22px 44px -22px rgba(0,0,0,.6);cursor:pointer;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s,border-color .28s;
+  animation:pRise .6s cubic-bezier(.2,.8,.2,1) both;
 }
-.portal-card:hover{transform:translateY(-4px);box-shadow:0 22px 48px -18px rgba(0,0,0,.5)}
-.portal-card-img{
-  aspect-ratio:16/10;background:#0a2a20;overflow:hidden;position:relative;
+.portal-card:hover{transform:translateY(-8px);border-color:rgba(198,237,110,.55);box-shadow:0 32px 56px -22px rgba(0,0,0,.7),0 0 0 1px rgba(198,237,110,.25)}
+@keyframes pRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.portal-card-img{position:relative;aspect-ratio:4/5;background:linear-gradient(160deg,#0d4a35,#082e21);overflow:hidden;cursor:zoom-in}
+.portal-card-img img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block;transition:transform .5s}
+.portal-card:hover .portal-card-img img{transform:scale(1.06)}
+.portal-card-img::after{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(180deg,transparent,rgba(4,26,18,.55));pointer-events:none}
+.pc-zoom{position:absolute;right:12px;top:12px;z-index:2;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(4,34,24,.65);backdrop-filter:blur(6px);font-size:15px;opacity:0;transform:scale(.8);transition:.25s}
+.portal-card:hover .pc-zoom{opacity:1;transform:none}
+.pc-noimg{display:grid;place-items:center;height:100%;font-size:46px;opacity:.4}
+.portal-card-body{padding:16px 16px 18px;display:flex;flex-direction:column;gap:7px;flex:1;
+  background:linear-gradient(180deg,rgba(4,34,24,.0),rgba(4,34,24,.35))}
+.pc-name{margin:0;font-size:16px;font-weight:800;line-height:1.25;color:#fff}
+.pc-role{align-self:flex-start;padding:4px 11px;border-radius:99px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  background:linear-gradient(135deg,rgba(247,148,29,.95),#e0790a);color:#fff;box-shadow:0 8px 16px -8px rgba(247,148,29,.8)}
+.pc-desc{margin:2px 0 0;font-size:12.5px;line-height:1.5;color:var(--p-mut)}
+.portal-empty{padding:42px 24px;border-radius:22px;border:1.5px dashed rgba(255,255,255,.25);text-align:center;color:var(--p-mut);font-size:15px;background:rgba(255,255,255,.04)}
+.portal-empty .big{font-size:42px;display:block;margin-bottom:8px}
+
+/* Admin */
+.portal-admin-bar{max-width:1180px;margin:14px auto 0;padding:0 clamp(16px,4vw,40px)}
+.portal-admin-bar .card-lite{background:rgba(247,148,29,.12);border:1px solid rgba(247,148,29,.4);border-radius:16px;padding:14px 16px}
+
+/* Mesa de servicio */
+.svc-wrap{max-width:1180px;margin:0 auto;padding:clamp(30px,5vw,60px) clamp(16px,4vw,40px) 30px}
+.svc-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:24px;align-items:stretch}
+@media(max-width:900px){.svc-grid{grid-template-columns:1fr}}
+.svc-info{
+  border-radius:28px;padding:clamp(24px,3vw,38px);position:relative;overflow:hidden;
+  background:linear-gradient(160deg,#0f7a4c 0%,#0B3B2C 70%);border:1px solid rgba(198,237,110,.3);
+  box-shadow:0 34px 60px -30px rgba(0,0,0,.65);
 }
-.portal-card-img img{width:100%;height:100%;object-fit:cover;display:block}
-.portal-card-body{padding:12px 14px 14px;flex:1}
-.portal-card-body h4{margin:0 0 6px;font-size:14.5px;font-weight:800}
-.portal-card-body p{margin:0;font-size:12.5px;opacity:.8;line-height:1.45}
-.portal-empty{
-  padding:28px;border-radius:16px;border:1px dashed rgba(255,255,255,.2);
-  text-align:center;opacity:.85;font-size:14px;
+.svc-info::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(247,148,29,.45),transparent 70%)}
+.svc-info h3{margin:0 0 12px;font-size:clamp(24px,3vw,32px);font-weight:800;line-height:1.12;position:relative;z-index:1}
+.svc-info > p{margin:0 0 22px;color:var(--p-mut);line-height:1.65;position:relative;z-index:1}
+.svc-steps{list-style:none;margin:0;padding:0;display:grid;gap:14px;position:relative;z-index:1}
+.svc-steps li{display:flex;gap:13px;align-items:flex-start;font-size:14px;color:#e4f6ea}
+.svc-steps b{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:14px;color:#062a1e;background:linear-gradient(135deg,var(--p-bri),var(--p-lima))}
+.svc-steps span{padding-top:4px;line-height:1.45}
+.svc-form{
+  border-radius:28px;padding:clamp(22px,3vw,38px);background:#fff;color:#0B3B2C;
+  box-shadow:0 40px 70px -30px rgba(0,0,0,.7);position:relative;
 }
-.portal-foot{
-  text-align:center;padding:18px 16px 28px;font-size:12px;opacity:.65;
-}
-.portal-admin-bar{
-  max-width:1100px;margin:0 auto 10px;padding:0 20px;
-}
-.portal-admin-bar .card-lite{
-  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
-  border-radius:14px;padding:12px 14px;
-}
+.svc-form::before{content:"";position:absolute;left:28px;right:28px;top:0;height:5px;border-radius:0 0 8px 8px;background:linear-gradient(90deg,var(--p-lima),var(--p-or))}
+.svc-form h4{margin:6px 0 4px;font-size:20px;font-weight:800}
+.svc-form .sub{margin:0 0 18px;font-size:13px;color:#4a6b5e}
+.sf-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.sf-grid{grid-template-columns:1fr}}
+.sf-full{grid-column:1/-1}
+.sf-field label{display:block;font-size:12px;font-weight:800;margin:0 0 6px;color:#0B3B2C;letter-spacing:.02em}
+.sf-field label i{color:#d9480f;font-style:normal}
+.sf-in{width:100%;padding:12px 14px;border:1.5px solid #cfe0d5;border-radius:13px;background:#f7fbf8;font:inherit;font-size:14px;color:#0B3B2C;transition:.18s;outline:none}
+.sf-in:focus{border-color:#2faa5a;background:#fff;box-shadow:0 0 0 4px rgba(112,190,51,.2)}
+.sf-in.err{border-color:#d9480f;background:#fff5f0}
+textarea.sf-in{min-height:110px;resize:vertical}
+.sf-consent{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:#4a6b5e;line-height:1.5;margin-top:4px}
+.sf-consent input{margin-top:3px;width:17px;height:17px;accent-color:#0B7A4B;flex:none}
+.sf-hp{position:absolute!important;left:-9999px;opacity:0;height:0;width:0;pointer-events:none}
+.sf-msg{margin-top:14px;padding:12px 14px;border-radius:13px;font-size:13.5px;font-weight:600;display:none;line-height:1.5}
+.sf-msg.ok{display:block;background:#e3f6e8;color:#0a5a35;border:1px solid #a9dcb9}
+.sf-msg.bad{display:block;background:#fdecea;color:#a3271b;border:1px solid #f2b8b0}
+.sf-ok-card{text-align:center;padding:20px 6px 6px}
+.sf-ok-card .tick{width:76px;height:76px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:36px;color:#fff;background:linear-gradient(135deg,#7ccb36,#0B7A4B);box-shadow:0 18px 30px -12px rgba(11,122,75,.7);animation:pPop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pPop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.sf-ok-card h4{font-size:22px;margin:0 0 6px}
+.sf-ok-card .rad{display:inline-block;margin:10px 0 14px;padding:10px 20px;border-radius:14px;background:#eef7f1;border:1.5px dashed #2faa5a;font-weight:800;font-size:18px;letter-spacing:.06em;color:#0B7A4B}
+.sf-submit{width:100%;margin-top:16px;padding:15px}
+
+/* Pie */
+.portal-foot{margin-top:30px;text-align:center;padding:28px 16px 34px;font-size:12.5px;color:var(--p-mut);border-top:1px solid var(--p-line);
+  background:linear-gradient(180deg,transparent,rgba(0,0,0,.25))}
+.portal-foot .lock{background:none;border:0;color:inherit;opacity:.25;cursor:pointer;font-size:13px;margin-left:8px;padding:4px}
+.portal-foot .lock:hover{opacity:.8}
+@media(prefers-reduced-motion:reduce){#portalPublico *{animation:none!important;transition:none!important}}
 
 
 /* Piezas publicitarias + Directorio */
@@ -1391,28 +1504,35 @@ document.addEventListener('DOMContentLoaded', function(){
 <div id="portalPublico">
   <div class="portal-top">
     <div class="portal-brand">
-      <div class="portal-logo">🗳️</div>
+      <div class="portal-logo"><img src="Logo_de_la_Universidad_El_Bosque.png" alt="Universidad El Bosque" onerror="this.parentNode.textContent='🗳️'"></div>
       <div>
         <h1>Elecciones · Universidad El Bosque</h1>
-        <p>Portal de información y acceso al sistema</p>
+        <p>Portal oficial de información electoral</p>
       </div>
     </div>
-    <div class="portal-actions">
-      <button type="button" class="portal-btn portal-btn-ghost" onclick="portalIrAPublicaciones()">📢 Publicaciones</button>
-      <button type="button" class="portal-btn portal-btn-primary" onclick="portalIrAlSistema()">🔐 Ingresar al sistema</button>
-    </div>
+    <nav class="portal-nav">
+      <a class="portal-chip-link" href="javascript:void(0)" onclick="portalIrAMesa()">🎧 Mesa de servicio</a>
+    </nav>
   </div>
 
-  <div class="portal-hero" style="grid-template-columns:1fr">
-    <div>
-      <h2>Información oficial del proceso electoral</h2>
-      <p>Consulta las imágenes institucionales del proceso electoral. Para gestionar el proceso, ingresa al sistema con tu usuario autorizado.</p>
-      <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px">
-        <button type="button" class="portal-btn portal-btn-primary" onclick="portalIrAlSistema()">Ingresar al sistema</button>
-        <button type="button" class="portal-btn portal-btn-ghost" onclick="portalIrAPublicaciones()">Ver publicaciones</button>
+  <header class="portal-hero">
+    <div class="hero-panel">
+      <div>
+        <span class="hero-eyebrow"><i></i> Proceso electoral · Información oficial</span>
+        <h2>Información oficial del <span>proceso electoral</span></h2>
+        <p>Consulta las imágenes institucionales del proceso electoral. Para gestionar el proceso, ingresa al sistema con tu usuario autorizado.</p>
+        <div class="hero-cta">
+          <button type="button" class="portal-btn portal-btn-primary" onclick="portalIrACandidatos()">👥 Conoce a tus candidatos</button>
+          <button type="button" class="portal-btn portal-btn-ghost" onclick="portalIrAMesa()">✉️ Radicar una solicitud</button>
+        </div>
+      </div>
+      <div class="hero-stats" aria-label="Resumen">
+        <div class="hero-stat"><div class="ico">🗳️</div><div><b id="heroStatPiezas">—</b><small>Candidaturas publicadas</small></div></div>
+        <div class="hero-stat"><div class="ico">🏛️</div><div><b id="heroStatOrganos">—</b><small>Órganos de representación</small></div></div>
+        <div class="hero-stat"><div class="ico">🎧</div><div><b>Mesa de servicio</b><small>Atención a la comunidad</small></div></div>
       </div>
     </div>
-  </div>
+  </header>
 
   <div class="portal-admin-bar hide" id="portalAdminBar">
     <div class="card-lite">
@@ -1426,13 +1546,58 @@ document.addEventListener('DOMContentLoaded', function(){
     </div>
   </div>
 
-  <div class="portal-section" id="portalPublicaciones">
+  <section class="portal-section" id="portalPublicaciones">
+    <div class="sec-head">
+      <span class="sec-kicker">Candidaturas oficiales</span>
+      <h3>Conoce a tus <em>candidatos</em> y sus <em>propuestas</em></h3>
+      <p>Revisa quiénes aspiran a representarte. Toca cualquier imagen para verla en grande.</p>
+      <div class="bar"></div>
+    </div>
+    <div class="portal-filters" id="portalFiltros"></div>
     <div id="portalPorOrgano"></div>
-  </div>
+  </section>
 
-  <div class="portal-foot">
+  <section class="svc-wrap" id="mesaServicio">
+    <div class="svc-grid">
+      <div class="svc-info">
+        <span class="hero-eyebrow" style="position:relative;z-index:1"><i></i> Mesa de servicio</span>
+        <h3>¿Tienes una duda o novedad? Escríbenos.</h3>
+        <p>Radica tu solicitud y el equipo de Registro y Control Académico la atenderá desde la mesa de servicio del proceso electoral.</p>
+        <ol class="svc-steps">
+          <li><b>1</b><span>Completa el formulario con tus datos de contacto.</span></li>
+          <li><b>2</b><span>Recibe tu número de radicado al instante.</span></li>
+          <li><b>3</b><span>Te responderemos por tu correo institucional.</span></li>
+        </ol>
+      </div>
+      <div class="svc-form" id="svcFormBox">
+        <div id="svcFormInner">
+          <h4>Solicitud a mesa de servicio</h4>
+          <p class="sub">Los campos con <span style="color:#d9480f;font-weight:800">*</span> son obligatorios.</p>
+          <div class="sf-grid">
+            <div class="sf-field sf-full"><label for="sf_nombre">Nombre completo <i>*</i></label><input class="sf-in" id="sf_nombre" autocomplete="name" placeholder="Ej. Juan Pérez Gómez" maxlength="120"></div>
+            <div class="sf-field"><label for="sf_doc">Número de documento <i>*</i></label><input class="sf-in" id="sf_doc" inputmode="numeric" autocomplete="off" placeholder="Ej. 10203040" maxlength="20"></div>
+            <div class="sf-field"><label for="sf_rol">Rol <i>*</i></label>
+              <select class="sf-in" id="sf_rol"><option value="">Selecciona…</option><option>Estudiante</option><option>Docente</option><option>Egresado</option><option>Administrativo</option><option>Otro</option></select></div>
+            <div class="sf-field"><label for="sf_correo">Correo electrónico <i>*</i></label><input class="sf-in" id="sf_correo" type="email" autocomplete="email" placeholder="usuario@unbosque.edu.co" maxlength="120"></div>
+            <div class="sf-field"><label for="sf_cel">Celular</label><input class="sf-in" id="sf_cel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ej. 3001234567" maxlength="20"></div>
+            <div class="sf-field"><label for="sf_fac">Facultad o área</label><input class="sf-in" id="sf_fac" placeholder="Ej. Facultad de Ingeniería" maxlength="100"></div>
+            <div class="sf-field"><label for="sf_tipo">Motivo de la solicitud <i>*</i></label>
+              <select class="sf-in" id="sf_tipo"><option value="">Selecciona…</option><option>No aparezco en el censo</option><option>Error en mis datos</option><option>Problema para votar</option><option>Consulta sobre candidatos</option><option>Consulta sobre el cronograma</option><option>Felicitación o sugerencia</option><option>Otro</option></select></div>
+            <div class="sf-field sf-full"><label for="sf_detalle">Cuéntanos tu caso <i>*</i></label><textarea class="sf-in" id="sf_detalle" placeholder="Describe con detalle tu solicitud…" maxlength="1500"></textarea></div>
+            <div class="sf-hp" aria-hidden="true"><label>No llenar</label><input id="sf_web" tabindex="-1" autocomplete="off"></div>
+          </div>
+          <label class="sf-consent"><input type="checkbox" id="sf_ok"><span>Autorizo el tratamiento de mis datos personales para gestionar esta solicitud, conforme a la política institucional de protección de datos.</span></label>
+          <div class="sf-msg" id="sf_msg" role="alert"></div>
+          <button type="button" class="portal-btn portal-btn-primary sf-submit" id="sf_btn" onclick="portalEnviarSolicitud()">📨 Enviar solicitud</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="portal-foot">
     © 2026 Universidad El Bosque · Sistema Integral de Elecciones · Registro Académico
-  </div>
+    <button type="button" class="lock" onclick="portalIrAlSistema()" title="Acceso interno" aria-label="Acceso interno">🔒</button>
+  </footer>
 </div>
 
 <div id="portalLightbox" onclick="if(event.target===this)portalLightboxCerrar()">
@@ -3979,8 +4144,12 @@ function renderPortalPublicaciones() {
   const ordenOrg = ['Consejo Directivo', 'Consejo Académico', 'Consejo de Facultad', 'Comité de Posgrado', 'General'];
   const visibles = (PORTAL_PUBS || []).filter(p => p.activo !== false)
     .sort((a, b) => (a.orden || 0) - (b.orden || 0));
+  const fChips = document.getElementById('portalFiltros');
+  const sP = document.getElementById('heroStatPiezas'), sO = document.getElementById('heroStatOrganos');
   if (!visibles.length) {
-    host.innerHTML = `<div class="portal-empty">Aún no hay piezas publicadas.<br><span style="opacity:.8">El área de Comunicaciones o un administrador las publica desde el módulo <b>Piezas publicitarias</b>.</span></div>`;
+    if (fChips) fChips.innerHTML = '';
+    if (sP) sP.textContent = '0'; if (sO) sO.textContent = '0';
+    host.innerHTML = `<div class="portal-empty"><span class="big">🗳️</span>Pronto publicaremos a los candidatos y sus propuestas.<br><span style="opacity:.8;font-size:13px">Vuelve a visitarnos en los próximos días.</span></div>`;
     return;
   }
   const grupos = {};
@@ -3991,32 +4160,51 @@ function renderPortalPublicaciones() {
     if (!grupos[k][rol]) grupos[k][rol] = [];
     grupos[k][rol].push(p);
   });
-  const keys = [...new Set([...ordenOrg, ...Object.keys(grupos)])].filter(k => grupos[k]);
+  const todas = [...new Set([...ordenOrg, ...Object.keys(grupos)])].filter(k => grupos[k]);
+  if (sP) sP.textContent = String(visibles.length);
+  if (sO) sO.textContent = String(todas.length);
+  let filtro = window._portalFiltroOrg || 'Todos';
+  if (filtro !== 'Todos' && !grupos[filtro]) filtro = window._portalFiltroOrg = 'Todos';
+  const cntOrg = k => Object.values(grupos[k]).reduce((n, a) => n + a.length, 0);
+  if (fChips) {
+    fChips.innerHTML = todas.length > 1
+      ? [['Todos', visibles.length], ...todas.map(k => [k, cntOrg(k)])].map(([k, n]) =>
+          `<button type="button" class="pf-chip ${k === filtro ? 'on' : ''}" data-org="${esc(k)}">${esc(k)} <small>${n}</small></button>`).join('')
+      : '';
+    fChips.querySelectorAll('.pf-chip').forEach(b => b.addEventListener('click', () => {
+      window._portalFiltroOrg = b.getAttribute('data-org');
+      renderPortalPublicaciones();
+    }));
+  }
+  const keys = filtro === 'Todos' ? todas : [filtro];
+  let n = 0;
   host.innerHTML = keys.map(org => {
     const roles = grupos[org];
-    const total = Object.values(roles).reduce((n, a) => n + a.length, 0);
     const roleOrder = ['Estudiante', 'Docente', 'Egresado', 'General'];
     const roleKeys = [...new Set([...roleOrder, ...Object.keys(roles)])].filter(r => roles[r] && roles[r].length);
-    return `<div style="margin-bottom:26px">
-      <h4 style="margin:0 0 12px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px">
-        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#6CBE28"></span>
-        ${esc(org)}
-        <span style="font-size:12px;font-weight:600;opacity:.7">(${total})</span>
-      </h4>
+    return `<div class="org-block">
+      <h4 class="org-title">${esc(org)} <span class="cnt">${cntOrg(org)} ${cntOrg(org) === 1 ? 'candidatura' : 'candidaturas'}</span></h4>
       ${roleKeys.map(rol => `
-        <div style="margin:0 0 16px 8px">
-          <div style="font-size:13px;font-weight:800;opacity:.9;margin-bottom:8px">${esc(rol === 'General' ? 'General' : 'Rol: ' + rol)}</div>
+        <div>
+          ${rol === 'General' && roleKeys.length === 1 ? '' : `<div class="rol-label">${esc(rol === 'General' ? 'General' : 'Rol · ' + rol)}</div>`}
           <div class="portal-grid">
             ${roles[rol].map(p => {
               const src = p.imagen_url || '';
-              const idx = window._portalLbList ? window._portalLbList.length : 0;
-              if (!window._portalLbList) window._portalLbList = [];
-              if (src) window._portalLbList.push(src);
-              const i = window._portalLbList.length - 1;
-              return `<article class="portal-card" onclick="portalLightboxAbrir(${i})">
+              let i = -1;
+              if (src) { window._portalLbList.push(src); i = window._portalLbList.length - 1; }
+              const partes = String(p.titulo || '').split(' · ');
+              const nombre = (partes.length > 1 ? partes.slice(0, -1).join(' · ') : partes[0]).trim();
+              const cargo = (partes.length > 1 ? partes[partes.length - 1] : '').trim();
+              const delay = Math.min(n++, 12) * 55;
+              return `<article class="portal-card" style="animation-delay:${delay}ms" ${i >= 0 ? `onclick="portalLightboxAbrir(${i})"` : ''}>
                 <div class="portal-card-img">
-                  ${src ? `<img src="${src.startsWith('data:') ? src : esc(src)}" alt="" loading="lazy" onerror="this.style.opacity=.3">`
-                    : `<div style="display:grid;place-items:center;height:100%;opacity:.5">—</div>`}
+                  ${src ? `<img src="${src.startsWith('data:') ? src : esc(src)}" alt="${esc(nombre)}" loading="lazy" onerror="this.style.opacity=.25"><span class="pc-zoom">🔍</span>`
+                    : `<div class="pc-noimg">👤</div>`}
+                </div>
+                <div class="portal-card-body">
+                  <h5 class="pc-name">${esc(nombre || 'Candidatura')}</h5>
+                  ${cargo ? `<span class="pc-role">${esc(cargo)}</span>` : ''}
+                  ${p.descripcion ? `<p class="pc-desc">${esc(p.descripcion)}</p>` : ''}
                 </div>
               </article>`;
             }).join('')}
@@ -4025,6 +4213,83 @@ function renderPortalPublicaciones() {
     </div>`;
   }).join('');
 }
+
+function portalIrACandidatos() {
+  const el = document.getElementById('portalPublicaciones');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function portalIrAMesa() {
+  const el = document.getElementById('mesaServicio');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ===== Formulario público → Mesa de servicio (Registro de Soporte) =====
+   Inserta en la tabla soporte_forms (misma que usa Power Automate); la app la trae sola a Soporte.
+   Requiere esta política en Supabase (una sola vez):
+   create policy "portal inserta soporte_forms" on soporte_forms for insert to anon with check (true); */
+async function portalEnviarSolicitud() {
+  const g = id => (document.getElementById(id)?.value || '').trim();
+  const msg = document.getElementById('sf_msg');
+  const btn = document.getElementById('sf_btn');
+  const show = (t, ok) => { msg.className = 'sf-msg ' + (ok ? 'ok' : 'bad'); msg.textContent = t; };
+  ['sf_nombre','sf_doc','sf_rol','sf_correo','sf_tipo','sf_detalle'].forEach(id => document.getElementById(id).classList.remove('err'));
+  if (g('sf_web')) return; // honeypot
+  const faltan = ['sf_nombre','sf_doc','sf_rol','sf_correo','sf_tipo','sf_detalle'].filter(id => !g(id));
+  if (faltan.length) {
+    faltan.forEach(id => document.getElementById(id).classList.add('err'));
+    show('Completa los campos obligatorios marcados en rojo.', false); return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g('sf_correo'))) { document.getElementById('sf_correo').classList.add('err'); show('Escribe un correo válido.', false); return; }
+  if (!/^[0-9A-Za-z.\-]{4,20}$/.test(g('sf_doc'))) { document.getElementById('sf_doc').classList.add('err'); show('Revisa tu número de documento.', false); return; }
+  if (!document.getElementById('sf_ok').checked) { show('Debes autorizar el tratamiento de datos para continuar.', false); return; }
+  const ultimo = Number(localStorage.getItem('portal_sol_ts') || 0);
+  if (Date.now() - ultimo < 30000) { show('Espera unos segundos antes de enviar otra solicitud.', false); return; }
+  if (!supabaseClient) { show('El servicio no está disponible en este momento. Intenta más tarde.', false); return; }
+  const radicado = 'PUB-' + Date.now().toString(36).toUpperCase().slice(-6) + Math.random().toString(36).slice(2, 4).toUpperCase();
+  const payload = {
+    'Id': 'portal_' + radicado,
+    'Hora de finalización': new Date().toISOString(),
+    'Nombres completos': g('sf_nombre'),
+    'Número de Documento3': g('sf_doc'),
+    'Rol': g('sf_rol'),
+    'Facultad': g('sf_fac'),
+    'Correo institucional': g('sf_correo'),
+    'Celular': g('sf_cel'),
+    '¿Que vas a reportar hoy?': g('sf_tipo'),
+    'reportar novedades o incidencias': g('sf_detalle'),
+    'Canales': 'Portal público',
+    'Gestor': 'Mesa de servicio'
+  };
+  btn.disabled = true; btn.textContent = 'Enviando…';
+  try {
+    const { error } = await supabaseClient.from('soporte_forms').insert({ forms_id: 'portal_' + radicado, payload });
+    if (error) throw error;
+    localStorage.setItem('portal_sol_ts', String(Date.now()));
+    document.getElementById('svcFormInner').innerHTML = `
+      <div class="sf-ok-card">
+        <div class="tick">✓</div>
+        <h4>¡Solicitud enviada!</h4>
+        <p style="margin:0;color:#4a6b5e;font-size:14px">Tu número de radicado es</p>
+        <div class="rad">${esc(radicado)}</div>
+        <p style="margin:0 0 16px;color:#4a6b5e;font-size:13.5px;line-height:1.55">Guárdalo para cualquier consulta. Responderemos a <b>${esc(g('sf_correo'))}</b>.</p>
+        <button type="button" class="portal-btn portal-btn-ghost" style="background:#eef7f1;color:#0B3B2C;border-color:#cfe0d5" onclick="portalNuevaSolicitud()">Enviar otra solicitud</button>
+      </div>`;
+  } catch (e) {
+    console.warn('portal solicitud', e);
+    show('No pudimos enviar tu solicitud. Inténtalo de nuevo en unos minutos.', false);
+    btn.disabled = false; btn.textContent = '📨 Enviar solicitud';
+  }
+}
+function portalNuevaSolicitud() {
+  const box = document.getElementById('svcFormInner');
+  if (box && window._svcFormHTML) { box.innerHTML = window._svcFormHTML; }
+}
+document.addEventListener('DOMContentLoaded', function () {
+  const b = document.getElementById('svcFormInner');
+  if (b) window._svcFormHTML = b.innerHTML;
+  if (/(^|[#?&])acceso\b/i.test(location.hash + location.search)) { try { portalIrAlSistema(); } catch (e) {} }
+});
+
 function piezasLimpiarForm() {
   window._pzEditId = null;
   window._pzCandId = null;
