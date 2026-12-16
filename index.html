@@ -1336,6 +1336,35 @@ dialog:not([open]){display:none!important}
 #vDirCand .dc-person small{display:block;color:var(--mut);font-size:11.5px;line-height:1.4}
 #vDirCand .dc-tag{display:inline-block;margin:2px 4px 0 0;padding:2px 7px;border-radius:999px;background:#e8f5ee;color:#0B7A4B;font-size:10.5px;font-weight:700}
 
+
+/* Lightbox portal */
+#portalLightbox{
+  display:none;position:fixed;inset:0;z-index:20000;
+  background:rgba(0,0,0,.88);backdrop-filter:blur(6px);
+  align-items:center;justify-content:center;padding:20px;
+}
+#portalLightbox.on{display:flex}
+#portalLightbox img{
+  max-width:min(960px,92vw);max-height:86vh;object-fit:contain;
+  border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5);
+  user-select:none;
+}
+#portalLightbox .lb-btn{
+  position:absolute;border:0;background:rgba(255,255,255,.12);color:#fff;
+  width:48px;height:48px;border-radius:50%;font-size:22px;cursor:pointer;
+  display:grid;place-items:center;transition:background .15s;
+}
+#portalLightbox .lb-btn:hover{background:rgba(255,255,255,.22)}
+#portalLightbox .lb-close{top:16px;right:16px}
+#portalLightbox .lb-prev{left:16px;top:50%;transform:translateY(-50%)}
+#portalLightbox .lb-next{right:16px;top:50%;transform:translateY(-50%)}
+#portalLightbox .lb-counter{
+  position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
+  color:#fff;font-size:13px;font-weight:700;opacity:.85;
+}
+.portal-card{cursor:pointer}
+.portal-card-img{cursor:zoom-in}
+
 </style>
 </head>
 <body class="logged-out">
@@ -1374,23 +1403,14 @@ document.addEventListener('DOMContentLoaded', function(){
     </div>
   </div>
 
-  <div class="portal-hero">
+  <div class="portal-hero" style="grid-template-columns:1fr">
     <div>
       <h2>Información oficial del proceso electoral</h2>
-      <p>Consulta las publicaciones e imágenes institucionales del proceso. Para gestionar cronograma, candidatos, censo, actas y más, ingresa al sistema con tu usuario autorizado.</p>
+      <p>Consulta las imágenes institucionales del proceso electoral. Para gestionar el proceso, ingresa al sistema con tu usuario autorizado.</p>
       <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px">
         <button type="button" class="portal-btn portal-btn-primary" onclick="portalIrAlSistema()">Ingresar al sistema</button>
         <button type="button" class="portal-btn portal-btn-ghost" onclick="portalIrAPublicaciones()">Ver publicaciones</button>
       </div>
-    </div>
-    <div class="portal-hero-card">
-      <b style="font-size:14px">En el sistema encontrarás</b>
-      <ul>
-        <li>Cronograma y aprobaciones</li>
-        <li>Seguimiento de candidatos y cargos</li>
-        <li>Censo, votos y analítica</li>
-        <li>Actas, soporte y permisos</li>
-      </ul>
     </div>
   </div>
 
@@ -1407,14 +1427,20 @@ document.addEventListener('DOMContentLoaded', function(){
   </div>
 
   <div class="portal-section" id="portalPublicaciones">
-    <h3>🖼️ Publicaciones por órgano</h3>
-    <p style="opacity:.8;margin:0 0 14px;font-size:13.5px">Piezas publicitarias clasificadas por consejo o comité.</p>
     <div id="portalPorOrgano"></div>
   </div>
 
   <div class="portal-foot">
     © 2026 Universidad El Bosque · Sistema Integral de Elecciones · Registro Académico
   </div>
+</div>
+
+<div id="portalLightbox" onclick="if(event.target===this)portalLightboxCerrar()">
+  <button type="button" class="lb-btn lb-close" onclick="portalLightboxCerrar()" aria-label="Cerrar">✕</button>
+  <button type="button" class="lb-btn lb-prev" onclick="event.stopPropagation();portalLightboxNav(-1)" aria-label="Anterior">‹</button>
+  <img id="portalLightboxImg" src="" alt="Publicación" onclick="event.stopPropagation()">
+  <button type="button" class="lb-btn lb-next" onclick="event.stopPropagation();portalLightboxNav(1)" aria-label="Siguiente">›</button>
+  <div class="lb-counter" id="portalLightboxCounter"></div>
 </div>
 
 <dialog id="dlgPortalPub">
@@ -1481,11 +1507,7 @@ document.addEventListener('DOMContentLoaded', function(){
       </div>
       <div id="loginErr" class="login-err" role="alert"></div>
       <button class="btn p login-btn" id="loginBtn" onclick="doLogin()">Ingresar al sistema</button>
-      <div class="login-secure">
-        <span>🔒 Conexión segura</span>
-        <span>🛡 Roles y permisos</span>
-        <span>☁ Supabase</span>
-      </div>
+
       <div class="login-links">
         <button type="button" class="reset-link" onclick="portalVolverPublico()">← Volver al portal público</button>
         <button type="button" class="reset-link hide" id="btnRegistroPublico" onclick="abrirRegistroPublico()">📝 Solicitar registro</button>
@@ -3801,6 +3823,43 @@ function actualizarBannerCierre() {
 let PORTAL_PUBS = [];
 const PORTAL_CFG_KEY = 'portal_publicaciones_v1';
 
+
+window._portalLbIdx = 0;
+function portalLightboxAbrir(idx) {
+  const list = window._portalLbList || [];
+  if (!list.length) return;
+  window._portalLbIdx = Math.max(0, Math.min(idx, list.length - 1));
+  const box = document.getElementById('portalLightbox');
+  const img = document.getElementById('portalLightboxImg');
+  const cnt = document.getElementById('portalLightboxCounter');
+  if (!box || !img) return;
+  img.src = list[window._portalLbIdx];
+  if (cnt) cnt.textContent = (window._portalLbIdx + 1) + ' / ' + list.length;
+  box.classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+function portalLightboxCerrar() {
+  const box = document.getElementById('portalLightbox');
+  if (box) box.classList.remove('on');
+  document.body.style.overflow = '';
+}
+function portalLightboxNav(dir) {
+  const list = window._portalLbList || [];
+  if (!list.length) return;
+  window._portalLbIdx = (window._portalLbIdx + dir + list.length) % list.length;
+  const img = document.getElementById('portalLightboxImg');
+  const cnt = document.getElementById('portalLightboxCounter');
+  if (img) img.src = list[window._portalLbIdx];
+  if (cnt) cnt.textContent = (window._portalLbIdx + 1) + ' / ' + list.length;
+}
+document.addEventListener('keydown', function (e) {
+  const box = document.getElementById('portalLightbox');
+  if (!box || !box.classList.contains('on')) return;
+  if (e.key === 'Escape') portalLightboxCerrar();
+  if (e.key === 'ArrowLeft') portalLightboxNav(-1);
+  if (e.key === 'ArrowRight') portalLightboxNav(1);
+});
+
 function portalIrAlSistema() {
   const p = document.getElementById('portalPublico');
   if (p) p.classList.add('portal-hide');
@@ -3916,6 +3975,7 @@ async function cargarPortalPublicaciones() {
 function renderPortalPublicaciones() {
   const host = document.getElementById('portalPorOrgano') || document.getElementById('portalGrid');
   if (!host) return;
+  window._portalLbList = [];
   const ordenOrg = ['Consejo Directivo', 'Consejo Académico', 'Consejo de Facultad', 'Comité de Posgrado', 'General'];
   const visibles = (PORTAL_PUBS || []).filter(p => p.activo !== false)
     .sort((a, b) => (a.orden || 0) - (b.orden || 0));
@@ -3945,15 +4005,21 @@ function renderPortalPublicaciones() {
       </h4>
       ${roleKeys.map(rol => `
         <div style="margin:0 0 16px 8px">
-          <div style="font-size:13px;font-weight:800;opacity:.9;margin-bottom:8px">${esc(rol === 'General' ? 'Piezas' : 'Rol: ' + rol)}</div>
+          <div style="font-size:13px;font-weight:800;opacity:.9;margin-bottom:8px">${esc(rol === 'General' ? 'General' : 'Rol: ' + rol)}</div>
           <div class="portal-grid">
-            ${roles[rol].map(p => `
-              <article class="portal-card">
+            ${roles[rol].map(p => {
+              const src = p.imagen_url || '';
+              const idx = window._portalLbList ? window._portalLbList.length : 0;
+              if (!window._portalLbList) window._portalLbList = [];
+              if (src) window._portalLbList.push(src);
+              const i = window._portalLbList.length - 1;
+              return `<article class="portal-card" onclick="portalLightboxAbrir(${i})">
                 <div class="portal-card-img">
-                  ${p.imagen_url ? `<img src="${p.imagen_url.startsWith('data:') ? p.imagen_url : esc(p.imagen_url)}" alt="" loading="lazy" onerror="this.style.opacity=.3">`
-                    : `<div style="display:grid;place-items:center;height:100%;opacity:.5">🖼️</div>`}
+                  ${src ? `<img src="${src.startsWith('data:') ? src : esc(src)}" alt="" loading="lazy" onerror="this.style.opacity=.3">`
+                    : `<div style="display:grid;place-items:center;height:100%;opacity:.5">—</div>`}
                 </div>
-              </article>`).join('')}
+              </article>`;
+            }).join('')}
           </div>
         </div>`).join('')}
     </div>`;
