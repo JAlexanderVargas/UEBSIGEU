@@ -3816,15 +3816,63 @@ function portalVolverPublico() {
   if (p) p.classList.remove('portal-hide');
   const ls = document.getElementById('loginScreen');
   if (ls) { ls.classList.add('hide'); ls.style.display = 'none'; }
+  try { cargarPortalPublicaciones(); } catch (e) {}
 }
 function portalIrAPublicaciones() {
+  try { cargarPortalPublicaciones(); } catch (e) {}
   const el = document.getElementById('portalPublicaciones');
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+async function portalGuardarPubsPersistencia() {
+  const data = Array.isArray(PORTAL_PUBS) ? PORTAL_PUBS : [];
+  // 1) Siempre local (el portal público lee esto en el mismo navegador)
+  try {
+    localStorage.setItem(PORTAL_CFG_KEY, JSON.stringify(data));
+  } catch (e) {
+    console.warn('localStorage portal', e);
+    // Si supera cuota, guardar sin dataURL enormes no sirve; avisar
+    try {
+      const light = data.map(p => ({
+        ...p,
+        imagen_url: (p.imagen_url && p.imagen_url.length > 200000)
+          ? '' // no debería pasar tras compresión
+          : p.imagen_url
+      }));
+      localStorage.setItem(PORTAL_CFG_KEY, JSON.stringify(light));
+    } catch (e2) {
+      toast('⚠️ Almacenamiento lleno: libera espacio o usa imágenes más livianas');
+      throw e2;
+    }
+  }
+  // 2) sis_config (si hay sesión / permisos)
+  if (supabaseClient) {
+    try {
+      const payload = {
+        [CONFIG.col_config_clave]: PORTAL_CFG_KEY,
+        [CONFIG.col_config_valor]: data
+      };
+      // valor como JSON string si la columna es text
+      const { error } = await supabaseClient.from(CONFIG.tabla_config).upsert({
+        [CONFIG.col_config_clave]: PORTAL_CFG_KEY,
+        [CONFIG.col_config_valor]: JSON.stringify(data)
+      });
+      if (error) console.warn('sis_config portal', error.message || error);
+    } catch (e) {
+      console.warn('sis_config portal', e);
+    }
+  }
+}
+
 async function cargarPortalPublicaciones() {
   PORTAL_PUBS = [];
-  // 1) Tabla opcional portal_publicaciones
-  if (supabaseClient) {
+  // 1) localStorage primero (funciona en portal público sin login)
+  try {
+    const local = JSON.parse(localStorage.getItem(PORTAL_CFG_KEY) || '[]');
+    if (Array.isArray(local) && local.length) PORTAL_PUBS = local;
+  } catch (e) {}
+
+  // 2) Tabla opcional portal_publicaciones
+  if (supabaseClient && !PORTAL_PUBS.length) {
     try {
       const { data, error } = await supabaseClient
         .from('portal_publicaciones')
@@ -3837,36 +3885,33 @@ async function cargarPortalPublicaciones() {
           descripcion: r.descripcion || '',
           imagen_url: r.imagen_url || r.url || '',
           organo: r.organo || r.org || 'General',
+          rol: r.rol || '',
           orden: Number(r.orden) || 0,
           activo: r.activo !== false
         }));
       }
     } catch (e) { /* tabla aún no existe: ok */ }
   }
-  // 2) Fallback sis_config / localStorage
-  if (!PORTAL_PUBS.length) {
+  // 3) sis_config
+  if (supabaseClient && !PORTAL_PUBS.length) {
     try {
-      if (supabaseClient) {
-        const { data } = await supabaseClient.from(CONFIG.tabla_config)
-          .select(CONFIG.col_config_valor)
-          .eq(CONFIG.col_config_clave, PORTAL_CFG_KEY)
-          .maybeSingle();
-        const raw = data && data[CONFIG.col_config_valor];
-        if (raw) {
-          const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-          if (Array.isArray(parsed)) PORTAL_PUBS = parsed;
+      const { data } = await supabaseClient.from(CONFIG.tabla_config)
+        .select(CONFIG.col_config_valor)
+        .eq(CONFIG.col_config_clave, PORTAL_CFG_KEY)
+        .maybeSingle();
+      const raw = data && data[CONFIG.col_config_valor];
+      if (raw) {
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (Array.isArray(parsed) && parsed.length) {
+          PORTAL_PUBS = parsed;
+          try { localStorage.setItem(PORTAL_CFG_KEY, JSON.stringify(parsed)); } catch (e) {}
         }
       }
     } catch (e) {}
   }
-  if (!PORTAL_PUBS.length) {
-    try {
-      const local = JSON.parse(localStorage.getItem(PORTAL_CFG_KEY) || '[]');
-      if (Array.isArray(local)) PORTAL_PUBS = local;
-    } catch (e) {}
-  }
   renderPortalPublicaciones();
-  renderPortalAdminTabla();
+  try { renderPortalAdminTabla(); } catch (e) {}
+  try { renderPiezasAdmin(); } catch (e) {}
 }
 function renderPortalPublicaciones() {
   const host = document.getElementById('portalPorOrgano') || document.getElementById('portalGrid');
@@ -4098,7 +4143,15 @@ function piezasPreviewUrl() {
 }
 
 function candidatosHabilitados() {
-  return (D || []).filter(c => !c.enBlanco && typeof habil === 'function' && habil(c));
+  return (D || []).filter(c => {
+    if (c.enBlanco) return false;
+    const nom = String(c.pri?.nombre || c.nombre || '').toLowerCase();
+    if (/voto\s*en\s*blanco|en\s*blanco/.test(nom)) return false;
+    if (typeof habil === 'function' && !habil(c)) return false;
+    // Solo fórmulas reales de candidatos (con foto o nombre real)
+    if (!c.pri?.nombre) return false;
+    return true;
+  });
 }
 function piezasYaPublicadaCand(candId) {
   return (PORTAL_PUBS || []).some(p => String(p.candidato_id) === String(candId) && p.activo !== false);
