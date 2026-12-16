@@ -1522,6 +1522,31 @@ textarea.sf-in{min-height:110px;resize:vertical}
 #vPiezas input#pz_file{border:2px dashed #9fcbb0;background:#f3faf5;padding:22px 12px;border-radius:16px;cursor:pointer}
 .pz-folder-opt{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff6e8;border:1px solid #f7d29b;font-size:12.5px;line-height:1.4}
 
+/* ganadores / miniaturas / seguimiento / datos */
+@keyframes ganPulse{0%,100%{opacity:.55}50%{opacity:.78}}
+.portal-card.nogan{filter:grayscale(1);animation:pRise .6s cubic-bezier(.2,.8,.2,1) both,ganPulse 5.5s ease-in-out .8s infinite}
+.portal-card.nogan:hover{filter:grayscale(.3);animation:none;opacity:1}
+.portal-card.gan{border-color:#f7c948;box-shadow:0 0 0 2px rgba(247,201,72,.55),0 26px 50px -22px rgba(247,148,29,.55)}
+.pc-win{position:absolute;right:10px;bottom:10px;z-index:2;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:800;background:linear-gradient(135deg,#ffd75e,#f7941d);color:#3a2300}
+.gan-top{margin-bottom:26px}.gan-msg{margin:-2px 0 4px 18px;color:var(--p-mut);font-size:14px}
+.portal-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.portal-card-img{aspect-ratio:3/4;background:#06251b}
+.portal-card-img img{object-fit:contain;object-position:center}
+.pc-name{font-size:14px}.portal-card-body{padding:12px 12px 14px}
+#vPiezas .pz-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+#vPiezas .pz-card-img{aspect-ratio:1/1;background:#0a2a20}
+#vPiezas .pz-card-img img{object-fit:contain}
+#tbl{min-width:0;table-layout:auto}
+#tbl th,#tbl td{padding:8px 6px;font-size:12.5px;white-space:normal;word-break:break-word}
+#tbl th{font-size:11px;letter-spacing:.2px}
+#tbl .pn{min-width:0;gap:8px}
+#tbl .nv{min-width:0;font-size:12px;padding:5px 4px}
+#dlgDatos{border:none;border-radius:22px;padding:0;width:min(680px,94vw);max-height:90vh;overflow:auto}
+#dlgDatos::backdrop{background:rgba(4,26,18,.65);backdrop-filter:blur(4px)}
+#dlgDatos .dd-bd{padding:20px 26px 26px;font-size:13.5px;line-height:1.6;color:#2a4036}
+#dlgDatos h4{margin:16px 0 4px;color:#0B3B2C}
+.portal-foot a{color:inherit;text-decoration:underline;cursor:pointer;opacity:.9}
+
 </style>
 </head>
 <body class="logged-out">
@@ -1623,7 +1648,8 @@ document.addEventListener('DOMContentLoaded', function(){
   </section>
 
   <footer class="portal-foot">
-    © 2026 Universidad El Bosque · Sistema Integral de Elecciones · Registro Académico
+    © 2026 Universidad El Bosque · Sistema Integral de Elecciones · Registro Académico · Todos los derechos reservados<br>
+    <a onclick="portalAbrirDatos()">Tratamiento de datos personales</a> · <a onclick="portalAbrirDatos()">Derechos reservados</a>
   </footer>
 </div>
 
@@ -1663,6 +1689,22 @@ document.addEventListener('DOMContentLoaded', function(){
   <div class="df"><button class="btn" onclick="dlgPortalPub.close()">Cerrar</button></div>
 </dialog>
 
+<dialog id="dlgDatos">
+ <div class="rq-hd"><div><h3>🔒 Tratamiento de datos y derechos reservados</h3><p>Universidad El Bosque · Proceso electoral</p></div><button type="button" class="rq-x" onclick="dlgDatos.close()" aria-label="Cerrar">✕</button></div>
+ <div class="dd-bd">
+  <h4>Tratamiento de datos personales</h4>
+  <p>La Universidad El Bosque, como responsable, trata los datos personales que usted suministra (nombre, documento, correo, celular, rol, facultad y programa) conforme a la Ley 1581 de 2012 y sus decretos reglamentarios.</p>
+  <h4>Finalidad</h4>
+  <p>Gestionar el proceso electoral: atender y responder solicitudes radicadas en la mesa de servicio, validar requisitos, comunicar resultados e información del proceso por correo electrónico o WhatsApp, y generar reportes institucionales.</p>
+  <h4>Sus derechos</h4>
+  <p>Como titular puede conocer, actualizar y rectificar sus datos; solicitar prueba de la autorización; ser informado del uso que se les da; revocar la autorización o solicitar la supresión cuando proceda; y presentar quejas ante la Superintendencia de Industria y Comercio. Para ejercerlos, radique su solicitud en la mesa de servicio de este portal.</p>
+  <h4>Seguridad y conservación</h4>
+  <p>Los datos se usan solo para las finalidades indicadas, con acceso restringido al personal autorizado, y se conservan el tiempo necesario para el proceso y sus obligaciones institucionales.</p>
+  <h4>Derechos reservados</h4>
+  <p>© 2026 Universidad El Bosque. El diseño, los textos, las imágenes y la marca de este portal son de la Universidad o se usan con autorización. Queda prohibida su reproducción, distribución o modificación sin permiso previo y escrito.</p>
+ </div>
+</dialog>
+
 <dialog id="dlgSolicitud">
  <form onsubmit="portalEnviarSolicitud(event)" novalidate>
   <div class="rq-hd"><div><h3>✉️ Radicar una solicitud</h3><p>Mesa de servicio · Proceso electoral · Universidad El Bosque</p></div><button type="button" class="rq-x" onclick="dlgSolicitud.close()" aria-label="Cerrar">✕</button></div>
@@ -1680,7 +1722,7 @@ document.addEventListener('DOMContentLoaded', function(){
     <div class="sf-field sf-full"><label>Cuéntanos tu caso <i>*</i></label><textarea class="sf-in" id="rq_detalle" placeholder="Describe con detalle tu solicitud"></textarea></div>
    </div>
    <input class="sf-hp" id="rq_web" tabindex="-1" autocomplete="off" aria-hidden="true">
-   <label class="sf-consent"><input type="checkbox" id="rq_ok"><span>Autorizo a la Universidad El Bosque el tratamiento de mis datos personales para gestionar esta solicitud (Ley 1581 de 2012).</span></label>
+   <label class="sf-consent"><input type="checkbox" id="rq_ok"><span>Autorizo a la Universidad El Bosque el <a href="#" onclick="portalAbrirDatos();return false">tratamiento de mis datos personales</a> para gestionar esta solicitud (Ley 1581 de 2012).</span></label>
    <div class="sf-msg" id="rqMsg"></div>
    <button class="portal-btn portal-btn-hot sf-submit" id="rqBtn" type="submit">✉️ Enviar solicitud</button>
   </div>
@@ -2273,6 +2315,18 @@ document.addEventListener('DOMContentLoaded', function(){
    <p>Crea, organiza y publica imágenes del portal por órgano (consejos y comités).</p>
  </div>
  <div class="kpis" id="pzKpis"></div>
+ <div class="card" id="pzCierre" style="margin-bottom:16px">
+  <h3>🎉 Cierre del proceso</h3>
+  <p class="help" style="margin-top:0">Cuando haya ganadores, sincronízalos: en el portal público se mostrarán primero y los demás pasarán a gris suave. Aquí también generas las piezas y cartas de agradecimiento y felicitación.</p>
+  <div class="bar" style="flex-wrap:wrap;gap:8px">
+   <button class="btn sm" type="button" onclick="portalSyncGanadores()">🏆 Sincronizar ganadores con el portal</button>
+   <button class="btn p sm" type="button" onclick="cierrePieza('gracias')">🖼 Pieza: gracias a participantes</button>
+   <button class="btn p sm" type="button" onclick="cierrePieza('felicitacion')">🖼 Pieza: felicitación a ganadores</button>
+   <button class="btn sm" type="button" onclick="cierreCarta('gracias')">📄 Carta de agradecimiento</button>
+   <button class="btn sm" type="button" onclick="cierreCarta('felicitacion')">📄 Carta a ganadores</button>
+  </div>
+  <div id="cierrePrev" style="margin-top:12px"></div>
+ </div>
  <div class="pz-layout">
   <div class="card pz-form-card">
    <h3 id="pzFormTitle">Carga de piezas</h3>
@@ -4231,7 +4285,8 @@ function renderPortalPublicaciones() {
     return;
   }
   const grupos = {};
-  visibles.forEach(p => {
+  const hayGan = visibles.some(p => p.ganador);
+  (hayGan ? visibles.filter(p => !p.ganador) : visibles).forEach(p => {
     const k = p.organo || p.org || 'General';
     if (!grupos[k]) grupos[k] = {};
     const rol = p.rol || 'General';
@@ -4266,9 +4321,9 @@ function renderPortalPublicaciones() {
     const nombre = (partes.length > 1 ? partes.slice(0, -1).join(' · ') : partes[0]).trim();
     const cargo = ((partes.length > 1 ? partes[partes.length - 1] : '') || p.rol || '').trim();
     const delay = Math.min(n++, 12) * 55;
-    return `<article class="portal-card${extra ? ' has-folder' : ''}" style="animation-delay:${delay}ms" ${i >= 0 ? `onclick="portalLightboxAbrir(${i})"` : ''}>
+    return `<article class="portal-card${extra ? ' has-folder' : ''}${hayGan ? (p.ganador ? ' gan' : (p.candidato_id ? ' nogan' : '')) : ''}" style="animation-delay:${delay}ms" ${i >= 0 ? `onclick="portalLightboxAbrir(${i})"` : ''}>
       <div class="portal-card-img">
-        ${src ? `<img src="${src.startsWith('data:') ? src : esc(src)}" alt="${esc(nombre)}" loading="lazy" onerror="this.style.opacity=.25"><span class="pc-zoom">🔍</span>${extra ? `<span class="pc-folder">📁 ${imgs.length}</span>` : ''}`
+        ${src ? `<img src="${src.startsWith('data:') ? src : esc(src)}" alt="${esc(nombre)}" loading="lazy" onerror="this.style.opacity=.25"><span class="pc-zoom">🔍</span>${p.ganador ? '<span class="pc-win">🏆 Ganador/a</span>' : ''}${extra ? `<span class="pc-folder">📁 ${imgs.length}</span>` : ''}`
           : `<div class="pc-noimg">👤</div>`}
       </div>
       <div class="portal-card-body">
@@ -4297,7 +4352,9 @@ function renderPortalPublicaciones() {
     if (parts.length > 1 && parts[0] === (p.organo || '')) return parts[1];
     return 'Facultad sin especificar';
   };
-  host.innerHTML = keys.map(org => {
+  const gansHtml = hayGan ? (() => { const g = visibles.filter(p => p.ganador), por = {}; g.forEach(p => { const k = p.organo || 'General'; (por[k] = por[k] || []).push(p); });
+    return `<div class="org-block gan-top"><h4 class="org-title">🏆 Ganadores del proceso <span class="cnt">${g.length}</span></h4><p class="gan-msg">¡Felicitaciones! Gracias a todas las personas que participaron.</p>${Object.keys(por).map(k => `<div class="rol-label">${esc(k)}</div><div class="portal-grid">${por[k].map(tarjeta).join('')}</div>`).join('')}</div>`; })() : '';
+  host.innerHTML = gansHtml + keys.map(org => {
     const todasOrg = Object.values(grupos[org]).flat();
     const cnt = todasOrg.length;
     let cuerpo;
@@ -4358,7 +4415,12 @@ async function portalEnviarSolicitud(ev) {
     '¿Que vas a reportar hoy?': g('rq_motivo'), 'reportar novedades o incidencias': g('rq_detalle'), Rol: g('rq_rol'), Facultad: g('rq_fac'), Programas: g('rq_prog'),
     'Correo institucional': g('rq_correo'), 'Celular principal': g('rq_cel'), Canales: 'Portal', Origen: 'portal' };
   btn.disabled = true; btn.textContent = '⏳ Enviando…'; msg.className = 'sf-msg';
-  const { error } = await supabaseClient.from('soporte_forms').insert({ forms_id: rad, payload });
+  let { error } = await supabaseClient.from('soporte_forms').insert({ forms_id: rad, payload });
+  if (error) {
+    console.warn('soporte_forms', error);
+    const r2 = await supabaseClient.from(CONFIG.tabla_config).upsert({ [CONFIG.col_config_clave]: 'soporte_portal:' + rad, [CONFIG.col_config_valor]: JSON.stringify(payload) });
+    error = r2.error || null;
+  }
   if (error) { console.warn(error); btn.disabled = false; btn.textContent = '✉️ Enviar solicitud'; return bad('No pudimos radicar tu solicitud. Detalle técnico: ' + (error.message || error.code || 'error desconocido') + (error.code ? ' [' + error.code + ']' : '')); }
   localStorage.setItem('rq_last', Date.now());
   const mail = false; /* correo en pausa: se conectará después */
@@ -4830,6 +4892,55 @@ function renderPiezasKpis() {
     + kpiCard('Candidatos con pieza', fmt(cub), fmt(hab.length), pc(cub, hab.length), 'de los habilitados', 't', 'users')
     + kpiCard('Peso de imágenes', mb.toFixed(1) + ' MB', null, Math.min(100, pc(mb, 4.5)), 'del límite aprox. (4,5 MB)', mb > 3.8 ? 'r' : 'k', 'chart');
 }
+
+async function portalSyncGanadores(silencioso) {
+  let n = 0;
+  (PORTAL_PUBS || []).forEach(p => {
+    if (!p.candidato_id) return;
+    const c = (typeof D !== 'undefined' ? D : []).find(x => String(x.id) === String(p.candidato_id)); if (!c) return;
+    if (!!p.ganador !== !!c.gan) { p.ganador = !!c.gan; n++; }
+  });
+  if (n) { try { await portalGuardarPubsPersistencia(); } catch (e) {} renderPortalPublicaciones(); try { renderPiezasAdmin(); } catch (e) {} }
+  if (!silencioso) toast(n ? '🏆 Portal actualizado (' + n + ' cambio/s)' : 'Sin cambios: el portal ya refleja los ganadores');
+  return n;
+}
+function cierrePieza(tipo) {
+  const gan = tipo === 'felicitacion', W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#0B3B2C'); g.addColorStop(1, gan ? '#0B7A4B' : '#145a3f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(247,148,29,.18)'; x.beginPath(); x.arc(W - 60, 120, 300, 0, 7); x.fill();
+  x.fillStyle = 'rgba(124,203,54,.15)'; x.beginPath(); x.arc(80, H - 80, 360, 0, 7); x.fill();
+  x.textAlign = 'center'; x.fillStyle = '#c6ed6e'; x.font = '800 34px sans-serif'; x.fillText('ELECCIONES · UNIVERSIDAD EL BOSQUE', W / 2, 150);
+  x.font = '170px sans-serif'; x.fillText(gan ? '🏆' : '💚', W / 2, 390);
+  x.fillStyle = '#fff'; x.font = '800 84px sans-serif';
+  (gan ? ['¡Felicitaciones', 'a nuestros ganadores!'] : ['¡Gracias', 'por participar!']).forEach((t, i) => x.fillText(t, W / 2, 560 + i * 100));
+  x.font = '500 40px sans-serif'; x.fillStyle = '#e4f6ea';
+  (gan ? ['Su elección es un compromiso con la comunidad.', 'Próximamente recibirán información', 'por correo electrónico o WhatsApp.'] : ['Gracias a las personas candidatas,', 'votantes y equipos que hicieron posible', 'este proceso electoral.']).forEach((t, i) => x.fillText(t, W / 2, 850 + i * 62));
+  x.fillStyle = '#F7941D'; x.fillRect(W / 2 - 80, 1110, 160, 8);
+  x.fillStyle = '#c6ed6e'; x.font = '700 30px sans-serif'; x.fillText('Registro y Control Académico', W / 2, 1190);
+  x.fillStyle = '#9fcbb0'; x.font = '24px sans-serif'; x.fillText('© 2026 Universidad El Bosque · Todos los derechos reservados', W / 2, 1260);
+  const url = c.toDataURL('image/jpeg', 0.88); window._cierreUrl = { url, tipo };
+  $('cierrePrev').innerHTML = `<img src="${url}" alt="" style="width:220px;border-radius:14px;box-shadow:0 12px 30px -14px rgba(0,0,0,.5);display:block;margin-bottom:8px"><div class="bar"><a class="btn sm" download="pieza-${tipo}.jpg" href="${url}">⬇ Descargar</a><button class="btn p sm" type="button" onclick="cierrePublicar()">📢 Publicar en el portal</button></div>`;
+}
+async function cierrePublicar() {
+  const u = window._cierreUrl; if (!u) return;
+  if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
+  PORTAL_PUBS.push({ id: uid(), titulo: u.tipo === 'felicitacion' ? 'Felicitaciones a los ganadores' : 'Gracias por participar', descripcion: '', imagen_url: u.url, organo: 'General', rol: '', facultad: '', orden: 0, activo: true });
+  await portalGuardarPubsPersistencia(); renderPiezasAdmin(); renderPortalPublicaciones(); toast('✅ Pieza publicada en el portal');
+}
+function cierreCarta(tipo) {
+  const gan = tipo === 'felicitacion', hoy = new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
+  const ws = (typeof D !== 'undefined' ? D : []).filter(c => c.gan && !c.enBlanco);
+  const lista = gan && ws.length ? '<ul>' + ws.map(c => `<li><b>${esc(c.pri?.nombre || '')}</b> — ${esc(c.org || '')} · ${esc(c.rol || '')}${c.fac && c.fac !== 'N/A' ? ' · ' + esc(c.fac) : ''}</li>`).join('') + '</ul>' : '';
+  const cuerpo = gan
+    ? `<p>Con gran satisfacción les felicitamos por haber sido elegidos para representar a su estamento en el proceso electoral de la Universidad El Bosque. Su elección refleja la confianza de la comunidad y es un compromiso con la participación y el diálogo institucional.</p>${lista}<p>Próximamente recibirán información sobre los siguientes pasos por correo electrónico o WhatsApp.</p>`
+    : `<p>La Universidad El Bosque agradece a todas las personas que participaron en el proceso electoral: candidatas y candidatos, votantes y equipos de apoyo. Su compromiso hizo posible un proceso transparente y participativo.</p><p>Los invitamos a seguir vinculados a la vida institucional. Cualquier novedad será informada por los canales oficiales.</p>`;
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:12pt;line-height:1.6;color:#222}h2{color:#0B3B2C}</style></head><body><p>Bogotá D. C., ${hoy}</p><h2>${gan ? 'Felicitaciones a los ganadores' : 'Agradecimiento a los participantes'}</h2><p>${gan ? 'Señoras y señores ganadores del proceso electoral' : 'Señoras y señores participantes del proceso electoral'}</p>${cuerpo}<p>Cordialmente,</p><p><b>Dirección de Registro y Control Académico</b><br>Universidad El Bosque</p><hr><p style="font-size:9pt;color:#666">© 2026 Universidad El Bosque. Todos los derechos reservados. Sus datos personales se tratan conforme a la Ley 1581 de 2012.</p></body></html>`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' }));
+  a.download = gan ? 'Carta_felicitacion_ganadores.doc' : 'Carta_agradecimiento_participantes.doc'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('📄 Carta generada (se abre en Word)');
+}
+function portalAbrirDatos() { const d = document.getElementById('dlgDatos'); if (d) d.showModal(); }
 function piezasEditar(id) {
   const p = (PORTAL_PUBS || []).find(x => String(x.id) === String(id));
   if (!p) return;
@@ -5878,7 +5989,7 @@ function tab(n) {
     const el = $(id); if (el) el.classList.toggle('hide', i + 1 !== n);
     const nav = $('n' + (i + 1)); if (nav) nav.classList.toggle('on', i + 1 === n);
   });
-  if (n === 11) { try { cargarPortalPublicaciones().then(() => { renderPiezasAdmin(); try { const dl = $('pzFacList'); if (dl) dl.innerHTML = [...new Set((D || []).map(c => c.fac).filter(Boolean))].sort().map(f => `<option value="${esc(f)}">`).join(''); } catch (e) {} }); } catch (e) {} }
+  if (n === 11) { try { cargarPortalPublicaciones().then(() => { try { portalSyncGanadores(true); } catch (e) {} renderPiezasAdmin(); try { const dl = $('pzFacList'); if (dl) dl.innerHTML = [...new Set((D || []).map(c => c.fac).filter(Boolean))].sort().map(f => `<option value="${esc(f)}">`).join(''); } catch (e) {} }); } catch (e) {} }
   if (n === 12) { try { renderDirectorioCandidatos(); } catch (e) {} }
   if (n === 1) { try { if (esAdm() || esAprobadorCron()) cargarUsuariosDeSupabase().then(() => renderCronAprobacion()); } catch(e) {} }
   if (n === 1 /*cron*/) aplicarVistaCron();
@@ -7018,6 +7129,7 @@ function toggleGanador(id, isChecked) {
     if (ganadorExistente) { toast(`⚠️ Ya hay un ganador para este cargo: ${ganadorExistente.pri.nombre}.`, 5000); listaGan(); return; }
   }
   candidato.gan = isChecked;
+  try { portalSyncGanadores(true); } catch (e) {}
   save(); listaGan();
 }
 function setV(id, k, v) {
@@ -9600,19 +9712,25 @@ function _htmlTablesToObjects(html) {
    Solo se agregan casos NUEVOS: nunca se pisan los cambios hechos aquí (gestor, estado, observaciones). */
 async function traerSoporteForms(silencioso) {
   if (!supabaseClient) return { count: 0, actualizados: 0 };
-  const { data, error } = await supabaseClient.from('soporte_forms').select('forms_id,payload,created_at').order('created_at', { ascending: true }).limit(2000);
-  if (error) { if (silencioso) { console.warn('soporte_forms', error.message); return { count: 0, actualizados: 0 }; } throw error; }
   const ign = new Set((APP_SETTINGS.sopIgnorados || []).map(String));
   const rows = [];
-  (data || []).forEach(r => {
-    let p = r.payload;
+  const add = (p, fid, creado) => {
     if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { return; } }
     p = Object.assign({}, p || {});
-    if (!p.Id && !p.ID && r.forms_id) p.Id = r.forms_id;
-    if (!p['Hora de finalización'] && !p['Hora de inicio'] && r.created_at) p['Hora de finalización'] = r.created_at;
+    if (!p.Id && !p.ID && fid) p.Id = fid;
+    if (!p['Hora de finalización'] && !p['Hora de inicio'] && creado) p['Hora de finalización'] = creado;
     if (ign.has(String(p.Id || p.ID || ''))) return;
     rows.push(p);
-  });
+  };
+  try {
+    const { data, error } = await supabaseClient.from('soporte_forms').select('forms_id,payload,created_at').order('created_at', { ascending: true }).limit(2000);
+    if (error) console.warn('soporte_forms', error.message); else (data || []).forEach(r => add(r.payload, r.forms_id, r.created_at));
+  } catch (e) { console.warn('soporte_forms', e); }
+  /* Solicitudes radicadas desde el portal público (una fila por radicado en sis_config) */
+  try {
+    const { data } = await supabaseClient.from(CONFIG.tabla_config).select(CONFIG.col_config_clave + ',' + CONFIG.col_config_valor).like(CONFIG.col_config_clave, 'soporte_portal:%').limit(2000);
+    (data || []).forEach(r => add(r[CONFIG.col_config_valor], String(r[CONFIG.col_config_clave]).slice(15), null));
+  } catch (e) { console.warn('soporte_portal', e); }
   return _importarFilasSoporte(rows, 'power-automate', { soloNuevos: true });
 }
 async function refrescarSoportesDesdeServidor() {
