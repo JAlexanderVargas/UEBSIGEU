@@ -2035,10 +2035,10 @@ document.addEventListener('DOMContentLoaded', function(){
  </div>
  <div class="pz-layout">
   <div class="card pz-form-card">
-   <h3 id="pzFormTitle">Nueva pieza</h3>
+   <h3 id="pzFormTitle">Carga de piezas</h3>
+   <p class="help" style="margin-top:0">La imagen ya trae el diseño. Solo indica <b>órgano</b> y <b>rol</b>. Puedes subir <b>varias a la vez</b>.</p>
    <div class="grid" style="grid-template-columns:1fr">
-    <div><label>Título</label><input class="in" id="pz_titulo" placeholder="Ej. Apertura de inscripciones"></div>
-    <div><label>Órgano / sección del portal</label>
+    <div><label>Órgano / consejo o comité</label>
       <select class="in" id="pz_organo">
         <option value="General">General / Institucional</option>
         <option>Consejo de Facultad</option>
@@ -2047,31 +2047,33 @@ document.addEventListener('DOMContentLoaded', function(){
         <option>Comité de Posgrado</option>
       </select>
     </div>
-    <div class="r2">
-      <div><label>Orden</label><input class="in" id="pz_orden" type="number" value="1" min="0"></div>
-      <div><label>Estado</label>
-        <select class="in" id="pz_activo"><option value="true">Publicada</option><option value="false">Borrador / oculta</option></select>
-      </div>
+    <div><label>Rol</label>
+      <select class="in" id="pz_rol">
+        <option value="">— Sin rol / general —</option>
+        <option>Estudiante</option>
+        <option>Docente</option>
+        <option>Egresado</option>
+      </select>
+    </div>
+    <div><label>Estado</label>
+      <select class="in" id="pz_activo"><option value="true">Publicada</option><option value="false">Borrador / oculta</option></select>
     </div>
     <div>
-      <label>Imagen (JPG o PNG)</label>
-      <input class="in" id="pz_file" type="file" accept="image/jpeg,image/png,image/jpg,image/webp" onchange="piezasCargarArchivo(this)">
-      <p class="help" style="margin:6px 0 0">Carga el archivo desde tu computador. Máx. recomendado ~1.5 MB.</p>
+      <label>Imágenes JPG / PNG (una o varias)</label>
+      <input class="in" id="pz_file" type="file" accept="image/jpeg,image/png,image/jpg,image/webp" multiple onchange="piezasCargaMasiva(this)">
+      <p class="help" style="margin:6px 0 0">Selecciona varios archivos y se publicarán juntos en el órgano y rol elegidos.</p>
     </div>
-    <div>
-      <label>URL (opcional, si ya la tienes)</label>
-      <input class="in" id="pz_url" placeholder="https://… o se llena al subir el archivo" oninput="piezasPreviewUrl()">
-    </div>
-    <div><label>Descripción</label>
-      <input class="in" id="pz_desc" placeholder="Texto breve que se verá en el portal">
-    </div>
+    <input type="hidden" id="pz_url">
+    <input type="hidden" id="pz_titulo">
+    <input type="hidden" id="pz_desc">
+    <input type="hidden" id="pz_orden" value="1">
    </div>
-   <div class="pz-preview" id="pzPreview"><span>Vista previa de la imagen</span></div>
+   <div id="pzBatchPreview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:10px"></div>
    <div class="bar" style="margin-top:12px">
-     <button class="btn p" type="button" onclick="piezasGuardar()">💾 Guardar pieza</button>
+     <button class="btn p" type="button" id="pzBtnGuardarLote" onclick="piezasGuardarLote()" disabled>💾 Publicar imágenes cargadas</button>
      <button class="btn" type="button" onclick="piezasLimpiarForm()">Limpiar</button>
    </div>
-   <p class="help" style="margin-bottom:0">También puedes generar piezas automáticamente desde <b>candidatos habilitados</b> (con su foto y datos).</p>
+   <p class="help" style="margin-bottom:0">También puedes vincular fotos a <b>candidatos habilitados</b> en la galería de la derecha.</p>
   </div>
   <div class="card pz-list-card">
    <div class="bar" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -2081,13 +2083,19 @@ document.addEventListener('DOMContentLoaded', function(){
    <div id="pzCandsHabil" class="pz-grid" style="margin-bottom:16px"></div>
    <div class="bar" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
      <h3 style="margin:0">Galería de piezas publicadas</h3>
-     <select class="in" id="pz_filtro_org" onchange="renderPiezasAdmin()" style="width:200px">
+     <select class="in" id="pz_filtro_org" onchange="renderPiezasAdmin()" style="width:180px">
        <option value="">Todos los órganos</option>
        <option value="General">General</option>
        <option>Consejo de Facultad</option>
        <option>Consejo Directivo</option>
        <option>Consejo Académico</option>
        <option>Comité de Posgrado</option>
+     </select>
+     <select class="in" id="pz_filtro_rol" onchange="renderPiezasAdmin()" style="width:150px">
+       <option value="">Todos los roles</option>
+       <option>Estudiante</option>
+       <option>Docente</option>
+       <option>Egresado</option>
      </select>
    </div>
    <div class="pz-stats" id="pzStats"></div>
@@ -3873,43 +3881,54 @@ function renderPortalPublicaciones() {
   const grupos = {};
   visibles.forEach(p => {
     const k = p.organo || p.org || 'General';
-    if (!grupos[k]) grupos[k] = [];
-    grupos[k].push(p);
+    if (!grupos[k]) grupos[k] = {};
+    const rol = p.rol || 'General';
+    if (!grupos[k][rol]) grupos[k][rol] = [];
+    grupos[k][rol].push(p);
   });
-  const keys = [...new Set([...ordenOrg, ...Object.keys(grupos)])].filter(k => grupos[k] && grupos[k].length);
-  host.innerHTML = keys.map(org => `
-    <div style="margin-bottom:22px">
-      <h4 style="margin:0 0 12px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px">
+  const keys = [...new Set([...ordenOrg, ...Object.keys(grupos)])].filter(k => grupos[k]);
+  host.innerHTML = keys.map(org => {
+    const roles = grupos[org];
+    const total = Object.values(roles).reduce((n, a) => n + a.length, 0);
+    const roleOrder = ['Estudiante', 'Docente', 'Egresado', 'General'];
+    const roleKeys = [...new Set([...roleOrder, ...Object.keys(roles)])].filter(r => roles[r] && roles[r].length);
+    return `<div style="margin-bottom:26px">
+      <h4 style="margin:0 0 12px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px">
         <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#6CBE28"></span>
         ${esc(org)}
-        <span style="font-size:12px;font-weight:600;opacity:.7">(${grupos[org].length})</span>
+        <span style="font-size:12px;font-weight:600;opacity:.7">(${total})</span>
       </h4>
-      <div class="portal-grid">
-        ${grupos[org].map(p => `
-          <article class="portal-card">
-            <div class="portal-card-img">
-              ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="${esc(p.titulo || '')}" loading="lazy" onerror="this.style.opacity=.3">`
-                : `<div style="display:grid;place-items:center;height:100%;opacity:.5">🖼️</div>`}
-            </div>
-            <div class="portal-card-body">
-              <h4>${esc(p.titulo || 'Sin título')}</h4>
-              <p>${esc(p.descripcion || '')}</p>
-            </div>
-          </article>`).join('')}
-      </div>
-    </div>`).join('');
+      ${roleKeys.map(rol => `
+        <div style="margin:0 0 16px 8px">
+          <div style="font-size:13px;font-weight:800;opacity:.9;margin-bottom:8px">${esc(rol === 'General' ? 'Piezas' : 'Rol: ' + rol)}</div>
+          <div class="portal-grid">
+            ${roles[rol].map(p => `
+              <article class="portal-card">
+                <div class="portal-card-img">
+                  ${p.imagen_url ? `<img src="${p.imagen_url.startsWith('data:') ? p.imagen_url : esc(p.imagen_url)}" alt="" loading="lazy" onerror="this.style.opacity=.3">`
+                    : `<div style="display:grid;place-items:center;height:100%;opacity:.5">🖼️</div>`}
+                </div>
+              </article>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>`;
+  }).join('');
 }
 function piezasLimpiarForm() {
   window._pzEditId = null;
   window._pzCandId = null;
+  window._pzLote = [];
   if ($('pz_titulo')) $('pz_titulo').value = '';
   if ($('pz_desc')) $('pz_desc').value = '';
   if ($('pz_url')) $('pz_url').value = '';
   if ($('pz_orden')) $('pz_orden').value = 1;
   if ($('pz_activo')) $('pz_activo').value = 'true';
   if ($('pz_organo')) $('pz_organo').value = 'General';
-  if ($('pzFormTitle')) $('pzFormTitle').textContent = 'Nueva pieza';
-  piezasPreviewUrl();
+  if ($('pz_rol')) $('pz_rol').value = '';
+  if ($('pz_file')) $('pz_file').value = '';
+  if ($('pzBatchPreview')) $('pzBatchPreview').innerHTML = '';
+  if ($('pzBtnGuardarLote')) $('pzBtnGuardarLote').disabled = true;
+  if ($('pzFormTitle')) $('pzFormTitle').textContent = 'Carga de piezas';
 }
 async function piezasGuardar() {
   if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso para publicar'); return; }
@@ -3937,53 +3956,119 @@ async function piezasGuardar() {
   toast('✅ Pieza guardada · visible en el portal si está publicada');
 }
 
-async function piezasCargarArchivo(input) {
-  const file = input && input.files && input.files[0];
-  if (!file) return;
-  const okType = /image\/(jpeg|jpg|png|webp)/i.test(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name);
-  if (!okType) { toast('Solo se permiten imágenes JPG o PNG'); input.value = ''; return; }
-  // ~1.8MB soft limit before compress attempt
-  try {
-    const dataUrl = await piezasFileToDataUrl(file);
-    if ($('pz_url')) $('pz_url').value = dataUrl;
-    piezasPreviewUrl();
-    toast('✅ Imagen cargada');
-  } catch (e) {
-    console.error(e);
-    toast('No se pudo leer el archivo');
-  }
-}
-function piezasFileToDataUrl(file) {
+
+/** Limpia metadatos y comprime: redibuja en canvas → JPEG liviano */
+function piezasFileToDataUrl(file, maxW, quality) {
+  maxW = maxW || 1200;
+  quality = quality == null ? 0.7 : quality;
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
-      const raw = reader.result;
-      // Comprimir si es muy grande (> 1.2MB en base64 aprox)
-      if (typeof raw === 'string' && raw.length > 1.2e6) {
-        piezasComprimirDataUrl(raw, 0.72, 1400).then(resolve).catch(() => resolve(raw));
-      } else resolve(raw);
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        let out = canvas.toDataURL('image/jpeg', quality);
+        // Si aún es muy grande, bajar calidad
+        if (out.length > 900000) out = canvas.toDataURL('image/jpeg', 0.55);
+        if (out.length > 900000) out = canvas.toDataURL('image/jpeg', 0.4);
+        resolve(out);
+      };
+      img.onerror = () => reject(new Error('Imagen inválida'));
+      img.src = reader.result;
     };
-    reader.onerror = () => reject(reader.error || new Error('read fail'));
+    reader.onerror = () => reject(reader.error || new Error('No se pudo leer'));
     reader.readAsDataURL(file);
   });
 }
-function piezasComprimirDataUrl(dataUrl, quality, maxW) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      let w = img.width, h = img.height;
-      if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
-      const canvas = document.createElement('canvas');
-      canvas.width = w; canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-      try {
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      } catch (e) { reject(e); }
-    };
-    img.onerror = reject;
-    img.src = dataUrl;
+async function piezasCargarArchivo(input) {
+  return piezasCargaMasiva(input);
+}
+window._pzLote = [];
+async function piezasCargaMasiva(input) {
+  const files = input && input.files ? [...input.files] : [];
+  if (!files.length) return;
+  const box = $('pzBatchPreview');
+  const btn = $('pzBtnGuardarLote');
+  if (box) box.innerHTML = '<div style="grid-column:1/-1;font-size:13px;color:var(--mut)">Procesando ' + files.length + ' imagen(es)…</div>';
+  if (btn) btn.disabled = true;
+  window._pzLote = [];
+  let ok = 0, fail = 0;
+  for (const file of files) {
+    const okType = /image\/(jpeg|jpg|png|webp)/i.test(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name || '');
+    if (!okType) { fail++; continue; }
+    try {
+      const dataUrl = await piezasFileToDataUrl(file);
+      const name = (file.name || 'pieza').replace(/\.[^.]+$/, '');
+      window._pzLote.push({
+        titulo: name,
+        imagen_url: dataUrl,
+        nombreArchivo: file.name
+      });
+      ok++;
+    } catch (e) {
+      console.error(e);
+      fail++;
+    }
+  }
+  if (box) {
+    if (!window._pzLote.length) {
+      box.innerHTML = '<div style="grid-column:1/-1;color:#c0392b;font-size:13px">No se pudo procesar ninguna imagen</div>';
+    } else {
+      box.innerHTML = window._pzLote.map((p, i) =>
+        `<div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff">
+          <img src="${p.imagen_url}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
+          <div style="padding:4px 6px;font-size:10px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.titulo)}</div>
+        </div>`
+      ).join('');
+    }
+  }
+  if (btn) btn.disabled = !window._pzLote.length;
+  toast((ok ? '✅ ' + ok + ' imagen(es) listas' : '') + (fail ? ' · ' + fail + ' no válidas' : ''));
+}
+async function piezasGuardarLote() {
+  if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
+  const lote = window._pzLote || [];
+  if (!lote.length) { toast('Carga al menos una imagen'); return; }
+  const organo = ($('pz_organo')?.value || 'General');
+  const rol = ($('pz_rol')?.value || '');
+  const activo = $('pz_activo')?.value !== 'false';
+  if (!Array.isArray(PORTAL_PUBS)) PORTAL_PUBS = [];
+  const baseOrden = PORTAL_PUBS.length;
+  lote.forEach((p, i) => {
+    PORTAL_PUBS.push({
+      id: uid(),
+      titulo: p.titulo || ('Pieza ' + (i + 1)),
+      descripcion: rol ? ('Rol: ' + rol) : '',
+      imagen_url: p.imagen_url,
+      organo,
+      rol,
+      orden: baseOrden + i + 1,
+      activo
+    });
   });
+  try {
+    await portalGuardarPubsPersistencia();
+  } catch (e) {
+    console.error(e);
+    toast('⚠️ Guardado local OK; revisa sincronización si falla el servidor (imágenes muy pesadas)');
+  }
+  window._pzLote = [];
+  if ($('pz_file')) $('pz_file').value = '';
+  if ($('pzBatchPreview')) $('pzBatchPreview').innerHTML = '';
+  if ($('pzBtnGuardarLote')) $('pzBtnGuardarLote').disabled = true;
+  renderPiezasAdmin();
+  renderPortalPublicaciones();
+  toast('✅ ' + lote.length + ' pieza(s) publicadas en «' + organo + '»' + (rol ? ' · ' + rol : ''));
+}
+function piezasPreviewUrl() {
+  /* compat */
 }
 async function piezasSubirFotoCandidato(id, input) {
   const file = input && input.files && input.files[0];
@@ -4189,12 +4274,14 @@ function renderPiezasAdmin() {
   const tb = $('tablaPiezas');
   if (!tb) return;
   const fil = ($('pz_filtro_org')?.value || '');
+  const filRol = ($('pz_filtro_rol')?.value || '');
   let list = [...(PORTAL_PUBS || [])].sort((a, b) => (a.orden || 0) - (b.orden || 0));
   const all = PORTAL_PUBS || [];
   const pub = all.filter(p => p.activo !== false).length;
+  if (fil) list = list.filter(p => (p.organo || 'General') === fil);
+  if (filRol) list = list.filter(p => (p.rol || '') === filRol);
   const st = $('pzStats');
   if (st) st.innerHTML = `<div class="pz-stat"><b>${all.length}</b> total</div><div class="pz-stat"><b>${pub}</b> publicadas</div><div class="pz-stat"><b>${all.length - pub}</b> ocultas</div><div class="pz-stat"><b>${list.length}</b> visibles filtro</div>`;
-  if (fil) list = list.filter(p => (p.organo || 'General') === fil);
   if (!list.length) {
     tb.innerHTML = '<div class="portal-empty" style="grid-column:1/-1;color:var(--mut)">Sin piezas con este filtro. Crea la primera en el formulario.</div>';
     return;
@@ -4208,7 +4295,7 @@ function renderPiezasAdmin() {
         ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" onerror="this.style.opacity=.25">` : ''}
       </div>
       <div class="pz-card-body">
-        <div style="font-size:11px;font-weight:800;color:#0B7A4B">${esc(p.organo || 'General')} · orden ${esc(p.orden)}</div>
+        <div style="font-size:11px;font-weight:800;color:#0B7A4B">${esc(p.organo || 'General')}${p.rol ? ' · ' + esc(p.rol) : ''} · #${esc(p.orden)}</div>
         ${vinculo}
         <h4>${esc(p.titulo || 'Sin título')}</h4>
         <p>${esc(p.descripcion || 'Sin descripción')}</p>
