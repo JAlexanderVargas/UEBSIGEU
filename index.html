@@ -1742,6 +1742,48 @@ body.pp-open{overflow:hidden}
 #portalLbInfo small{display:block;font-size:11.5px;color:#cfe6d9}
 #portalLbInfo.flash{animation:lbInfo .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes lbInfo{from{opacity:0;transform:translateX(-50%) translateY(-14px)}to{opacity:1;transform:translateX(-50%)}}
+/* ===== Usuarios: interfaz pro ===== */
+#dlgUsuarios .usr-panel{
+  background:linear-gradient(180deg,#ffffff 0%,#f6fbf8 100%);
+  border:1px solid #d5e8dc;
+  border-radius:18px;
+  box-shadow:0 10px 28px -18px rgba(11,59,44,.35);
+  padding:16px 16px 14px;
+}
+#dlgUsuarios .usr-stats{
+  display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px;
+}
+#dlgUsuarios .usr-stats .kpi{
+  background:#fff;border:1px solid #d9e9df;border-radius:14px;
+  padding:10px 14px;min-width:110px;
+  box-shadow:0 6px 16px -12px rgba(11,59,44,.3);
+}
+#dlgUsuarios .usr-stats .kpi b{display:block;font-size:18px;color:#0B7A4B;line-height:1.1}
+#dlgUsuarios .usr-stats .kpi span{font-size:11.5px;color:#5f7368;font-weight:600}
+#dlgUsuarios .usr-filters{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  background:#eef7f1;border:1px solid #d5e8dc;border-radius:14px;padding:10px;
+  margin-bottom:12px;
+}
+#dlgUsuarios .tbl-pro thead th{
+  background:linear-gradient(180deg,#0B3B2C,#0d4a37)!important;color:#fff!important;
+  font-size:11.5px;letter-spacing:.3px;border:none;
+}
+#dlgUsuarios .tbl-pro tbody tr:hover td{background:#e8f6ee}
+#dlgUsuarios .u-act .ic{
+  width:32px;height:32px;border-radius:10px;border:1px solid #d5e8dc;
+  background:#fff;display:inline-flex;align-items:center;justify-content:center;
+  transition:transform .15s,box-shadow .15s,background .15s;
+}
+#dlgUsuarios .u-act .ic:hover{
+  transform:translateY(-1px);box-shadow:0 8px 16px -10px rgba(11,59,44,.45);background:#f3faf5;
+}
+#dlgUsuarios .tag.r{background:#fde8e6;color:#9b2c2c}
+#dlgUsuarios .tag.o{background:#fff3e0;color:#b35a06}
+#dlgUsuarios .tag.g{background:#e6f6ec;color:#0B7A4B}
+#dlgUsuarios .tag.p{background:#ede7f6;color:#5e35b1}
+#dlgUsuarios .tag.b{background:#e3f2fd;color:#1565c0}
+#dlgUsuarios .tag.t{background:#e0f7fa;color:#00695c}
 </style>
 </head>
 <body class="logged-out">
@@ -2576,9 +2618,9 @@ document.addEventListener('DOMContentLoaded', function(){
       <select class="in" id="pz_activo"><option value="true">Publicada</option><option value="false">Borrador / oculta</option></select>
     </div>
     <div>
-      <label>Imágenes JPG / PNG o un ZIP (una o varias)</label>
-      <input class="in" id="pz_file" type="file" accept="image/jpeg,image/png,image/jpg,image/webp,.zip,application/zip,application/x-zip-compressed" multiple onchange="piezasCargaMasiva(this)">
-      <p class="help" style="margin:6px 0 0">Sube imágenes sueltas o un <b>ZIP</b>: se descomprime aquí y cada imagen se optimiza (formato WebP, ≈450 KB máx.) más una miniatura para la galería. En el ZIP, cada <b>subcarpeta = un candidato</b> con varias piezas de campaña; si el nombre de la carpeta o del archivo coincide con el nombre o documento de una fórmula del seguimiento, se vincula sola (órgano, rol y facultad incluidos).</p>
+      <label>Imágenes JPG / PNG o comprimido ZIP / RAR / 7Z</label>
+      <input class="in" id="pz_file" type="file" accept="image/jpeg,image/png,image/jpg,image/webp,.zip,.rar,.7z,application/zip,application/x-zip-compressed,application/x-rar-compressed,application/vnd.rar,application/x-7z-compressed" multiple onchange="piezasCargaMasiva(this)">
+      <p class="help" style="margin:6px 0 0">Sube imágenes sueltas o un archivo <b>ZIP</b> (recomendado): se descomprime aquí y cada imagen se optimiza automáticamente (WebP/JPEG, ≈280 KB máx.) con miniatura. RAR/7Z se detectan; conviértelos a ZIP si el navegador no los abre. En el ZIP, cada <b>subcarpeta = un candidato</b>. También puedes pegar <b>enlaces de OneDrive</b> (ver botón más abajo) para no guardar el peso en la base de datos.</p>
       <label class="pz-folder-opt"><input type="checkbox" id="pz_carpeta"><span>📁 Agrupar todas en <b>una sola carpeta</b>: la 1.ª es la principal y las demás se ven al abrir la carpeta.</span></label>
       <input class="in" id="pz_carpeta_titulo" placeholder="Título de la carpeta (opcional)" style="margin-top:6px">
     </div>
@@ -2600,8 +2642,12 @@ document.addEventListener('DOMContentLoaded', function(){
      <button type="button" class="btn p sm" onclick="piezasGenerarDesdeHabilitados()">📢 Publicar todos los habilitados con foto</button>
    </div>
    <div id="pzCandsHabil" class="pz-grid" style="margin-bottom:16px"></div>
-   <div class="bar" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+   <div class="bar" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
      <h3 style="margin:0">Galería de piezas publicadas</h3>
+     <div style="display:flex;flex-wrap:wrap;gap:6px">
+       <button type="button" class="btn p sm" onclick="piezasGenerarPDFPorOrgano()" title="Un PDF por órgano con imágenes clasificadas">📄 PDF por órgano</button>
+       <button type="button" class="btn sm" onclick="piezasAgregarDesdeOneDrive()" title="Usar enlaces de OneDrive sin ocupar BD">☁ OneDrive / URL</button>
+     </div>
      <select class="in" id="pz_filtro_org" onchange="renderPiezasAdmin()" style="width:180px">
        <option value="">Todos los órganos</option>
        <option value="General">General</option>
@@ -3241,10 +3287,24 @@ const ROLES = {
 /** Administrador y Registrador tienen los mismos permisos; solo el administrador gestiona usuarios. */
 const esAdm = () => ['superadministrador','administrador','registrador'].includes(SESSION?.rol);
 const puedeGestUsuarios = () => SESSION?.rol === 'superadministrador' || SESSION?.rol === 'administrador';
+/** True si el usuario objetivo es superadministrador (protegido). */
+const esSuperAdminUser = (u) => {
+  if (!u) return false;
+  const rol = (u[CONFIG?.col_rol] || u.rol || '').toString().toLowerCase();
+  return rol === 'superadministrador';
+};
+/** El administrador no puede eliminar, cambiar contraseña ni permisos del superadmin. El propio superadmin sí puede gestionar (excepto auto-eliminarse). */
+const puedeModificarUsuarioProtegido = (u) => {
+  if (!u) return false;
+  if (!esSuperAdminUser(u)) return true;
+  // Solo un superadministrador puede tocar a otro superadmin (o a sí mismo en campos no críticos)
+  return SESSION?.rol === 'superadministrador';
+};
+
 const ROLES_DESC = {
-  superadministrador: 'Control total del sistema, usuarios, portal y configuración avanzada.',
+  superadministrador: 'Control total absoluto: todos los módulos, usuarios, portal, configuración avanzada y protección de su propia cuenta.',
   comunicaciones: 'Publica piezas publicitarias del portal y consulta directorio/cronograma.',
-  administrador: 'Acceso total: usuarios, auditoría, cierre de elecciones y todos los módulos.',
+  administrador: 'Mismos permisos que Superadministrador excepto: no puede eliminar al Superadministrador, ni cambiarle la contraseña ni modificarle los permisos.',
   editor: 'Acceso a los módulos asignados. Puedes marcar Lectura o Editar por cada uno.',
   lectura: 'Por defecto solo consulta. Si marcas ✎ Editar en un módulo, podrá editar solo ese.',
   agente_mesa: 'Registra casos de soporte; consulta directorio de ganadores y censo.',
@@ -4492,10 +4552,42 @@ async function portalCacheLocal(data) {
 }
 
 /* ===== Acta firmada → ganadores visibles en el portal público =====
-   El portal solo muestra a los ganadores cuando TODAS las firmas configuradas del acta están registradas.
+   El portal muestra a los ganadores 3 horas DESPUÉS de que TODAS las firmas del acta estén registradas.
    El estado se publica en sis_config (clave portal_acta_estado_v1) para que lo lea cualquier visitante. */
 const PORTAL_ACTA_KEY = 'portal_acta_estado_v1';
+const PORTAL_GANADORES_DELAY_MS = 3 * 60 * 60 * 1000; // 3 horas
 let PORTAL_ACTA = { completa: false, actaId: '', firmas: 0, total: 0, fecha: '' };
+/** true cuando el acta está completa Y ya pasaron 3 horas desde la firma completa */
+function portalGanadoresVisibles() {
+  const a = PORTAL_ACTA || {};
+  if (!a.completa || !a.fecha) return false;
+  const t = new Date(a.fecha).getTime();
+  if (!Number.isFinite(t)) return false;
+  return (Date.now() - t) >= PORTAL_GANADORES_DELAY_MS;
+}
+function portalGanadoresRestanteMs() {
+  const a = PORTAL_ACTA || {};
+  if (!a.completa || !a.fecha) return null;
+  const t = new Date(a.fecha).getTime();
+  if (!Number.isFinite(t)) return null;
+  return Math.max(0, t + PORTAL_GANADORES_DELAY_MS - Date.now());
+}
+/** Programa un refresco del portal cuando venza el plazo de 3 h. */
+function portalProgramarRevelacionGanadores() {
+  try {
+    if (window._portalGanTimer) { clearTimeout(window._portalGanTimer); window._portalGanTimer = null; }
+    const rest = portalGanadoresRestanteMs();
+    if (rest == null || rest <= 0) return;
+    // máximo 6 h de espera por timer (si es más, se recalcula al cargar)
+    const wait = Math.min(rest + 1500, 6 * 60 * 60 * 1000);
+    window._portalGanTimer = setTimeout(() => {
+      try {
+        if (typeof renderPortalPublicaciones === 'function') renderPortalPublicaciones();
+        if (typeof renderCierreEstadoActa === 'function') renderCierreEstadoActa();
+      } catch (e) {}
+    }, wait);
+  } catch (e) {}
+}
 function actaFirmasCompletas(data) {
   let cfg = []; try { cfg = firmasConfiguradas(); } catch (e) {}
   const firmados = new Set((data || []).filter(d => d && d.firma_base64).map(d => _kFirmante(d.firmante)));
@@ -4514,6 +4606,7 @@ async function portalCargarEstadoActa() {
   }
   const prev = !!PORTAL_ACTA.completa;
   if (est && typeof est === 'object') PORTAL_ACTA = Object.assign({ completa: false }, est);
+  try { portalProgramarRevelacionGanadores(); } catch (e) {}
   return prev !== !!PORTAL_ACTA.completa;
 }
 /** Se llama desde el panel del acta cada vez que se leen las firmas. */
@@ -4527,16 +4620,24 @@ async function portalActualizarEstadoActa(data) {
     try { await supabaseClient.from(CONFIG.tabla_config).upsert({ [CONFIG.col_config_clave]: PORTAL_ACTA_KEY, [CONFIG.col_config_valor]: JSON.stringify(PORTAL_ACTA) }, { onConflict: CONFIG.col_config_clave }); }
     catch (e) { console.warn('estado acta', e); }
   }
-  if (r.completa) { try { await portalSyncGanadores(true); } catch (e) {} toast('🏆 Acta con todas las firmas: los ganadores ya se muestran en el portal público'); }
+  if (r.completa) { try { await portalSyncGanadores(true); } catch (e) {} toast('🏆 Acta con todas las firmas: los ganadores se mostrarán en el portal público en 3 horas'); }
   else if (typeof renderPortalPublicaciones === 'function') renderPortalPublicaciones();
   try { renderCierreEstadoActa(); } catch (e) {}
 }
 function renderCierreEstadoActa() {
   const el = $('cierreEstadoActa'); if (!el) return;
   const a = PORTAL_ACTA || {};
-  el.innerHTML = a.completa
-    ? `<span class="ce-badge ok">✅ Acta firmada por todos (${a.firmas}/${a.total})</span> <small>Los ganadores se muestran en el portal público.</small>`
-    : `<span class="ce-badge wait">⏳ Acta en firma${a.total ? ' (' + a.firmas + '/' + a.total + ')' : ''}</span> <small>Los ganadores se publicarán automáticamente cuando el acta tenga todas las firmas.</small>`;
+  if (a.completa) {
+    const rest = typeof portalGanadoresRestanteMs === 'function' ? portalGanadoresRestanteMs() : 0;
+    if (rest != null && rest > 0) {
+      const h = Math.floor(rest / 3600000), m = Math.floor((rest % 3600000) / 60000);
+      el.innerHTML = `<span class="ce-badge ok">✅ Acta firmada por todos (${a.firmas}/${a.total})</span> <small>Los ganadores se publicarán en el portal en ${h}h ${m}m (3 h después de la firma completa).</small>`;
+    } else {
+      el.innerHTML = `<span class="ce-badge ok">✅ Acta firmada por todos (${a.firmas}/${a.total})</span> <small>Los ganadores ya se muestran en el portal público.</small>`;
+    }
+  } else {
+    el.innerHTML = `<span class="ce-badge wait">⏳ Acta en firma${a.total ? ' (' + a.firmas + '/' + a.total + ')' : ''}</span> <small>Los ganadores se publicarán 3 horas después de que el acta tenga todas las firmas.</small>`;
+  }
 }
 async function portalVerificarActa() {
   if (!supabaseClient) { toast('Sin conexión con el servidor'); return; }
@@ -4638,7 +4739,7 @@ function renderPortalPublicaciones() {
     return;
   }
   const grupos = {};
-  const hayGan = !!(PORTAL_ACTA && PORTAL_ACTA.completa) && visibles.some(p => p.ganador);
+  const hayGan = (typeof portalGanadoresVisibles === 'function' ? portalGanadoresVisibles() : !!(PORTAL_ACTA && PORTAL_ACTA.completa)) && visibles.some(p => p.ganador);
   (hayGan ? visibles.filter(p => !p.ganador) : visibles).forEach(p => {
     const k = p.organo || p.org || 'General';
     if (!grupos[k]) grupos[k] = {};
@@ -4927,9 +5028,9 @@ async function piezasGuardar() {
 /** Limpia metadatos y optimiza SIN perder calidad visible:
  *  - respeta la resolución (hasta 1800 px de ancho) y solo reduce si hace falta
  *  - usa WebP cuando el navegador lo soporta (mejor calidad por KB) y si no, JPEG
- *  - busca por bisección la MAYOR calidad que quepa en el peso objetivo (~450 KB)
+ *  - busca por bisección la MAYOR calidad que quepa en el peso objetivo (~280 KB)
  *  - si la imagen ya es liviana, la conserva tal cual (sin recomprimir) */
-const IMG_OPT = { maxW: 1600, targetBytes: 450 * 1024, qMax: 0.92, qMin: 0.68 };
+const IMG_OPT = { maxW: 1280, targetBytes: 280 * 1024, qMax: 0.88, qMin: 0.58 }; // optimizado: ~280 KB máx para aliviar BD
 function _dataUrlBytes(u) { const i = u.indexOf(','); return Math.floor((u.length - i - 1) * 3 / 4); }
 function _canvasEncode(canvas, mime, q) { try { return canvas.toDataURL(mime, q); } catch (e) { return canvas.toDataURL('image/jpeg', q); } }
 function piezasFileToDataUrl(file, maxW, quality) {
@@ -5027,9 +5128,9 @@ async function pzBackfillMinis() {
     if (n) { await portalGuardarPubsPersistencia(); renderPortalPublicaciones(); }
   } finally { window._pzBackfillBusy = false; }
 }
-/** Admite imágenes sueltas y archivos ZIP (cada subcarpeta del ZIP = un candidato con varias piezas). */
+/** Admite imágenes sueltas y archivos comprimidos ZIP (cada subcarpeta = un candidato). RAR/7Z se detectan y se informa al usuario. */
 async function pzExpandirArchivos(files) {
-  const items = []; let invalid = 0;
+  const items = []; let invalid = 0; let rar7z = 0;
   for (const f of files) {
     const nm = f.name || '';
     if (/\.zip$/i.test(nm) || /zip/i.test(f.type || '')) {
@@ -5043,10 +5144,15 @@ async function pzExpandirArchivos(files) {
         const blob = await e.async('blob');
         items.push({ file: new File([blob], base, { type: ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg' }), grupo });
       }
+    } else if (/\.(rar|7z)$/i.test(nm) || /rar|7z/i.test(f.type || '')) {
+      rar7z++;
     } else if (/image\/(jpeg|jpg|png|webp)/i.test(f.type) || /\.(jpe?g|png|webp)$/i.test(nm)) items.push({ file: f, grupo: '' });
     else invalid++;
   }
-  return { items, invalid };
+  if (rar7z) {
+    toast('⚠️ RAR/7Z detectado(s): el navegador solo descomprime ZIP de forma nativa. Convierte a ZIP o sube las imágenes sueltas.');
+  }
+  return { items, invalid: invalid + rar7z };
 }
 async function piezasCargaMasiva(input) {
   const files = input && input.files ? [...input.files] : [];
@@ -5336,6 +5442,143 @@ function exportarDirectorioExcel() {
   XLSX.utils.book_append_sheet(wb, ws, 'Directorio');
   XLSX.writeFile(wb, 'Directorio_Candidatos.xlsx');
   toast('📥 Excel descargado (' + rows.length + ' filas)');
+}
+
+/** Genera un PDF por cada órgano con las imágenes de candidatos clasificadas y organizadas. */
+async function piezasGenerarPDFPorOrgano() {
+  if (!window.jspdf || !window.jspdf.jsPDF) { toast('⚠️ jsPDF no está disponible'); return; }
+  const pubs = (PORTAL_PUBS || []).filter(p => p && p.activo !== false && (p.imagen_url || (p.imagenes && p.imagenes.length)));
+  if (!pubs.length) { toast('No hay piezas publicadas para exportar'); return; }
+  const porOrg = {};
+  pubs.forEach(p => {
+    const org = p.organo || p.org || 'General';
+    (porOrg[org] = porOrg[org] || []).push(p);
+  });
+  const orgs = Object.keys(porOrg).sort((a, b) => a.localeCompare(b, 'es'));
+  toast('📄 Generando ' + orgs.length + ' PDF(s)…');
+  const { jsPDF } = window.jspdf;
+  for (const org of orgs) {
+    const lista = porOrg[org].slice().sort((a, b) => {
+      const ra = (a.rol || '').localeCompare(b.rol || '', 'es');
+      if (ra) return ra;
+      return String(a.titulo || '').localeCompare(String(b.titulo || ''), 'es');
+    });
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const W = doc.internal.pageSize.getWidth();
+    const H = doc.internal.pageSize.getHeight();
+    const margin = 12;
+    let y = margin;
+    // Header
+    doc.setFillColor(11, 59, 44);
+    doc.rect(0, 0, W, 22, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(13);
+    doc.setFont(undefined, 'bold');
+    doc.text('Piezas publicitarias · ' + org, margin, 14);
+    doc.setFontSize(9);
+    doc.setFont(undefined, 'normal');
+    doc.text(new Date().toLocaleDateString('es-CO') + ' · ' + lista.length + ' pieza(s)', W - margin, 14, { align: 'right' });
+    y = 28;
+    for (const p of lista) {
+      const imgs = [];
+      if (Array.isArray(p.imagenes) && p.imagenes.length) imgs.push(...p.imagenes);
+      else if (p.imagen_url) imgs.push(p.imagen_url);
+      const titulo = (p.titulo || 'Sin título').toString();
+      const meta = [p.rol, p.facultad].filter(Boolean).join(' · ');
+      // espacio estimado
+      const need = 8 + Math.min(imgs.length, 4) * 52;
+      if (y + need > H - margin) { doc.addPage(); y = margin; }
+      doc.setTextColor(11, 59, 44);
+      doc.setFontSize(11);
+      doc.setFont(undefined, 'bold');
+      doc.text(titulo.substring(0, 80), margin, y);
+      y += 5;
+      if (meta) {
+        doc.setTextColor(90, 90, 90);
+        doc.setFontSize(8);
+        doc.setFont(undefined, 'normal');
+        doc.text(meta.substring(0, 90), margin, y);
+        y += 4;
+      }
+      for (let i = 0; i < Math.min(imgs.length, 6); i++) {
+        const src = imgs[i];
+        if (!src || typeof src !== 'string') continue;
+        try {
+          const isData = src.startsWith('data:');
+          const fmt = /image\/png/i.test(src) ? 'PNG' : 'JPEG';
+          // load to get dimensions
+          const dim = await new Promise(res => {
+            const im = new Image();
+            im.onload = () => res({ w: im.width, h: im.height, ok: true });
+            im.onerror = () => res({ ok: false });
+            im.crossOrigin = 'anonymous';
+            im.src = src;
+          });
+          if (!dim.ok) continue;
+          const maxW = (W - margin * 2 - 6) / 2;
+          const maxH = 48;
+          let iw = maxW, ih = maxH;
+          const ratio = dim.w / dim.h;
+          if (ratio > maxW / maxH) { ih = maxW / ratio; } else { iw = maxH * ratio; }
+          if (y + ih + 4 > H - margin) { doc.addPage(); y = margin; }
+          const x = margin + (i % 2) * (maxW + 6);
+          if (i % 2 === 0 && i > 0) y += maxH + 4;
+          doc.addImage(src, fmt, x, y, iw, ih);
+          if (i % 2 === 1) y += maxH + 4;
+        } catch (e) { console.warn('pdf img', e); }
+      }
+      if (imgs.length % 2 === 1) y += 52;
+      y += 8;
+      doc.setDrawColor(220, 230, 224);
+      doc.line(margin, y, W - margin, y);
+      y += 6;
+    }
+    const safe = org.replace(/[^\wáéíóúñÁÉÍÓÚÑ\- ]+/gi, '').trim().replace(/\s+/g, '_') || 'General';
+    doc.save('piezas_' + safe + '.pdf');
+  }
+  toast('✅ PDF(s) descargados: ' + orgs.length + ' órgano(s)');
+}
+
+/** Agrega piezas desde URLs de OneDrive / enlaces externos (sin almacenar binario en BD). */
+async function piezasAgregarDesdeOneDrive() {
+  if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
+  const raw = prompt('Pega una o varias URLs de imagen (OneDrive, SharePoint u otras), una por línea.\nTip: en OneDrive usa «Copiar vínculo» y, si es posible, el enlace directo de la imagen.');
+  if (!raw || !raw.trim()) return;
+  const urls = raw.split(/[\n,;]+/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s));
+  if (!urls.length) { toast('No se detectaron URLs válidas'); return; }
+  const organo = ($('pz_organo') && $('pz_organo').value) || 'General';
+  const rol = ($('pz_rol') && $('pz_rol').value) || '';
+  const facultad = ($('pz_fac') && $('pz_fac').value) || '';
+  let n = 0;
+  for (const url of urls) {
+    // Convert common OneDrive share links to embed-friendly when possible
+    let imgUrl = url;
+    try {
+      if (/1drv\.ms|onedrive\.live\.com|sharepoint\.com/i.test(url)) {
+        // keep as-is; browser will load if public. Prefer direct download param if present.
+        if (!/[?&]download=1/i.test(imgUrl) && /sharepoint\.com/i.test(imgUrl)) {
+          imgUrl = imgUrl + (imgUrl.includes('?') ? '&' : '?') + 'download=1';
+        }
+      }
+    } catch (e) {}
+    PORTAL_PUBS.push({
+      id: uid(),
+      titulo: 'Pieza externa ' + (n + 1),
+      descripcion: rol ? ('Rol: ' + rol) : 'Fuente externa / OneDrive',
+      imagen_url: imgUrl,
+      mini: '',
+      organo, rol, facultad,
+      orden: (PORTAL_PUBS.length || 0) + 1,
+      activo: true,
+      externo: true,
+      fuente: 'onedrive'
+    });
+    n++;
+  }
+  try { await portalGuardarPubsPersistencia(); } catch (e) { console.error(e); }
+  renderPiezasAdmin();
+  renderPortalPublicaciones();
+  toast('✅ ' + n + ' enlace(s) agregados. Solo se guarda la URL (sin peso en la BD).');
 }
 
 function renderPiezasAdmin() {
@@ -6064,10 +6307,18 @@ async function usrBulkEliminar() {
   if (!puedeGestUsuarios()) { toast('⛔ Solo administrador'); return; }
   const ids = usrIdsSeleccionados();
   if (!ids.length) return;
-  // no auto-eliminar la sesión actual
+  // no auto-eliminar la sesión actual ni superadmins (si no eres superadmin)
   const self = SESSION?.id ? String(SESSION.id) : '';
-  const filtrados = ids.filter(id => String(id) !== self);
+  let filtrados = ids.filter(id => String(id) !== self);
   if (filtrados.length < ids.length) toast('No puedes eliminarte a ti mismo; se omitió tu cuenta');
+  if (SESSION?.rol !== 'superadministrador') {
+    const antes = filtrados.length;
+    filtrados = filtrados.filter(id => {
+      const u = (USERS_CACHE || []).find(x => String(x.id) === String(id));
+      return !esSuperAdminUser(u);
+    });
+    if (filtrados.length < antes) toast('⛔ Se omitieron Superadministrador(es): el Administrador no puede eliminarlos');
+  }
   if (!filtrados.length) return;
   if (!(await uiConfirm(`Se eliminarán ${filtrados.length} usuario(s) de forma permanente.`, { titulo: '¿Eliminar seleccionados?', ok: 'Eliminar' }))) return;
   if (!supabaseClient) { toast('Sin conexión'); return; }
@@ -6182,6 +6433,10 @@ function abrirEditarUsuario(id) {
   if (!puedeGestUsuarios()) { toast('⛔ El registrador no puede crear ni gestionar usuarios'); return; }
   const u = USERS_CACHE.find(x => x.id === id);
   if (!u) return;
+  if (esSuperAdminUser(u) && SESSION?.rol !== 'superadministrador') {
+    toast('⛔ El Administrador no puede editar permisos del Superadministrador');
+    return;
+  }
   $('u_edit_id').value = u.id;
   $('u_edit_user').value = u[CONFIG.col_user];
   $('u_edit_nombre').value = u[CONFIG.col_nombre] || '';
@@ -6202,10 +6457,20 @@ async function guardarEdicionUsuario() {
   const activo = $('u_edit_activo').value === 'true';
   const { mods, fac } = leerPermisos('u_edit');
   if (!supabaseClient) { toast('❌ Sin conexión a la base de datos'); return; }
+  const target = (USERS_CACHE || []).find(x => String(x.id) === String(id));
+  if (esSuperAdminUser(target) && SESSION?.rol !== 'superadministrador') {
+    toast('⛔ El Administrador no puede cambiar permisos ni datos del Superadministrador');
+    return;
+  }
+  // Un administrador no puede elevar a superadministrador
+  if (rol === 'superadministrador' && SESSION?.rol !== 'superadministrador') {
+    toast('⛔ Solo un Superadministrador puede asignar el rol Superadministrador');
+    return;
+  }
   if (rol === 'fac_prog' && !fac) { toast('Selecciona la facultad de este usuario'); return; }
   if (!nombre) { toast('Completa el nombre del usuario'); return; }
   if ((rol === 'editor' || rol === 'lectura') && !modulosDeLista(mods).length) { toast('Selecciona al menos un módulo para este rol'); return; }
-  if (SESSION && id === SESSION.id && (rol !== 'administrador' || !activo)) { toast('❌ No puedes quitarte el rol de administrador ni desactivarte a ti mismo'); return; }
+  if (SESSION && id === SESSION.id && (rol !== 'administrador' && rol !== 'superadministrador' || !activo)) { toast('❌ No puedes quitarte el rol de administrador ni desactivarte a ti mismo'); return; }
   try {
     const updateData = { [CONFIG.col_nombre]: nombre, [CONFIG.col_rol]: rol, [CONFIG.col_modulos]: mods, [CONFIG.col_activo]: activo };
     if (email) updateData.email = email;
@@ -6265,6 +6530,10 @@ async function toggleActivoUsuario(id) {
   if (!supabaseClient) { toast('Sin conexión'); return; }
   const u = USERS_CACHE.find(x => x.id === id); if (!u) return;
   if (u[CONFIG.col_user] === 'admin' && u[CONFIG.col_activo]) { toast('No puedes desactivar al admin principal'); return; }
+  if (esSuperAdminUser(u) && SESSION?.rol !== 'superadministrador') {
+    toast('⛔ El Administrador no puede activar/desactivar al Superadministrador');
+    return;
+  }
   try {
     await supabaseClient.from(CONFIG.tabla_usuarios).update({ [CONFIG.col_activo]: !u[CONFIG.col_activo] }).eq('id', id);
     registrarLog(u[CONFIG.col_activo] ? 'Desactivar usuario' : 'Activar usuario', 'Usuarios', u[CONFIG.col_user]);
@@ -6278,6 +6547,11 @@ async function eliminarUsuario(id) {
   if (!supabaseClient) { toast('Sin conexión'); return; }
   const u = USERS_CACHE.find(x => x.id === id); if (!u) return;
   if (u[CONFIG.col_user] === 'admin') { toast('No puedes eliminar al admin principal'); return; }
+  if (esSuperAdminUser(u) && SESSION?.rol !== 'superadministrador') {
+    toast('⛔ El Administrador no puede eliminar al Superadministrador');
+    return;
+  }
+  if (SESSION && String(SESSION.id) === String(id)) { toast('⛔ No puedes eliminarte a ti mismo'); return; }
   if (!(await uiConfirm(`Se eliminará al usuario "${u[CONFIG.col_user]}".`, { titulo: '¿Eliminar usuario?', ok: 'Eliminar' }))) return;
   try {
     await supabaseClient.from(CONFIG.tabla_usuarios).delete().eq('id', id);
@@ -6355,7 +6629,12 @@ function abrirResetDesdeLogin() {
 }
 
 function abrirResetParaUsuario(username, email) {
-  if (SESSION?.rol !== 'administrador') { toast('Solo administradores'); return; }
+  if (!puedeGestUsuarios()) { toast('Solo administradores'); return; }
+  const target = (USERS_CACHE || []).find(u => (u[CONFIG.col_user] || '') === username);
+  if (esSuperAdminUser(target) && SESSION?.rol !== 'superadministrador') {
+    toast('⛔ El Administrador no puede cambiar la contraseña del Superadministrador');
+    return;
+  }
   _resetOrigenLogin = false;
   switchResetTab('manual');
   $('resetUser').value = username || '';
@@ -7141,6 +7420,56 @@ function toggleSilvia(id, w) {
   draw();
   window.scrollTo(0, scrollY);
   toast(nuevo ? '✅ Aprobado en SILVIA · fila bloqueada' : '🔓 SILVIA desmarcado · fila desbloqueada');
+  if (nuevo) {
+    // Pedir cargar imágenes de campaña (jpg/png o archivo comprimido)
+    setTimeout(() => pedirImagenesCampanaSilvia(c, w), 350);
+  }
+}
+/** Tras marcar SILVIA, solicita cargar imágenes de campaña del candidato. */
+async function pedirImagenesCampanaSilvia(c, w) {
+  try {
+    const p = per(c, w);
+    const nombre = (p && p.nombre) || 'candidato';
+    const ok = await uiConfirm(
+      `¿Deseas cargar ahora las imágenes de campaña de <b>${esc(nombre)}</b>?<br><small>Acepta JPG, PNG, WEBP o archivos comprimidos ZIP / RAR / 7Z.</small>`,
+      { titulo: '📣 Imágenes de campaña', ok: 'Cargar imágenes', cancel: 'Después' }
+    );
+    if (!ok) return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.accept = 'image/jpeg,image/png,image/jpg,image/webp,.zip,.rar,.7z,application/zip,application/x-zip-compressed,application/x-rar-compressed,application/vnd.rar,application/x-7z-compressed';
+    input.onchange = async () => {
+      try {
+        if (!input.files || !input.files.length) return;
+        // Reutilizar flujo de piezas publicitarias si está disponible
+        if (typeof piezasCargaMasiva === 'function') {
+          // Pre-seleccionar órgano/rol del candidato en el formulario de piezas si existe
+          try {
+            if ($('pz_organo') && c.org) $('pz_organo').value = c.org;
+            if ($('pz_rol') && c.rol) $('pz_rol').value = c.rol;
+            if ($('pz_facultad') && c.fac) $('pz_facultad').value = c.fac;
+          } catch (e) {}
+          await piezasCargaMasiva(input);
+          // Vincular al candidato si el lote lo permite
+          if (window._pzLote && window._pzLote.length) {
+            window._pzLote.forEach(item => { item.cand_id = String(c.id); item.titulo = item.titulo || nombre; });
+          }
+          toast('✅ Imágenes listas. Revisa el módulo de Piezas publicitarias y guarda el lote.');
+          // Navegar a piezas si existe
+          try { if (typeof showView === 'function') showView('vPiezas'); else if ($('n11')) $('n11').click(); } catch (e) {}
+        } else {
+          toast('Abre el módulo Piezas publicitarias para cargar las imágenes');
+        }
+      } catch (e) {
+        console.error(e);
+        toast('❌ Error al cargar imágenes: ' + (e.message || e));
+      }
+    };
+    input.click();
+  } catch (e) {
+    console.warn('pedirImagenesCampanaSilvia', e);
+  }
 }
 function setNov(id, w, v) {
   if (SESSION && !puedeValidar('nov', D.find(x => x.id === id))) { toast('⛔ Sin permiso para cambiar novedades'); draw(); return; }
