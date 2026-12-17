@@ -1644,6 +1644,20 @@ tbody tr:hover{background:rgba(112,190,51,.09)}
 .svc-wrap .svc-form{transition:transform .35s var(--fx-ease),box-shadow .35s}
 .svc-wrap .svc-form:hover{transform:translateY(-4px)}
 .cta-ico{animation:float 3.6s ease-in-out infinite}
+
+/* tamaños compactos + suplente + ganador */
+.portal-grid{grid-template-columns:repeat(auto-fill,minmax(118px,150px));justify-content:start;gap:12px}
+.portal-card-img{aspect-ratio:1/1}
+.pc-name{font-size:12.5px;line-height:1.25}.portal-card-body{padding:8px 9px 10px}
+.pc-sup{display:block;font-size:11px;color:#9fcbb0;margin-top:2px;line-height:1.25}
+.pc-role{font-size:10px;padding:3px 8px}.pc-folder{font-size:10px;padding:3px 7px}.pc-acts button{font-size:10px;padding:5px 4px}
+.gan-top .portal-grid{grid-template-columns:repeat(auto-fill,minmax(110px,132px))}
+.gan-top .portal-card{max-width:132px}
+.gan-top .portal-card-img{width:64px;height:64px;margin:10px auto 0;flex:none}
+.gan-top .pc-win,.gan-top .pc-zoom,.gan-top .pc-folder{display:none}
+.pc-wchip{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:99px;font-size:9.5px;font-weight:800;background:linear-gradient(135deg,#ffd75e,#f7941d);color:#3a2300}
+#portalLightboxImg{max-width:84vw;max-height:74vh}
+#vPiezas .pz-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 .svc-steps li{animation:fadeUp .6s var(--fx-ease) both}.svc-steps li:nth-child(2){animation-delay:.12s}.svc-steps li:nth-child(3){animation-delay:.24s}
 /* Confeti */
 #fxConfetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100001}
@@ -1880,8 +1894,8 @@ document.addEventListener('DOMContentLoaded', function(){
     <div class="sf-field"><label>Correo institucional <i>*</i></label><input class="sf-in" id="rq_correo" type="email" autocomplete="email"></div>
     <div class="sf-field"><label>Celular</label><input class="sf-in" id="rq_cel" inputmode="tel"></div>
     <div class="sf-field"><label>Rol <i>*</i></label><select class="sf-in" id="rq_rol"><option value="">Selecciona…</option><option>Estudiante</option><option>Docente</option><option>Egresado</option><option>Administrativo</option><option>Otro</option></select></div>
-    <div class="sf-field"><label>Facultad</label><input class="sf-in" id="rq_fac" placeholder="Ej. Facultad de Ingeniería"></div>
-    <div class="sf-field sf-full"><label>Programa</label><input class="sf-in" id="rq_prog"></div>
+    <div class="sf-field"><label>Facultad</label><select class="sf-in" id="rq_fac"><option value="">Selecciona…</option></select></div>
+    <div class="sf-field sf-full"><label>Programa</label><input class="sf-in" id="rq_prog" placeholder="Ej. Ingeniería de sistemas" oninput="const v=this.value;if(v){const n=v.charAt(0).toUpperCase()+v.slice(1).toLowerCase();if(n!==v){const k=this.selectionStart;this.value=n;this.setSelectionRange(k,k)}}"></div>
     <div class="sf-field sf-full"><label>Motivo <i>*</i></label><select class="sf-in" id="rq_motivo"><option value="">Selecciona…</option><option>No aparece en el censo</option><option>Error en mis datos / documento</option><option>Inscripción o requisitos de candidatura</option><option>Novedad o incidencia de un candidato</option><option>Votaciones: acceso o procedimiento</option><option>Consulta general</option><option>Otro</option></select></div>
     <div class="sf-field sf-full"><label>Cuéntanos tu caso <i>*</i></label><textarea class="sf-in" id="rq_detalle" placeholder="Describe con detalle tu solicitud"></textarea></div>
    </div>
@@ -3087,16 +3101,15 @@ const SUPABASE_URL = 'https://doqoiporsulytaytuokc.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRvcW9pcG9yc3VseXRheXR1b2tjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0MTQ0NTMsImV4cCI6MjEwOTk5MDQ1M30.VBgRgNJChmzvfI4k7IXIPCZ9akbqShtP-VG-3jl7Gz4';
 
 const EMAILJS_CONFIG = {
-  publicKey: '-2Tfy5EJ3Fo-tlX0s',
-  serviceId: 'service_2uume1n',
-  templateId: 'template_sy5xcrg',
-  /* Respuestas de soporte / mesa de servicio
-     IMPORTANTE: templateSoporteId debe ser el ID del TEMPLATE (empieza por template_),
-     NO el del servicio. Cópialo en EmailJS → Email Templates → tu plantilla → Template ID.
-     serviceSoporteId: Service ID del servicio de correo de soporte (empieza por service_).
-     Si dejas serviceSoporteId vacío, se usa serviceId. */
+  /* Debe ser el Public Key de la MISMA cuenta donde está el servicio Outlook (service_jrggadm).
+     EmailJS → Account → API Keys → Public Key */
+  publicKey: 'bKplucMMXJM3iUbfk',
+  /* Único servicio en tu cuenta: Outlook */
+  serviceId: 'service_jrggadm',
+  templateId: 'template_9tle61k',
+  /* Respuestas de soporte → mismo servicio Outlook + plantilla de RTA */
   serviceSoporteId: 'service_jrggadm',
-  templateSoporteId: 'template_9tle61k' /* ← reemplaza por tu Template ID real de la plantilla de RTA */
+  templateSoporteId: 'template_9tle61k'
 };
 
 const CONFIG = {
@@ -4295,6 +4308,7 @@ function pzImgs(p) {
   if (m && !a.includes(m)) a.unshift(m);
   return a;
 }
+function pzSup(p) { if (p && p.suplente) return String(p.suplente); const m = /Suplente:\s*([^·]+)/i.exec((p && p.descripcion) || ''); return m ? m[1].trim() : ''; }
 function pzMergePrincipal(old, nuevo) { return [nuevo, ...pzImgs(old).filter(u => u !== old.imagen_url && u !== nuevo)].filter(Boolean); }
 const _lbList = () => window._lbFolder ? window._lbFolder.imgs : (window._portalLbList || []);
 function portalLightboxPintar() {
@@ -4303,6 +4317,7 @@ function portalLightboxPintar() {
   document.getElementById('portalLightboxImg').src = list[i];
   document.getElementById('portalLightboxCounter').textContent = (f ? '📁 ' + f.nombre + ' · ' : '') + (i + 1) + ' / ' + list.length;
   const pub = (PORTAL_PUBS || []).find(x => String(x.id) === String(f ? f.id : window._portalLbPubs[i]));
+  if (pub) { const sp = pzSup(pub); document.getElementById('portalLightboxCounter').textContent += ' · ' + String(pub.titulo || '').split(' · ')[0] + (sp ? ' · Suplente: ' + sp : ''); }
   const n = pub ? pzImgs(pub).length : 1, btn = document.getElementById('portalLbMode'), th = document.getElementById('portalLbThumbs');
   btn.style.display = (f || n > 1) ? 'block' : 'none';
   btn.textContent = f ? '🖼 Ver solo la principal' : '📁 Ver carpeta completa (' + n + ')';
@@ -4604,15 +4619,18 @@ function renderPortalPublicaciones() {
     const partes = String(p.titulo || '').split(' · ');
     const nombre = (partes.length > 1 ? partes.slice(0, -1).join(' · ') : partes[0]).trim();
     const cargo = ((partes.length > 1 ? partes[partes.length - 1] : '') || p.rol || '').trim();
+    const sup = pzSup(p);
     const delay = Math.min(n++, 12) * 55;
     return `<article class="portal-card${extra ? ' has-folder' : ''}${hayGan ? (p.ganador ? ' gan' : (p.candidato_id ? ' nogan' : '')) : ''}" style="animation-delay:${delay}ms" ${i >= 0 ? `onclick="portalLightboxAbrir(${i})"` : ''}>
       <div class="portal-card-img">
-        ${src ? `<img src="${src.startsWith('data:') ? src : esc(src)}" alt="${esc(nombre)}" loading="lazy" onerror="this.style.opacity=.25"><span class="pc-zoom">🔍</span>${hayGan && p.ganador ? '<span class="pc-win">🏆 Ganador/a</span>' : ''}${extra ? `<span class="pc-folder">📁 ${imgs.length}</span>` : ''}`
+        ${src ? `<img src="${src.startsWith('data:') ? src : esc(src)}" alt="${esc(nombre)}" loading="lazy" onerror="this.style.opacity=.25"><span class="pc-zoom">🔍</span>${extra ? `<span class="pc-folder">📁 ${imgs.length}</span>` : ''}`
           : `<div class="pc-noimg">👤</div>`}
       </div>
       <div class="portal-card-body">
         <h5 class="pc-name">${esc(nombre || 'Candidatura')}</h5>
+        ${sup ? `<span class="pc-sup">Suplente: ${esc(sup)}</span>` : ''}
         ${cargo ? `<span class="pc-role">${esc(cargo)}</span>` : ''}
+        ${hayGan && p.ganador ? '<span class="pc-wchip">🏆 Ganador/a</span>' : ''}
         ${extra ? `<div class="pc-acts"><button type="button" onclick="event.stopPropagation();portalLightboxAbrir(${i})">🖼 Principal</button><button type="button" class="f" onclick="event.stopPropagation();portalLightboxCarpeta('${esc(String(p.id))}')">📁 Carpeta · ${imgs.length}</button></div>` : ''}
       </div>
     </article>`;
@@ -4673,23 +4691,45 @@ function portalIrAMesa() {
    Pega aquí el enlace de tu Forms (Compartir → Enviar un vínculo). */
 function portalAbrirFormulario() {
   const d = document.getElementById('dlgSolicitud'); if (!d) return;
-  if (!document.getElementById('rqForm_ok')) { /* reset si venía de un envío exitoso */ }
+  const sf = document.getElementById('rq_fac');
+  if (sf && sf.options.length < 2) sf.innerHTML = '<option value="">Selecciona…</option>' + (typeof FACULTADES !== 'undefined' ? FACULTADES : []).map(f => `<option>${esc(f)}</option>`).join('') + '<option>Otra / No aplica</option>';
   d.showModal();
 }
 async function portalCorreoSoporte(p) {
   if (!emailjsReady) throw new Error('EmailJS no inicializado (revisa publicKey)');
   const tid = EMAILJS_CONFIG.templateSoporteId;
-  if (!tid || tid.includes('XXXX') || tid.startsWith('service_')) {
-    throw new Error('EmailJS: templateSoporteId inválido. Debe ser el Template ID (template_…), no el Service ID. Configúralo en EMAILJS_CONFIG.');
+  if (!tid || tid.includes('XXXX') || String(tid).startsWith('service_')) {
+    throw new Error('EmailJS: templateSoporteId inválido. Debe ser el Template ID (template_…), no el Service ID.');
   }
   const sid = EMAILJS_CONFIG.serviceSoporteId || EMAILJS_CONFIG.serviceId;
-  if (!sid || sid.includes('XXXX')) throw new Error('EmailJS: falta serviceSoporteId / serviceId');
-  /* Envía claves en español (plantilla HTML) y aliases en inglés por compatibilidad */
-  await emailjs.send(sid, tid, Object.assign({}, p, {
-    message_html: esc(p.message || p['Responder al usuario por correo'] || '').replace(/\n/g, '<br>'),
-    app_name: 'Mesa de servicio · Elecciones Universidad El Bosque',
-    current_year: new Date().getFullYear()
-  }));
+  if (!sid || sid.includes('XXXX') || !String(sid).startsWith('service_')) {
+    throw new Error('EmailJS: serviceSoporteId inválido. Debe ser el Service ID (service_…).');
+  }
+  try {
+    const dest = (p.to_email || p.email || p.user_email || p['Correo'] || '').trim();
+    if (!dest || !/^\S+@\S+\.\S+$/.test(dest)) {
+      throw new Error('El correo del destinatario está vacío o es inválido. Revisa el campo Correo del caso.');
+    }
+    /* Varias claves: la plantilla de EmailJS debe tener en "To Email" algo como {{to_email}} */
+    const payload = Object.assign({}, p, {
+      to_email: dest,
+      email: dest,
+      user_email: dest,
+      recipient: dest,
+      Correo: dest,
+      reply_to: dest,
+      message_html: esc(p.message || p['Responder al usuario por correo'] || '').replace(/\n/g, '<br>'),
+      app_name: 'Mesa de servicio · Elecciones Universidad El Bosque',
+      current_year: new Date().getFullYear()
+    });
+    await emailjs.send(sid, tid, payload);
+  } catch (e) {
+    const det = String(e && (e.text || e.message) || e);
+    throw Object.assign(e || {}, {
+      message: det + ' [service=' + sid + ' · template=' + tid + ' · to=' + (p.to_email || '') + ']',
+      text: det
+    });
+  }
 }
 async function portalEnviarSolicitud(ev) {
   ev.preventDefault();
