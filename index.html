@@ -1743,6 +1743,32 @@ body.pp-open{overflow:hidden}
 #portalLbInfo.flash{animation:lbInfo .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes lbInfo{from{opacity:0;transform:translateX(-50%) translateY(-14px)}to{opacity:1;transform:translateX(-50%)}}
 
+
+/* ===== Animaciones globales módulos ===== */
+@keyframes fxFadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fxPop{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes fxSoftPulse{0%,100%{box-shadow:0 0 0 0 rgba(108,190,40,.0)}50%{box-shadow:0 0 0 6px rgba(108,190,40,.12)}}
+.card,.usr-panel,.pz-card,.portal-card,.svc-form,.svc-info,.act-step{
+  animation:fxFadeUp .45s cubic-bezier(.2,.8,.2,1) both;
+}
+.tbl-pro tbody tr{transition:background .18s,transform .18s}
+.tbl-pro tbody tr:hover{transform:translateY(-1px)}
+.btn,.portal-btn,.ic{transition:transform .15s,box-shadow .15s,background .15s,filter .15s}
+.btn:hover,.portal-btn:hover,.ic:hover{transform:translateY(-1px)}
+.btn:active,.portal-btn:active{transform:translateY(0) scale(.98)}
+.nav button,.side button{transition:background .2s,color .2s,transform .15s}
+.nav button:hover,.side button:hover{transform:translateX(2px)}
+#vPiezas .pz-card,#portalPublico .portal-card{transition:transform .25s,box-shadow .25s}
+#vPiezas .pz-card:hover{transform:translateY(-4px)}
+.kpi,.hero-stat,.pz-stat{transition:transform .2s,box-shadow .2s}
+.kpi:hover,.hero-stat:hover,.pz-stat:hover{transform:translateY(-2px)}
+.tag,.pill,.pz-badge{animation:fxPop .35s cubic-bezier(.2,.8,.2,1) both}
+/* suavizar vistas al cambiar */
+.view-panel,.main-panel section{animation:fxFadeUp .35s ease both}
+@media (prefers-reduced-motion: reduce){
+  .card,.usr-panel,.pz-card,.portal-card,.btn,.tbl-pro tbody tr{animation:none!important;transition:none!important}
+}
+
 /* Piezas: tarjetas compactas (menos texto, botones holgados) */
 #vPiezas .pz-card-body{padding:8px 10px 10px;gap:4px}
 #vPiezas .pz-card-body h4{font-size:12.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
@@ -4436,6 +4462,48 @@ function pzImgs(p) {
   if (m && !a.includes(m)) a.unshift(m);
   return a;
 }
+/** Mejor URL visible: data/http usable. Evita idb: vacío en portal público y PDF. */
+function portalResolveImg(p) {
+  if (!p) return '';
+  const ok = u => {
+    if (!u || typeof u !== 'string') return '';
+    if (u.startsWith('idb:')) return '';
+    if (u.startsWith('data:image') || /^https?:\/\//i.test(u)) return u;
+    return '';
+  };
+  return ok(p.mini) || ok(p.imagen_url) || ok(p.url_original) ||
+    (Array.isArray(p.imagenes) ? (p.imagenes.map(ok).find(Boolean) || '') : '') || '';
+}
+/** Genera miniatura pequeña (dataURL) apta para guardar en servidor (~35–60 KB). */
+function pzMakePublicMini(src, maxW) {
+  maxW = maxW || 480;
+  return new Promise(resolve => {
+    if (!src || typeof src !== 'string') return resolve('');
+    if (src.startsWith('idb:')) return resolve('');
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, maxW / img.width);
+        const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+        x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+        x.drawImage(img, 0, 0, w, h);
+        let out = c.toDataURL('image/webp', 0.72);
+        if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', 0.72);
+        // si aún es muy grande, bajar calidad
+        if (out.length > 90000) {
+          out = c.toDataURL('image/jpeg', 0.55);
+        }
+        resolve(out);
+      } catch (e) { resolve(''); }
+    };
+    img.onerror = () => resolve('');
+    try { img.crossOrigin = 'anonymous'; } catch (e) {}
+    img.src = src;
+  });
+}
+
 function pzSup(p) { if (p && p.suplente) return String(p.suplente); const m = /Suplente:\s*([^·]+)/i.exec((p && p.descripcion) || ''); return m ? m[1].trim() : ''; }
 function pzMergePrincipal(old, nuevo) { return [nuevo, ...pzImgs(old).filter(u => u !== old.imagen_url && u !== nuevo)].filter(Boolean); }
 const _lbList = () => window._lbFolder ? window._lbFolder.imgs : (window._portalLbList || []);
@@ -4711,27 +4779,52 @@ async function portalVerificarActa() {
 
 async function portalGuardarPubsPersistencia() {
   const data = Array.isArray(PORTAL_PUBS) ? PORTAL_PUBS : [];
-  // 1) Siempre local: referencias en localStorage + imágenes en IndexedDB
+  // Asegurar miniatura pública (dataURL pequeña) para cada pieza con imagen
+  for (const p of data) {
+    try {
+      const src = portalResolveImg(p) || p.imagen_url || p.url_original || '';
+      if (!src) continue;
+      const miniOk = p.mini && typeof p.mini === 'string' && p.mini.startsWith('data:image') && p.mini.length < 120000;
+      if (!miniOk) {
+        const m = await pzMakePublicMini(src, 480);
+        if (m) p.mini = m;
+      }
+      // Si imagen_url es idb: vacío a ojos públicos, dejar data mini como principal visible
+      if ((!p.imagen_url || String(p.imagen_url).startsWith('idb:')) && p.mini && p.mini.startsWith('data:')) {
+        // conservar original en url_original si no existe
+        if (!p.url_original && p.imagen_url && !String(p.imagen_url).startsWith('idb:')) p.url_original = p.imagen_url;
+      }
+    } catch (e) { console.warn('mini pública', e); }
+  }
+  // 1) local: IndexedDB + localStorage
   if (!(await portalCacheLocal(data))) toast('⚠️ No se pudo guardar la copia local; se intentará solo en el servidor');
-  // 2) sis_config: versión “pública” (URLs http + metadatos; data: se intentan si no son enormes)
+  // 2) servidor: metadatos + mini dataURL (siempre visible en portal público)
   if (supabaseClient) {
     try {
-      const paraServidor = (data || []).map(p => {
+      const paraServidor = [];
+      for (const p of data) {
         const q = Object.assign({}, p);
-        // Preferir URL pública original si la imagen es data: muy pesada
-        const isData = typeof q.imagen_url === 'string' && q.imagen_url.startsWith('data:');
-        if (isData && q.imagen_url.length > 200000 && q.url_original) {
-          q.imagen_url = q.url_original;
+        // No enviar idb:
+        if (typeof q.imagen_url === 'string' && q.imagen_url.startsWith('idb:')) {
+          q.imagen_url = (q.mini && q.mini.startsWith('data:')) ? q.mini : (q.url_original || '');
+        }
+        if (typeof q.mini === 'string' && q.mini.startsWith('idb:')) q.mini = '';
+        // data: enorme en imagen_url → usar mini
+        if (typeof q.imagen_url === 'string' && q.imagen_url.startsWith('data:') && q.imagen_url.length > 180000) {
+          if (q.mini && q.mini.startsWith('data:')) q.imagen_url = q.mini;
+          else if (q.url_original) q.imagen_url = q.url_original;
         }
         if (Array.isArray(q.imagenes)) {
-          q.imagenes = q.imagenes.map(u => (typeof u === 'string' && u.startsWith('data:') && u.length > 200000 && q.url_original) ? q.url_original : u);
+          q.imagenes = q.imagenes.map(u => {
+            if (typeof u === 'string' && u.startsWith('idb:')) return '';
+            if (typeof u === 'string' && u.startsWith('data:') && u.length > 180000) return (q.mini || q.url_original || '');
+            return u;
+          }).filter(Boolean);
         }
-        // No mandar refs idb al servidor
-        if (typeof q.imagen_url === 'string' && q.imagen_url.startsWith('idb:')) q.imagen_url = q.url_original || '';
-        if (typeof q.mini === 'string' && q.mini.startsWith('idb:')) q.mini = '';
-        if (Array.isArray(q.imagenes)) q.imagenes = q.imagenes.map(u => (typeof u === 'string' && u.startsWith('idb:') ? '' : u)).filter(Boolean);
-        return q;
-      });
+        // Garantizar que el público tenga al menos mini o imagen_url
+        if ((!q.imagen_url || q.imagen_url.startsWith('idb:')) && q.mini) q.imagen_url = q.mini;
+        paraServidor.push(q);
+      }
       const { error } = await supabaseClient.from(CONFIG.tabla_config).upsert({
         [CONFIG.col_config_clave]: PORTAL_CFG_KEY,
         [CONFIG.col_config_valor]: JSON.stringify(paraServidor)
@@ -4815,6 +4908,18 @@ async function cargarPortalPublicaciones() {
   });
   try { await portalCacheLocal(PORTAL_PUBS); } catch (e) {}
   try { await portalCargarEstadoActa(); } catch (e) {}
+  // Reparar piezas sin src usable (idb perdido): intentar regenerar mini desde url_original
+  try {
+    let fixed = 0;
+    for (const p of (PORTAL_PUBS || [])) {
+      if (portalResolveImg(p)) continue;
+      const raw = p.url_original || (typeof p.imagen_url === 'string' && !p.imagen_url.startsWith('idb:') ? p.imagen_url : '');
+      if (!raw) continue;
+      const m = await pzMakePublicMini(raw, 480);
+      if (m) { p.mini = m; if (!p.imagen_url || String(p.imagen_url).startsWith('idb:')) p.imagen_url = m; fixed++; }
+    }
+    if (fixed) { try { await portalCacheLocal(PORTAL_PUBS); } catch (e) {} }
+  } catch (e) { console.warn('repair minis', e); }
   renderPortalPublicaciones();
   try { portalPopupsInit(); } catch (e) {}
   try { renderPortalAdminTabla(); } catch (e) {}
@@ -4864,11 +4969,12 @@ function renderPortalPublicaciones() {
   let n = 0;
   const roleOrder = ['Estudiante', 'Docente', 'Egresado', 'General'];
   const tarjeta = p => {
-    const src = p.imagen_url || '';
+    const src = (typeof portalResolveImg === 'function' ? portalResolveImg(p) : '') || p.imagen_url || p.url_original || '';
     let i = -1;
     if (src) { window._portalLbList.push(src); i = window._portalLbList.length - 1; window._portalLbPubs[i] = String(p.id); }
-    const imgs = pzImgs(p), extra = imgs.length > 1;
-    const th = (p.mini && !String(p.mini).startsWith('idb:')) ? p.mini : src;
+    const imgs = pzImgs(p).map(u => (u && !String(u).startsWith('idb:')) ? u : '').filter(Boolean);
+    const extra = imgs.length > 1;
+    const th = src;
     const partes = String(p.titulo || '').split(' · ');
     const nombre = (partes.length > 1 ? partes.slice(0, -1).join(' · ') : partes[0]).trim();
     const cargo = ((partes.length > 1 ? partes[partes.length - 1] : '') || p.rol || '').trim();
@@ -5560,20 +5666,24 @@ function renderPiezasPdfBotones() {
 }
 
 /** Carga una imagen (data/http) a dataURL para jsPDF. */
-function pzLoadImgForPdf(src) {
-  return new Promise(resolve => {
-    if (!src || typeof src !== 'string') return resolve(null);
-    if (src.startsWith('data:image')) return resolve(src);
+async function pzLoadImgForPdf(src) {
+  if (!src || typeof src !== 'string') return null;
+  // Resolver idb:
+  if (src.startsWith('idb:') && typeof _refToImg === 'function') {
+    try { src = await _refToImg(src) || ''; } catch (e) { src = ''; }
+  }
+  if (!src) return null;
+  if (src.startsWith('data:image')) return src;
+  return await new Promise(resolve => {
     const im = new Image();
-    im.crossOrigin = 'anonymous';
+    try { im.crossOrigin = 'anonymous'; } catch (e) {}
     im.onload = () => {
       try {
         const c = document.createElement('canvas');
         c.width = im.naturalWidth || im.width;
         c.height = im.naturalHeight || im.height;
         c.getContext('2d').drawImage(im, 0, 0);
-        let out = c.toDataURL('image/jpeg', 0.85);
-        resolve(out);
+        resolve(c.toDataURL('image/jpeg', 0.85));
       } catch (e) { resolve(null); }
     };
     im.onerror = () => resolve(null);
@@ -5683,10 +5793,7 @@ async function _piezasBuildPdf(lista, tituloDoc, filename, esGanadores) {
       col = 0; x = margin;
     }
     if (y + cardH > H - margin) { doc.addPage(); y = margin; col = 0; x = margin; }
-    const imgs = [];
-    if (Array.isArray(p.imagenes) && p.imagenes.length) imgs.push(p.imagenes[0]);
-    else if (p.imagen_url) imgs.push(p.imagen_url);
-    const src = imgs[0];
+    const src = (typeof portalResolveImg === 'function' ? portalResolveImg(p) : '') || p.imagen_url || p.url_original || (Array.isArray(p.imagenes) && p.imagenes[0]) || '';
     const data = await pzLoadImgForPdf(src);
     // card background
     doc.setDrawColor(210, 225, 216);
@@ -6127,6 +6234,24 @@ async function piezasRepararEnlacesOneDrive() {
 
 function renderPiezasAdmin() {
   try { renderPiezasPdfBotones(); } catch (e) {}
+  // Backfill minis públicas (async, no bloquea UI)
+  try {
+    if (!window._pzMiniPubBusy) {
+      window._pzMiniPubBusy = true;
+      (async () => {
+        let n = 0;
+        for (const p of (PORTAL_PUBS || [])) {
+          if (p.mini && String(p.mini).startsWith('data:image')) continue;
+          const src = portalResolveImg(p) || p.imagen_url || p.url_original || '';
+          if (!src || String(src).startsWith('idb:')) continue;
+          const m = await pzMakePublicMini(src, 480);
+          if (m) { p.mini = m; n++; }
+        }
+        if (n) { try { await portalGuardarPubsPersistencia(); renderPortalPublicaciones(); } catch (e) {} }
+        window._pzMiniPubBusy = false;
+      })().catch(() => { window._pzMiniPubBusy = false; });
+    }
+  } catch (e) { window._pzMiniPubBusy = false; }
   try {
     // Autoreparar enlaces externos OneDrive que no pasaron por el convertidor
     (PORTAL_PUBS || []).forEach(p => {
@@ -6167,7 +6292,7 @@ function renderPiezasAdmin() {
     return `<article class="pz-card">
       <div class="pz-card-img">
         <span class="pz-badge ${p.activo === false ? 'off' : ''}">${p.activo === false ? 'Oculta' : 'Publicada'}</span>
-        ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" data-src-orig="${esc(p.url_original || p.imagen_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="pzImgOnError(this)">` : ''}
+        ${(portalResolveImg(p)||p.imagen_url) ? `<img src="${esc(portalResolveImg(p)||p.imagen_url)}" data-src-orig="${esc(p.url_original || p.imagen_url || '')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="pzImgOnError(this)">` : ''}
         ${pzImgs(p).length > 1 ? `<span class="pz-fold">📁 ${pzImgs(p).length}</span><div class="pz-minis">${pzImgs(p).slice(1, 4).map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}
       </div>
       <div class="pz-card-body">
@@ -12593,54 +12718,120 @@ function _guardar(nombre, modulo) {
 
 (function(){
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /* Confeti (una sola vez) + sonido de pólvora / celebración */
+  /* Confeti largo + pólvora de colores + gritos de celebración */
   function fxCelebrateSound(){
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
       var ctx = new Ctx(), now = ctx.currentTime;
-      function burst(t0, freq, dur, vol){
-        var o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-        o.type = 'sawtooth'; o.frequency.setValueAtTime(freq, t0);
-        o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * .25), t0 + dur);
-        f.type = 'lowpass'; f.frequency.setValueAtTime(2200, t0); f.frequency.exponentialRampToValueAtTime(400, t0 + dur);
-        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+      function noiseBurst(t0, dur, vol){
+        var sr = ctx.sampleRate, n = Math.floor(sr * dur), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+        for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.8);
+        var src = ctx.createBufferSource(); src.buffer = buf;
+        var g = ctx.createGain(), f = ctx.createBiquadFilter();
+        f.type = 'bandpass'; f.frequency.value = 1200 + Math.random() * 1800; f.Q.value = 0.7;
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-        o.connect(f); f.connect(g); g.connect(ctx.destination);
-        o.start(t0); o.stop(t0 + dur + 0.05);
+        src.connect(f); f.connect(g); g.connect(ctx.destination);
+        src.start(t0); src.stop(t0 + dur + 0.02);
       }
-      /* Estallidos tipo pólvora */
-      [0, 0.12, 0.28, 0.45, 0.62].forEach(function(d, i){
-        burst(now + d, 180 + i * 40 + Math.random() * 80, 0.35 + Math.random() * 0.2, 0.09 + Math.random() * 0.05);
-      });
-      /* Toque de celebración más brillante */
-      [523.25, 659.25, 783.99, 1046.5].forEach(function(f, i){
+      function cheer(t0, freq, dur, vol){
+        var o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sawtooth'; o2.type = 'triangle';
+        o.frequency.setValueAtTime(freq, t0);
+        o.frequency.linearRampToValueAtTime(freq * (1.15 + Math.random() * 0.2), t0 + dur * 0.4);
+        o.frequency.linearRampToValueAtTime(freq * 0.9, t0 + dur);
+        o2.frequency.value = freq * 1.5;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + 0.04);
+        g.gain.exponentialRampToValueAtTime(vol * 0.6, t0 + dur * 0.5);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); o2.connect(g); g.connect(ctx.destination);
+        o.start(t0); o2.start(t0); o.stop(t0 + dur + 0.05); o2.stop(t0 + dur + 0.05);
+      }
+      // Pólvora / estallidos (8s)
+      for (var i = 0; i < 18; i++) {
+        noiseBurst(now + i * 0.38 + Math.random() * 0.12, 0.25 + Math.random() * 0.35, 0.12 + Math.random() * 0.08);
+      }
+      // Gritos / aclamación sintética en oleadas
+      var base = [220, 280, 330, 390, 440, 520, 660];
+      for (var w = 0; w < 6; w++) {
+        for (var k = 0; k < 5; k++) {
+          cheer(now + 0.2 + w * 1.15 + k * 0.07, base[(w + k) % base.length] * (0.95 + Math.random() * 0.15), 0.55 + Math.random() * 0.35, 0.035 + Math.random() * 0.03);
+        }
+      }
+      // Silbatos alegres
+      for (var s = 0; s < 8; s++) {
         var o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'triangle'; o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, now + 0.05 + i * 0.08);
-        g.gain.exponentialRampToValueAtTime(0.07, now + 0.07 + i * 0.08);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.55 + i * 0.08);
+        o.type = 'sine';
+        var t0 = now + 0.5 + s * 0.9;
+        o.frequency.setValueAtTime(600 + Math.random() * 200, t0);
+        o.frequency.exponentialRampToValueAtTime(1400 + Math.random() * 600, t0 + 0.35);
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.06, t0 + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.4);
         o.connect(g); g.connect(ctx.destination);
-        o.start(now + 0.05 + i * 0.08); o.stop(now + 0.7 + i * 0.08);
-      });
-      setTimeout(function(){ try { ctx.close(); } catch(e){} }, 1800);
+        o.start(t0); o.stop(t0 + 0.45);
+      }
+      setTimeout(function(){ try { ctx.close(); } catch(e){} }, 10000);
     } catch (e) {}
   }
   window.fxConfetti = function(n){
     if (reduce) return;
     var c = document.getElementById('fxConfetti');
-    if (!c) { c = document.createElement('canvas'); c.id = 'fxConfetti'; document.body.appendChild(c); }
+    if (!c) {
+      c = document.createElement('canvas'); c.id = 'fxConfetti';
+      c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99999';
+      document.body.appendChild(c);
+    }
     var W = c.width = innerWidth, H = c.height = innerHeight, x = c.getContext('2d');
-    var cols = ['#C6ED6E','#70BE33','#F7941D','#ffd54a','#ffffff','#2faa5a'];
-    var ps = []; n = n || 90;
-    for (var i = 0; i < n; i++) ps.push({ x: W * (.15 + Math.random() * .7), y: H * .25, vx: (Math.random() - .5) * 13, vy: -Math.random() * 13 - 3, g: .28 + Math.random() * .14, s: 6 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[i % cols.length], t: Math.random() > .5 });
-    var t0 = performance.now();
+    var cols = ['#C6ED6E','#70BE33','#F7941D','#ffd54a','#ffffff','#2faa5a','#ff6b6b','#4ecdc4','#a78bfa','#f472b6','#38bdf8','#fbbf24'];
+    n = Math.max(n || 280, 220);
+    var ps = [];
+    function spawn(burstY){
+      for (var i = 0; i < Math.floor(n / 3); i++) {
+        ps.push({
+          x: W * Math.random(), y: burstY != null ? burstY : -20 - Math.random() * 40,
+          vx: (Math.random() - .5) * 16, vy: burstY != null ? (-Math.random() * 14 - 4) : (2 + Math.random() * 6),
+          g: .18 + Math.random() * .22, s: 5 + Math.random() * 10, r: Math.random() * 6,
+          vr: (Math.random() - .5) * .5, c: cols[i % cols.length],
+          t: Math.random() > .45 ? 1 : (Math.random() > .5 ? 2 : 0), life: 0
+        });
+      }
+    }
+    spawn(null);
+    // oleadas extra de pólvora de colores
+    setTimeout(function(){ spawn(H * 0.2); }, 900);
+    setTimeout(function(){ spawn(H * 0.15); }, 2000);
+    setTimeout(function(){ spawn(H * 0.25); }, 3500);
+    setTimeout(function(){ spawn(H * 0.1); }, 5200);
+    var t0 = performance.now(), DUR = 9000;
     fxCelebrateSound();
     (function loop(t){
       var el = t - t0; x.clearRect(0, 0, W, H);
-      ps.forEach(function(p){ p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .992; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.globalAlpha = Math.max(0, 1 - el / 3600); x.fillStyle = p.c; if (p.t) x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); else { x.beginPath(); x.arc(0, 0, p.s / 3, 0, 7); x.fill(); } x.restore(); });
-      if (el < 3600) requestAnimationFrame(loop); else x.clearRect(0, 0, W, H);
+      for (var i = 0; i < ps.length; i++) {
+        var p = ps[i];
+        p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .994; p.r += p.vr; p.life = el;
+        var alpha = Math.max(0, 1 - el / DUR);
+        if (p.y > H + 40) continue;
+        x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.globalAlpha = alpha;
+        x.fillStyle = p.c;
+        if (p.t === 1) { // confeti rectangular
+          x.fillRect(-p.s / 2, -p.s / 5, p.s, p.s / 2.2);
+        } else if (p.t === 2) { // cinta
+          x.fillRect(-p.s * 0.7, -1.5, p.s * 1.4, 3);
+        } else { // polvo / círculo
+          x.beginPath(); x.arc(0, 0, p.s / 2.6, 0, 7); x.fill();
+        }
+        x.restore();
+      }
+      if (el < DUR) requestAnimationFrame(loop); else x.clearRect(0, 0, W, H);
     })(t0);
   };
+  /* Celebración extendida: se puede relanzar con fxCelebrate() */
+  window.fxCelebrate = function(){
+    try { sessionStorage.removeItem('fx_gan'); } catch (e) {}
+    fxConfetti(320);
+  };
+
   /* Reveal al hacer scroll */
   var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting) { e.target.classList.add('fx-in'); io.unobserve(e.target); } }); }, { threshold: .08, rootMargin: '0px 0px -40px 0px' }) : null;
   var SEL = '#portalPublico .org-block, #portalPublico .fac-block, #portalPublico .sec-head, #portalPublico .svc-info, #portalPublico .svc-form, #portalPublico .portal-foot';
@@ -12676,7 +12867,9 @@ function _guardar(nombre, modulo) {
   function celebrar(){
     var host = document.getElementById('portalPorOrgano'); if (!host || !host.querySelector('.gan-top')) return;
     try { if (sessionStorage.getItem('fx_gan')) return; sessionStorage.setItem('fx_gan', '1'); } catch (e) {}
-    setTimeout(function(){ fxConfetti(140); }, 500);
+    setTimeout(function(){ fxConfetti(320); }, 400);
+    // segunda ola a los 4s
+    setTimeout(function(){ try { fxConfetti(180); } catch (e) {} }, 4200);
   }
   function tick(){ scan(); orbs(); counters(); celebrar(); }
   document.addEventListener('DOMContentLoaded', tick);
