@@ -1533,6 +1533,16 @@ textarea.sf-in{min-height:110px;resize:vertical}
 .portal-card-img{aspect-ratio:3/4;background:#06251b}
 .portal-card-img img{object-fit:contain;object-position:center}
 .pc-name{font-size:14px}.portal-card-body{padding:12px 12px 14px}
+/* Ganadores: tarjetas y círculo/foto más compactos */
+.gan-top .portal-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;max-width:720px}
+.gan-top .portal-card{max-width:140px}
+.gan-top .portal-card-img{aspect-ratio:1/1;border-radius:50%;margin:10px auto 0;width:88px;height:88px;overflow:hidden;background:linear-gradient(145deg,#ffd54a,#f7941d)}
+.gan-top .portal-card-img img{object-fit:cover;object-position:center top}
+.gan-top .pc-noimg{font-size:32px;opacity:.55;color:#3a2500}
+.gan-top .portal-card-body{padding:8px 10px 12px;align-items:center;text-align:center}
+.gan-top .pc-name{font-size:12.5px;line-height:1.3}
+.gan-top .pc-role{font-size:10px;padding:3px 8px}
+.gan-top .pc-win{left:50%;right:auto;top:6px;transform:translateX(-50%);padding:3px 8px;font-size:10px}
 #vPiezas .pz-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 #vPiezas .pz-card-img{aspect-ratio:1/1;background:#0a2a20}
 #vPiezas .pz-card-img img{object-fit:contain}
@@ -1665,7 +1675,7 @@ body.pp-open{overflow:hidden}
 .pp-st.on{background:#dcf6e7;color:#0b6b3a}.pp-st.wait{background:#e4f0fd;color:#1f5fb0}.pp-st.end{background:#e8eaf0;color:#5b6275}.pp-st.off{background:#fef3e2;color:#a85d00}
 @media(max-width:600px){.pp-dates{grid-template-columns:1fr}}
 
-/* ===== Escala automática del sistema (evita tener que usar zoom 68 %) ===== */
+/* ===== Escala automática del sistema (natural al 100 % del navegador) ===== */
 :root{--ui-zoom:1}
 @media (min-width:861px){
   body.logged-in{zoom:var(--ui-zoom);min-height:calc(100vh / var(--ui-zoom))}
@@ -2728,7 +2738,7 @@ create policy "app lee soporte_forms" on soporte_forms for select to anon using 
    </div>
    <p class="help" id="sopCount" style="margin:0 0 8px"></p>
    <div class="wrap"><table class="tbl-pro" style="min-width:100%">
-       <thead><tr><th class="c" style="width:34px"><input type="checkbox" id="sopSelAll" title="Seleccionar todos los casos visibles" onchange="toggleSopSelAll(this.checked)"></th><th>ID Caso</th><th>Fecha / Hora</th><th>Persona</th><th>Rol</th><th>Facultad / Programa</th><th>Celular</th><th>Correo</th><th>Motivo</th><th>Canales</th><th>Gestionado por</th><th>Estado</th><th>Observaciones</th><th>Respuesta enviada</th><th class="c">Acción</th></tr></thead>
+       <thead><tr><th class="c" style="width:34px"><input type="checkbox" id="sopSelAll" title="Seleccionar todos los casos visibles" onchange="toggleSopSelAll(this.checked)"></th><th>ID Caso</th><th>Fecha / Hora</th><th>Persona</th><th>Rol</th><th>Facultad / Programa</th><th>Celular</th><th>Correo</th><th>Motivo</th><th>Canales</th><th>Gestionado por</th><th>Estado</th><th>Observaciones</th><th>Respuesta enviada</th><th>Confirmación correo</th><th class="c">Acción</th></tr></thead>
        <tbody id="tablaSoporte"></tbody>
      </table></div>
  </div>
@@ -9877,14 +9887,15 @@ function renderSoportes() {
   $('sopCount').textContent = `${lista.length} de ${SOPORTES.length} casos`;
   const esAgente = SESSION?.rol === 'agente_mesa';
   const puedeBorrar = esAdm() || (puedeEditar('vSoporte') && !esAgente);
-  if (lista.length === 0) { $('tablaSoporte').innerHTML = `<tr><td colspan="15" class="empty">${SOPORTES.length ? 'Ningún caso coincide.' : 'No hay registros aún.'}</td></tr>`; return; }
+  if (lista.length === 0) { $('tablaSoporte').innerHTML = `<tr><td colspan="16" class="empty">${SOPORTES.length ? 'Ningún caso coincide.' : 'No hay registros aún.'}</td></tr>`; return; }
   const vacio = '<span style="color:var(--mut)">—</span>';
   $('tablaSoporte').innerHTML = lista.map(x => {
     const acciones = `<button class="ic" onclick="editarSoporte('${x.id}')" title="Editar caso">✎</button>${puedeBorrar ? `<button class="ic" onclick="delSoporte('${x.id}')" title="Eliminar">🗑</button>` : ''}`;
     const m = x.meta || {};
     const detalle = x.observaciones || m.detalle || '';
     const acad = [m.programa, m.semestre ? 'Sem. ' + m.semestre : '', m.modalidad].filter(Boolean).join(' · ');
-    const resp = (m.correoEnviado || m.fechaEnvio) ? `${m.correoEnviado ? `<b style="font-weight:700">${esc(m.correoEnviado)}</b>` : ''}${m.fechaEnvio ? `<small style="display:block;color:var(--mut)">${esc(String(m.fechaEnvio))}</small>` : ''}<div>${mailBadge(m)}</div>` : vacio;
+    const resp = (m.correoEnviado || m.fechaEnvio) ? `${m.correoEnviado ? `<b style="font-weight:700">${esc(m.correoEnviado)}</b>` : ''}${m.fechaEnvio ? `<small style="display:block;color:var(--mut)">${esc(String(m.fechaEnvio))}</small>` : ''}` : vacio;
+    const confCorreo = (m.correoEnviado || m.fechaEnvio || m.correoEstado) ? mailBadge(m) : vacio;
     return `<tr class="${SOP_SEL.has(x.id) ? 'sel-row' : ''}">
       <td class="c">${puedeBorrar ? `<input type="checkbox" ${SOP_SEL.has(x.id) ? 'checked' : ''} onchange="toggleSopSel('${x.id}',this.checked)">` : ''}</td>
       <td style="white-space:nowrap"><b style="color:var(--oscuro)">${_nroCaso(x.nro)}</b>${m.formsId ? `<small style="display:block;color:var(--mut)">Forms #${esc(m.formsId)}</small>` : ''}${x.origen && _ORIGEN_SOP[x.origen] ? `<small style="display:block;color:var(--mut)">${esc(_ORIGEN_SOP[x.origen])}</small>` : ''}</td>
@@ -9900,6 +9911,7 @@ function renderSoportes() {
       <td>${x.solucionado ? `<span class="pill ok" style="cursor:pointer" onclick="toggleSoporteSolucionado('${x.id}')">✔ Solucionado</span>` : `<span class="pill rev" style="cursor:pointer" onclick="toggleSoporteSolucionado('${x.id}')">⏳ Pendiente</span>`}</td>
       <td class="sop-obs">${detalle ? `<div class="sop-det">${esc(detalle)}</div>` : vacio}</td>
       <td style="font-size:12.5px">${resp}</td>
+      <td style="font-size:12.5px;min-width:120px">${confCorreo}</td>
       <td class="c" style="white-space:nowrap">${acciones}</td></tr>`;
   }).join('');
   _sopActualizarSel(lista, puedeBorrar);
@@ -11437,12 +11449,13 @@ function _guardar(nombre, modulo) {
 <script id="mejoras-fx">
 /* Escala automática: el sistema se adapta al ancho real de la pantalla */
 (function(){
-  var TARGET = 2200, MIN = .6, MAX = 1;
+  /* Escala suave: en pantallas normales (~1360–1920) queda cerca de 100 % para no verse apretado */
+  var TARGET = 1600, MIN = .85, MAX = 1.05;
   function load(){ try { return parseFloat(localStorage.getItem('ui_scale_adj')) || 0; } catch(e){ return 0; } }
   window.uiScaleApply = function(){
     var w = window.innerWidth, adj = load(), z = 1;
     if (w > 860) z = Math.max(MIN, Math.min(MAX, w / TARGET));
-    z = Math.max(.5, Math.min(1.15, z + adj));
+    z = Math.max(.7, Math.min(1.15, z + adj));
     z = Math.round(z * 100) / 100;
     document.documentElement.style.setProperty('--ui-zoom', w > 860 ? z : 1);
     var v = document.getElementById('uiScaleVal'); if (v) v.textContent = adj ? Math.round(z * 100) + '%' : 'Auto';
@@ -11453,7 +11466,38 @@ function _guardar(nombre, modulo) {
 
 (function(){
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /* Confeti */
+  /* Confeti (una sola vez) + sonido de pólvora / celebración */
+  function fxCelebrateSound(){
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+      var ctx = new Ctx(), now = ctx.currentTime;
+      function burst(t0, freq, dur, vol){
+        var o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(freq, t0);
+        o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * .25), t0 + dur);
+        f.type = 'lowpass'; f.frequency.setValueAtTime(2200, t0); f.frequency.exponentialRampToValueAtTime(400, t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(f); f.connect(g); g.connect(ctx.destination);
+        o.start(t0); o.stop(t0 + dur + 0.05);
+      }
+      /* Estallidos tipo pólvora */
+      [0, 0.12, 0.28, 0.45, 0.62].forEach(function(d, i){
+        burst(now + d, 180 + i * 40 + Math.random() * 80, 0.35 + Math.random() * 0.2, 0.09 + Math.random() * 0.05);
+      });
+      /* Toque de celebración más brillante */
+      [523.25, 659.25, 783.99, 1046.5].forEach(function(f, i){
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, now + 0.05 + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.07, now + 0.07 + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.55 + i * 0.08);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + 0.05 + i * 0.08); o.stop(now + 0.7 + i * 0.08);
+      });
+      setTimeout(function(){ try { ctx.close(); } catch(e){} }, 1800);
+    } catch (e) {}
+  }
   window.fxConfetti = function(n){
     if (reduce) return;
     var c = document.getElementById('fxConfetti');
@@ -11463,6 +11507,7 @@ function _guardar(nombre, modulo) {
     var ps = []; n = n || 90;
     for (var i = 0; i < n; i++) ps.push({ x: W * (.15 + Math.random() * .7), y: H * .25, vx: (Math.random() - .5) * 13, vy: -Math.random() * 13 - 3, g: .28 + Math.random() * .14, s: 6 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[i % cols.length], t: Math.random() > .5 });
     var t0 = performance.now();
+    fxCelebrateSound();
     (function loop(t){
       var el = t - t0; x.clearRect(0, 0, W, H);
       ps.forEach(function(p){ p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .992; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.globalAlpha = Math.max(0, 1 - el / 3600); x.fillStyle = p.c; if (p.t) x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); else { x.beginPath(); x.arc(0, 0, p.s / 3, 0, 7); x.fill(); } x.restore(); });
