@@ -1742,6 +1742,23 @@ body.pp-open{overflow:hidden}
 #portalLbInfo small{display:block;font-size:11.5px;color:#cfe6d9}
 #portalLbInfo.flash{animation:lbInfo .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes lbInfo{from{opacity:0;transform:translateX(-50%) translateY(-14px)}to{opacity:1;transform:translateX(-50%)}}
+
+/* Piezas: tarjetas compactas (menos texto, botones holgados) */
+#vPiezas .pz-card-body{padding:8px 10px 10px;gap:4px}
+#vPiezas .pz-card-body h4{font-size:12.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+#vPiezas .pz-card-body p{font-size:11px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:2.7em;margin:0;color:var(--mut)}
+#vPiezas .pz-meta{font-size:10.5px;font-weight:800;color:#0B7A4B;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+#vPiezas .pz-link-tag{font-size:10px;font-weight:700;color:#6b8378;background:#eef6f1;border-radius:99px;padding:1px 7px}
+#vPiezas .pz-card-actions{display:flex;gap:8px;margin-top:auto;padding-top:6px;justify-content:flex-start}
+#vPiezas .pz-card-actions .ic,#vPiezas .pz-card-actions label.ic{
+  width:34px;height:34px;border-radius:10px;border:1px solid #d5e8dc;background:#fff;
+  display:inline-flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;
+  box-shadow:0 4px 10px -8px rgba(11,59,44,.35);
+}
+#vPiezas .pz-card-actions .ic:hover,#vPiezas .pz-card-actions label.ic:hover{background:#f3faf5;transform:translateY(-1px)}
+#vPiezas .pz-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+#vPiezas .pz-card{min-height:0}
+
 /* ===== Usuarios: interfaz pro ===== */
 #dlgUsuarios .usr-panel{
   background:linear-gradient(180deg,#ffffff 0%,#f6fbf8 100%);
@@ -3240,7 +3257,7 @@ function facultadDeLista(arr) {
   return t ? t.slice(FAC_TOK.length) : '';
 }
 function facultadSesion() { return SESSION ? facultadDeLista(SESSION.modulos) : ''; }
-const SESSION_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8 horas de inactividad
+const SESSION_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutos de inactividad
 
 const CARGOS_TITULAR = ['Vicerrector(a) Académico', 'Secretaría General', 'Director (a) de Tecnología', 'Director (a) Registro y Control Académico', 'Director (a) de Auditoría Interna'];
 const CARGOS_DELEGADO = ['Delegado (a) de la Vicerrectoría Académica', 'Delegado (a) de la Secretaría General', 'Delegado (a) de la Dirección de Tecnología', 'Delegado (a) de la Dirección de Registro y Control Académico', 'Delegado (a) de la Dirección de Auditoría Interna'];
@@ -5562,106 +5579,168 @@ async function piezasGenerarPDFPorOrgano() {
 }
 
 /** Agrega piezas desde URLs de OneDrive / enlaces externos (sin almacenar binario en BD). */
-/** Extrae URLs de texto pegado (markdown [nombre](url), líneas, comas). */
+/** Extrae enlaces de texto pegado.
+ * Soporta:
+ *  - markdown: [Nombre candidato](https://...)
+ *  - <url>
+ *  - urls sueltas (una por línea)
+ * Formato markdown configurable vía window.PZ_MD_PATTERN (RegExp con grupos titulo,url)
+ * Devuelve [{url, titulo}]
+ */
 function extraerUrlsPegadas(raw) {
   const out = [];
   const seen = new Set();
-  const add = u => {
-    u = (u || '').trim().replace(/[>\]).,;]+$/g, '');
+  const add = (u, titulo) => {
+    u = (u || '').trim().replace(/[>\])},;]+$/g, '');
     if (!u || !/^https?:\/\//i.test(u)) return;
     if (seen.has(u)) return;
-    seen.add(u); out.push(u);
+    seen.add(u);
+    out.push({ url: u, titulo: (titulo || '').trim() });
   };
-  // Markdown: [texto](url)
-  String(raw || '').replace(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/gi, (_, _t, u) => { add(u); return ''; });
+  const text = String(raw || '');
+  // Patrón personalizable: debe capturar (titulo)(url)
+  let custom = null;
+  try { custom = window.PZ_MD_PATTERN instanceof RegExp ? window.PZ_MD_PATTERN : null; } catch (e) {}
+  if (custom) {
+    text.replace(custom, (...args) => {
+      // groups: prefer named, else 1=titulo 2=url
+      const g = args[args.length - 1];
+      if (g && typeof g === 'object' && (g.url || g.titulo)) add(g.url, g.titulo);
+      else add(args[2], args[1]);
+      return '';
+    });
+  }
+  // Markdown estándar [titulo](url)
+  text.replace(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/gi, (_, titulo, u) => { add(u, titulo); return ''; });
   // Ángulos <url>
-  String(raw || '').replace(/<(https?:\/\/[^>\s]+)>/gi, (_, u) => { add(u); return ''; });
-  // Resto por líneas / comas / ;
-  String(raw || '').split(/[\n;]+/).forEach(line => {
+  text.replace(/<(https?:\/\/[^>\s]+)>/gi, (_, u) => { add(u, ''); return ''; });
+  // URLs sueltas por línea
+  text.split(/[\n;]+/).forEach(line => {
     line = line.trim();
     if (!line) return;
-    // si la línea aún es markdown residual
-    const m = line.match(/https?:\/\/[^\s)\]>]+/i);
-    if (m) add(m[0]);
+    // si ya era markdown, ya se capturó
+    if (/\[[^\]]*\]\(https?:\/\//i.test(line)) return;
+    const m = line.match(/https?:\/\/[^\s)\]>'"]+/i);
+    if (m) {
+      // título opcional antes de la url: Nombre - https://...
+      const before = line.slice(0, m.index).replace(/[\s\-–—:|]+$/g, '').trim();
+      add(m[0], before);
+    }
   });
   return out;
 }
 
-/** Convierte un enlace de OneDrive / SharePoint (compartido) en URL directa de contenido para <img>. */
-function oneDriveToDirectUrl(url) {
-  if (!url || typeof url !== 'string') return url;
+/** Genera variantes de URL para un enlace OneDrive/SharePoint (probar en orden). */
+function oneDriveUrlVariants(url) {
+  const variants = [];
+  const add = u => { if (u && !variants.includes(u)) variants.push(u); };
+  add(url);
+  if (!url || typeof url !== 'string') return variants;
   let u = url.trim();
-  // Ya es endpoint de contenido de la API
-  if (/api\.onedrive\.com\/v1\.0\/shares\//i.test(u) && /\/root\/content/i.test(u)) return u;
-  // URL que ya parece archivo de imagen directa (CDN u otro hosting)
-  if (/\.(jpe?g|png|webp|gif|bmp)(\?|#|$)/i.test(u) && !/sharepoint\.com|1drv\.ms|onedrive/i.test(u)) return u;
 
-  // ---- SharePoint / OneDrive for Business (p.ej. unbosqueeduco-my.sharepoint.com) ----
-  if (/sharepoint\.com/i.test(u)) {
+  const toApi = (shareUrl) => {
     try {
+      const b64 = btoa(unescape(encodeURIComponent(shareUrl)))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+      return 'https://api.onedrive.com/v1.0/shares/u!' + b64 + '/root/content';
+    } catch (e) { return null; }
+  };
+
+  try {
+    if (/sharepoint\.com/i.test(u)) {
       const abs = new URL(u);
       const share = abs.searchParams.get('share') || abs.searchParams.get('Share') || '';
-      const idParam = abs.searchParams.get('id') || abs.searchParams.get('Id') || '';
-      // Ruta personal: /:i:/r/personal/user/... o /:i:/g/personal/user/TOKEN
+      const idParam = abs.searchParams.get('id') || '';
       const path = abs.pathname || '';
-      // Caso A: link con token share= → forma corta :i:/g/personal/user/TOKEN
       const mPersonal = path.match(/\/personal\/([^\/]+)/i);
-      const user = mPersonal ? mPersonal[1] : '';
+      const user = mPersonal ? mPersonal[1] : (path.match(/personal\/([^\/]+)/i) || [])[1] || '';
+
+      // 1) Forma corta /:i:/g/personal/user/SHARETOKEN
       if (share && user) {
-        // Forma de enlace de compartir “cualquiera” más compatible con API
         const shortShare = abs.origin + '/:i:/g/personal/' + user + '/' + share;
-        const b64 = btoa(unescape(encodeURIComponent(shortShare)))
-          .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-        return 'https://api.onedrive.com/v1.0/shares/u!' + b64 + '/root/content';
+        add(shortShare);
+        add(shortShare + '?e=download');
+        add(shortShare + '?download=1');
+        add(toApi(shortShare));
+        add(toApi(shortShare + '?e=download'));
       }
-      // Caso B: link tipo /:i:/g/personal/user/TOKEN ya en el path
+      // 2) Ya viene como /:i:/g/...
       const mG = path.match(/\/:i:\/g\/personal\/([^\/]+)\/([^\/\?]+)/i);
       if (mG) {
         const shortShare = abs.origin + '/:i:/g/personal/' + mG[1] + '/' + mG[2];
-        const b64 = btoa(unescape(encodeURIComponent(shortShare)))
-          .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-        return 'https://api.onedrive.com/v1.0/shares/u!' + b64 + '/root/content';
+        add(shortShare + '?e=download');
+        add(toApi(shortShare));
       }
-      // Caso C: download.aspx con SourceUrl
-      if (idParam) {
-        // Construir SourceUrl decodificado bajo /personal/user/...
+      // 3) download.aspx por SourceUrl (ruta del archivo)
+      if (idParam && user) {
         const source = decodeURIComponent(idParam);
-        // Intento download directo del tenant
-        if (user) {
-          const dl = abs.origin + '/personal/' + user + '/_layouts/15/download.aspx?SourceUrl=' + encodeURIComponent(source);
-          // Preferir API shares con la URL original completa (incluye share si venía)
-          const b64 = btoa(unescape(encodeURIComponent(u)))
-            .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-          return 'https://api.onedrive.com/v1.0/shares/u!' + b64 + '/root/content';
-        }
+        add(abs.origin + '/personal/' + user + '/_layouts/15/download.aspx?SourceUrl=' + encodeURIComponent(source));
+        // embed a veces redirige a imagen
+        add(abs.origin + '/personal/' + user + '/_layouts/15/embed.aspx?UniqueId=' + encodeURIComponent(source));
       }
-      // Fallback: API shares con la URL tal cual
-      const b64 = btoa(unescape(encodeURIComponent(u)))
-        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-      return 'https://api.onedrive.com/v1.0/shares/u!' + b64 + '/root/content';
-    } catch (e) {
-      try {
-        const b64 = btoa(unescape(encodeURIComponent(u)))
-          .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-        return 'https://api.onedrive.com/v1.0/shares/u!' + b64 + '/root/content';
-      } catch (e2) { return url; }
+      // 4) API con URL original completa
+      add(toApi(u));
+      // 5) forzar download=1 sobre la original
+      if (!/[?&]download=1/i.test(u)) add(u + (u.includes('?') ? '&' : '?') + 'download=1');
+    } else if (/1drv\.ms|onedrive\.live\.com|onedrive\.com/i.test(u)) {
+      add(toApi(u));
+      if (/redir\?/i.test(u)) add(u.replace(/redir\?/i, 'download?'));
     }
+  } catch (e) {
+    add(toApi(u));
   }
+  // Miniatura API si hay content
+  variants.slice().forEach(v => {
+    if (v && /\/root\/content/i.test(v)) {
+      add(v.replace(/\/root\/content.*/i, '/root/thumbnails/0/large/content'));
+    }
+  });
+  return variants.filter(Boolean);
+}
 
-  // ---- OneDrive personal (1drv.ms / onedrive.live.com) ----
-  if (/1drv\.ms|onedrive\.live\.com|onedrive\.com/i.test(u)) {
+/** Convierte un enlace de OneDrive / SharePoint a la mejor URL directa conocida. */
+function oneDriveToDirectUrl(url) {
+  if (!url || typeof url !== 'string') return url;
+  const vars = oneDriveUrlVariants(url);
+  // Preferir API content si existe
+  const api = vars.find(v => /api\.onedrive\.com.*\/root\/content/i.test(v));
+  if (api) return api;
+  const dl = vars.find(v => /download\.aspx|e=download|download=1/i.test(v));
+  if (dl) return dl;
+  return vars[0] || url;
+}
+
+/** Intenta cargar la imagen desde variantes; si puede, devuelve dataURL optimizado (evita depender del hotlink). */
+async function oneDriveFetchAsDataUrl(shareUrl) {
+  const vars = oneDriveUrlVariants(shareUrl);
+  for (const v of vars) {
     try {
-      if (/redir\?/i.test(u)) {
-        const b64 = btoa(unescape(encodeURIComponent(u)))
-          .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-        return 'https://api.onedrive.com/v1.0/shares/u!' + b64 + '/root/content';
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(v, { mode: 'cors', credentials: 'omit', signal: ctrl.signal, redirect: 'follow' });
+      clearTimeout(t);
+      if (!res.ok) continue;
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (ct && !ct.startsWith('image/') && !ct.includes('octet-stream')) continue;
+      const blob = await res.blob();
+      if (!blob || blob.size < 100) continue;
+      // Si no es imagen, saltar
+      if (blob.type && !blob.type.startsWith('image/') && blob.type !== 'application/octet-stream') continue;
+      const file = new File([blob], 'onedrive.jpg', { type: blob.type || 'image/jpeg' });
+      if (typeof piezasFileToDataUrl === 'function') {
+        return await piezasFileToDataUrl(file);
       }
-      const b64 = btoa(unescape(encodeURIComponent(u)))
-        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-      return 'https://api.onedrive.com/v1.0/shares/u!' + b64 + '/root/content';
-    } catch (e) { return url; }
+      // fallback FileReader
+      const dataUrl = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(blob);
+      });
+      return dataUrl;
+    } catch (e) { /* probar siguiente variante */ }
   }
-  return u;
+  return null;
 }
 
 /** Si la imagen externa falla, intenta variantes de conversión OneDrive. */
@@ -5670,19 +5749,12 @@ function pzImgOnError(img) {
     const tried = Number(img.dataset.try || 0);
     const original = img.dataset.original || img.getAttribute('data-src-orig') || img.src;
     if (!img.dataset.original) img.dataset.original = original;
-    if (tried === 0) {
-      img.dataset.try = '1';
-      // Reconvertir desde la URL original guardada
-      const srcOrig = img.getAttribute('data-src-orig') || original;
-      img.src = oneDriveToDirectUrl(srcOrig);
+    const vars = oneDriveUrlVariants(img.getAttribute('data-src-orig') || original);
+    if (tried < vars.length) {
+      img.dataset.try = String(tried + 1);
+      img.src = vars[tried];
       return;
     }
-    if (tried === 1 && /api\.onedrive\.com/i.test(img.src)) {
-      img.dataset.try = '2';
-      img.src = img.src.replace(/\/root\/content.*/i, '/root/thumbnails/0/large/content');
-      return;
-    }
-    img.dataset.try = String(tried + 1);
     img.style.opacity = '.2';
     img.alt = 'No se pudo cargar la imagen';
     const wrap = img.closest('.pz-card-img, .portal-card-img');
@@ -5690,7 +5762,7 @@ function pzImgOnError(img) {
       const tip = document.createElement('div');
       tip.className = 'pz-img-fail';
       tip.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-size:11px;font-weight:700;color:#fff;background:rgba(10,40,30,.72);line-height:1.35';
-      tip.innerHTML = '⚠ Enlace OneDrive no cargó.<br>Verifica que sea «Cualquiera con el vínculo».';
+      tip.innerHTML = '⚠ No se pudo mostrar el enlace.<br><small style="font-weight:600;opacity:.95">Si el permiso es público y aún falla, vuelve a pegarlo: el sistema intentará descargarla y guardarla optimizada.</small>';
       wrap.appendChild(tip);
     }
   } catch (e) { img.style.opacity = '.25'; }
@@ -5714,13 +5786,20 @@ async function piezasAgregarDesdeOneDrive() {
     </div>
     <div style="padding:16px 18px 8px;background:#fff">
       <label style="font-size:12.5px;font-weight:700;color:#0B3B2C;display:block;margin-bottom:6px">URLs o texto con vínculos</label>
-      <textarea id="_od_urls" rows="6" placeholder="Pega aquí uno o varios enlaces…&#10;&#10;También admite formato:&#10;[nombre.jpg](https://…sharepoint.com/…)" style="width:100%;box-sizing:border-box;border:1.5px solid #cfe3d7;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;resize:vertical;font-family:inherit;outline:none"></textarea>
+      <textarea id="_od_urls" rows="6" placeholder="Una por línea. Formato recomendado:&#10;[Nombre del candidato](https://unbosqueeduco-my.sharepoint.com/…)&#10;&#10;También solo el enlace HTTPS." style="width:100%;box-sizing:border-box;border:1.5px solid #cfe3d7;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;resize:vertical;font-family:inherit;outline:none"></textarea>
+      <label style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:12.5px;color:#2f4f42;cursor:pointer">
+        <input type="checkbox" id="_od_dl" checked style="margin-top:2px">
+        <span><b>Descargar y optimizar</b> la imagen al agregarla (recomendado en SharePoint institucional: evita el error de hotlink y no depende de que el vínculo siga público).</span>
+      </label>
       <div style="margin-top:12px;background:#f3faf6;border:1px solid #d5e8dc;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#2f4f42;line-height:1.45">
-        <b style="color:#0B7A4B">Cómo compartir en OneDrive / SharePoint</b>
+        <b style="color:#0B7A4B">Formato markdown (editable)</b>
+        <div style="margin-top:4px;font-family:ui-monospace,monospace;font-size:12px;background:#e7f3ec;padding:6px 8px;border-radius:8px">[Nombre candidato principal](URL del OneDrive)</div>
+        <div style="margin-top:6px;font-size:11.5px;opacity:.9">El texto entre <b>[ ]</b> será el título de la pieza. Puedes cambiar el patrón global con <code>window.PZ_MD_PATTERN</code>.</div>
+        <b style="color:#0B7A4B;display:block;margin-top:10px">Cómo compartir</b>
         <ol style="margin:6px 0 0;padding-left:18px">
           <li>Clic derecho en la <b>imagen</b> → <b>Compartir</b></li>
           <li>Elige <b>«Cualquiera con el vínculo puede ver»</b></li>
-          <li>Copia el vínculo y pégalo arriba (uno por línea)</li>
+          <li>Copia el vínculo (o pégalo en markdown con el nombre del candidato)</li>
         </ol>
         <div style="margin-top:8px;font-size:11.5px;opacity:.9">Acepta enlaces de <code style="background:#e7f3ec;padding:1px 5px;border-radius:4px">unbosqueeduco-my.sharepoint.com</code>, 1drv.ms y markdown <code style="background:#e7f3ec;padding:1px 5px;border-radius:4px">[archivo.jpg](url)</code>.</div>
       </div>
@@ -5753,45 +5832,67 @@ async function piezasAgregarDesdeOneDrive() {
       fin({
         raw: d.querySelector('#_od_urls').value,
         organo: d.querySelector('#_od_org').value || 'General',
-        rol: d.querySelector('#_od_rol').value || ''
+        rol: d.querySelector('#_od_rol').value || '',
+        descargar: !!(d.querySelector('#_od_dl') && d.querySelector('#_od_dl').checked)
       });
     };
     d.addEventListener('cancel', e => { e.preventDefault(); fin(null); });
     d.showModal();
   });
   if (!result || !result.raw || !result.raw.trim()) return;
-  const urls = extraerUrlsPegadas(result.raw);
-  if (!urls.length) { toast('No se detectaron URLs válidas. Pega el vínculo completo.'); return; }
+  const items = extraerUrlsPegadas(result.raw);
+  if (!items.length) { toast('No se detectaron URLs válidas. Pega el vínculo completo.'); return; }
   const organo = result.organo || 'General';
   const rol = result.rol || '';
   const facultad = ($('pz_fac') && $('pz_fac').value) || '';
-  let n = 0;
-  for (const url of urls) {
-    const imgUrl = oneDriveToDirectUrl(url);
-    // Intentar título desde el path (nombre del archivo)
-    let titulo = 'Pieza OneDrive ' + (n + 1);
-    try {
-      const idp = new URL(url).searchParams.get('id');
-      if (idp) {
-        const parts = decodeURIComponent(idp).split('/');
-        const last = parts[parts.length - 1] || '';
-        if (last) titulo = last.replace(/\.[a-z0-9]+$/i, '').replace(/\+/g, ' ');
-      } else {
-        const m = url.match(/\/([^\/\?]+\.(jpe?g|png|webp|gif))/i);
-        if (m) titulo = decodeURIComponent(m[1]).replace(/\.[a-z0-9]+$/i, '');
-      }
-    } catch (e) {}
+  const descargar = !!result.descargar;
+  toast('☁ Procesando ' + items.length + ' enlace(s)…');
+  let n = 0, embebidas = 0;
+  for (const it of items) {
+    const url = typeof it === 'string' ? it : it.url;
+    const tituloMd = typeof it === 'string' ? '' : (it.titulo || '');
+    let titulo = tituloMd;
+    if (!titulo) {
+      titulo = 'Pieza OneDrive ' + (n + 1);
+      try {
+        const idp = new URL(url).searchParams.get('id');
+        if (idp) {
+          const parts = decodeURIComponent(idp).split('/');
+          const last = parts[parts.length - 1] || '';
+          if (last) titulo = last.replace(/\.[a-z0-9]+$/i, '').replace(/\+/g, ' ');
+        } else {
+          const m = url.match(/\/([^\/\?]+\.(jpe?g|png|webp|gif))/i);
+          if (m) titulo = decodeURIComponent(m[1]).replace(/\.[a-z0-9]+$/i, '');
+        }
+      } catch (e) {}
+    }
+    // Limpiar extensión del título markdown si venía con .jpg
+    titulo = String(titulo).replace(/\.(jpe?g|png|webp|gif)$/i, '').trim() || ('Pieza OneDrive ' + (n + 1));
+
+    let imgUrl = oneDriveToDirectUrl(url);
+    let externo = true;
+    // Intentar descargar y embeber (más fiable en tenants institucionales)
+    if (descargar || true) {
+      try {
+        const data = await oneDriveFetchAsDataUrl(url);
+        if (data && String(data).startsWith('data:image')) {
+          imgUrl = data;
+          externo = false;
+          embebidas++;
+        }
+      } catch (e) { console.warn('fetch onedrive', e); }
+    }
     PORTAL_PUBS.push({
       id: uid(),
       titulo: titulo,
-      descripcion: rol ? ('Rol: ' + rol) : 'OneDrive / SharePoint (solo enlace)',
+      descripcion: rol ? ('Rol: ' + rol) : (externo ? 'OneDrive / SharePoint (enlace)' : 'OneDrive (imagen optimizada)'),
       imagen_url: imgUrl,
       url_original: url,
       mini: '',
       organo, rol, facultad,
       orden: (PORTAL_PUBS.length || 0) + 1,
       activo: true,
-      externo: true,
+      externo: externo,
       fuente: 'onedrive'
     });
     n++;
@@ -5799,33 +5900,50 @@ async function piezasAgregarDesdeOneDrive() {
   try { await portalGuardarPubsPersistencia(); } catch (e) { console.error(e); }
   renderPiezasAdmin();
   renderPortalPublicaciones();
-  toast('✅ ' + n + ' enlace(s) agregados (sin peso en BD). Si no se ven, el vínculo debe ser «Cualquiera puede ver».');
+  toast('✅ ' + n + ' pieza(s)' + (embebidas ? (' · ' + embebidas + ' descargada(s) y optimizada(s)') : ' · solo enlace') + (embebidas < n ? ' · Si alguna no se ve, el tenant bloquea hotlink: marca «Descargar y optimizar»' : ''));
 }
 
 
 /** Reconvertir enlaces OneDrive ya guardados que aún no cargan. */
 async function piezasRepararEnlacesOneDrive() {
-  let n = 0;
-  (PORTAL_PUBS || []).forEach(p => {
-    if (!p || !p.imagen_url) return;
+  let n = 0, emb = 0;
+  toast('🔧 Reparando enlaces OneDrive…');
+  for (const p of (PORTAL_PUBS || [])) {
+    if (!p || !p.imagen_url) continue;
     let orig = p.url_original || p.imagen_url;
-    // Si alguien pegó markdown en el campo, extraer la URL real
     try {
       const extracted = typeof extraerUrlsPegadas === 'function' ? extraerUrlsPegadas(orig) : [];
-      if (extracted.length) orig = extracted[0];
+      if (extracted.length) {
+        const it = extracted[0];
+        orig = typeof it === 'string' ? it : it.url;
+        if (typeof it === 'object' && it.titulo && (!p.titulo || /^Pieza /i.test(p.titulo))) p.titulo = it.titulo.replace(/\.(jpe?g|png|webp|gif)$/i, '');
+      }
     } catch (e) {}
-    if (!/1drv\.ms|onedrive|sharepoint|api\.onedrive/i.test(orig) && !p.externo) return;
+    if (!/1drv\.ms|onedrive|sharepoint|api\.onedrive/i.test(String(orig)) && !p.externo) continue;
     if (!p.url_original) p.url_original = orig;
-    const fixed = oneDriveToDirectUrl(orig);
-    if (fixed) { p.imagen_url = fixed; p.externo = true; n++; }
-  });
+    // Intentar descargar y embeber
+    let done = false;
+    try {
+      const data = await oneDriveFetchAsDataUrl(orig);
+      if (data && String(data).startsWith('data:image')) {
+        p.imagen_url = data;
+        p.externo = false;
+        p.descripcion = (p.descripcion || '').replace(/\(enlace\)|\(solo enlace\)/i, '(imagen optimizada)');
+        emb++; n++; done = true;
+      }
+    } catch (e) {}
+    if (!done) {
+      const fixed = oneDriveToDirectUrl(orig);
+      if (fixed) { p.imagen_url = fixed; p.externo = true; n++; }
+    }
+  }
   if (n) {
     try { await portalGuardarPubsPersistencia(); } catch (e) {}
     renderPiezasAdmin();
     renderPortalPublicaciones();
-    toast('🔧 ' + n + ' enlace(s) reconvertidos. Recarga si el navegador cacheó el fallo.');
+    toast('🔧 ' + n + ' enlace(s) procesados' + (emb ? (' · ' + emb + ' embebid(as)') : ''));
   } else {
-    toast('No había enlaces que reconvertir. Si aún no se ven, el permiso del vínculo no es público.');
+    toast('No había enlaces que reconvertir.');
   }
 }
 
@@ -5863,7 +5981,11 @@ function renderPiezasAdmin() {
   }
   tb.innerHTML = list.map(p => {
     const id = String(p.id).replace(/\\/g, '').replace(/'/g, '');
-    const vinculo = p.candidato_id ? '<div style="font-size:10.5px;font-weight:700;color:#6b8378">🔗 Candidato vinculado</div>' : '';
+    const vinculo = p.candidato_id ? '<span class="pz-link-tag">🔗 Vinculado</span>' : '';
+    let desc = String(p.descripcion || '').trim();
+    if (desc.length > 90) desc = desc.slice(0, 87).replace(/\s+\S*$/, '') + '…';
+    const titulo = String(p.titulo || 'Sin título');
+    const tituloCorto = titulo.length > 48 ? titulo.slice(0, 45) + '…' : titulo;
     return `<article class="pz-card">
       <div class="pz-card-img">
         <span class="pz-badge ${p.activo === false ? 'off' : ''}">${p.activo === false ? 'Oculta' : 'Publicada'}</span>
@@ -5871,14 +5993,13 @@ function renderPiezasAdmin() {
         ${pzImgs(p).length > 1 ? `<span class="pz-fold">📁 ${pzImgs(p).length}</span><div class="pz-minis">${pzImgs(p).slice(1, 4).map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}
       </div>
       <div class="pz-card-body">
-        <div style="font-size:11px;font-weight:800;color:#0B7A4B">${esc(p.organo || 'General')}${p.rol ? ' · ' + esc(p.rol) : ''} · #${esc(p.orden)}</div>
-        ${vinculo}
-        <h4>${esc(p.titulo || 'Sin título')}</h4>
-        <p>${esc(p.descripcion || 'Sin descripción')}</p>
+        <div class="pz-meta">${esc(p.organo || 'General')}${p.rol ? ' · ' + esc(p.rol) : ''} · #${esc(p.orden)} ${vinculo}</div>
+        <h4 title="${esc(titulo)}">${esc(tituloCorto)}</h4>
+        ${desc ? `<p title="${esc(p.descripcion || '')}">${esc(desc)}</p>` : ''}
         <div class="pz-card-actions">
-          <button class="btn sm" type="button" onclick="piezasToggle('${id}')">${p.activo === false ? '👁 Publicar' : '🙈 Ocultar'}</button>
-          <label class="btn sm" style="cursor:pointer;margin:0" title="Agregar imágenes a la carpeta">➕ 📁<input type="file" multiple accept="image/jpeg,image/png,image/webp" style="display:none" onchange="piezasAgregarImagenes('${id}', this)"></label>
-          <button class="btn sm" type="button" onclick="piezasEliminar('${id}')">🗑</button>
+          <button class="ic" type="button" title="${p.activo === false ? 'Publicar' : 'Ocultar'}" onclick="piezasToggle('${id}')">${p.activo === false ? '👁' : '🙈'}</button>
+          <label class="ic" style="cursor:pointer;margin:0" title="Agregar imágenes">➕<input type="file" multiple accept="image/jpeg,image/png,image/webp" style="display:none" onchange="piezasAgregarImagenes('${id}', this)"></label>
+          <button class="ic" type="button" title="Eliminar" onclick="piezasEliminar('${id}')">🗑</button>
         </div>
       </div>
     </article>`;
