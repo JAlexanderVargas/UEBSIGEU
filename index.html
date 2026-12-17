@@ -1596,8 +1596,9 @@ tbody tr:hover{background:rgba(112,190,51,.09)}
 .fx-orbs i:nth-child(2){width:220px;height:220px;right:18%;bottom:-80px;background:#F7941D;opacity:.35;animation-delay:-5s;animation-duration:17s}
 .fx-orbs i:nth-child(3){width:200px;height:200px;right:-40px;top:10%;background:#C6ED6E;opacity:.35;animation-delay:-9s;animation-duration:19s}
 @keyframes fxOrb{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(40px,-30px) scale(1.15)}66%{transform:translate(-30px,34px) scale(.92)}}
-.hero-panel>*{position:relative;z-index:1}
-.hero-panel h2 span{background-size:200% auto;animation:fxShine 5s linear infinite}
+.hero-panel>*:not(.fx-orbs){position:relative;z-index:1}
+.hero-panel>.fx-orbs{position:absolute!important;inset:0;width:auto;height:auto;z-index:0}
+.hero-panel h2 span{background-size:100% auto;animation:none}
 @keyframes fxShine{to{background-position:200% center}}
 .hero-eyebrow{animation:fxPop .7s var(--fx-ease) both}
 .hero-panel h2{animation:fadeUp .8s var(--fx-ease) .1s both}
@@ -1663,6 +1664,30 @@ body.pp-open{overflow:hidden}
 .pp-st{align-self:flex-start;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:800}
 .pp-st.on{background:#dcf6e7;color:#0b6b3a}.pp-st.wait{background:#e4f0fd;color:#1f5fb0}.pp-st.end{background:#e8eaf0;color:#5b6275}.pp-st.off{background:#fef3e2;color:#a85d00}
 @media(max-width:600px){.pp-dates{grid-template-columns:1fr}}
+
+/* ===== Escala automática del sistema (evita tener que usar zoom 68 %) ===== */
+:root{--ui-zoom:1}
+@media (min-width:861px){
+  body.logged-in{zoom:var(--ui-zoom);min-height:calc(100vh / var(--ui-zoom))}
+  body.logged-in aside{height:calc(100vh / var(--ui-zoom))}
+  body.logged-in dialog{max-height:calc(92vh / var(--ui-zoom))}
+  body.logged-in main{padding:24px clamp(16px,2vw,32px) 60px}
+}
+#uiScaleBox{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:8px 0 0;padding:6px 8px;border:1px solid #2a5e4d;border-radius:10px;font-size:11.5px;color:#9ac0b0}
+#uiScaleBox button{width:26px;height:26px;border-radius:8px;border:0;cursor:pointer;background:#14523e;color:#fff;font-weight:800;transition:background .2s,transform .15s}
+#uiScaleBox button:hover{background:var(--naranja);transform:scale(1.08)}
+#uiScaleBox b{color:#fff;min-width:44px;text-align:center}
+/* Tablas anchas: desplazamiento horizontal en vez de aplastarse */
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+/* Estado del correo en Historial de Casos */
+.mail-st{display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:800;white-space:nowrap}
+.mail-st.enviado{background:#dcf6e7;color:#0b6b3a}
+.mail-st.proceso{background:#e4f0fd;color:#1f5fb0}
+.mail-st.proceso i{width:9px;height:9px;border-radius:50%;border:2px solid #1f5fb0;border-top-color:transparent;animation:fxSpin .8s linear infinite}
+.mail-st.rechazado{background:#fef3e2;color:#a85d00}
+.mail-st.error{background:#fbe1de;color:#b03a2e}
+@keyframes fxSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.fx-reveal{opacity:1;transform:none}}
 </style>
 </head>
@@ -1975,6 +2000,7 @@ document.addEventListener('DOMContentLoaded', function(){
   </div>
 
 
+ <div id="uiScaleBox" title="Ajusta el tamaño de la interfaz"><span>🔍 Tamaño</span><button type="button" onclick="uiScaleStep(-1)" aria-label="Reducir">−</button><b id="uiScaleVal">Auto</b><button type="button" onclick="uiScaleStep(1)" aria-label="Aumentar">+</button></div>
  <div class="note">
    <div style="font-size:10px;opacity:.7;margin-bottom:6px">Versión 14-nov-2026 · sync v4</div>
    <div class="backup-btns">
@@ -4679,9 +4705,23 @@ async function enviarRespuestaSoporte() {
   if (!txt) { toast('Escribe la respuesta'); return; }
   if (!EMAILJS_CONFIG.templateSoporteId) { toast('⚠️ Falta templateSoporteId de EmailJS'); return; }
   const rad = (s.meta && s.meta.formsId) || _nroCaso(s.nro);
+  const ahora = () => new Date().toLocaleString('es-CO');
+  // 1) En proceso
+  s.meta = Object.assign({}, s.meta, { correo: to, correoEnviado: to, correoEstado: 'proceso', correoError: '', fechaEnvio: ahora() });
+  saveSoportes(); renderSoportes();
+  const bt = document.querySelector('#dlgEditSoporte button[onclick*="enviarRespuestaSoporte"]'); if (bt) { bt.disabled = true; bt.dataset.t = bt.textContent; bt.textContent = '⏳ Enviando…'; }
   try { await portalCorreoSoporte({ to_email: to, to_name: s.nombre, radicado: rad, subject: 'Respuesta a tu solicitud ' + rad, message: txt }); }
-  catch (e) { toast('❌ No se pudo enviar: ' + (e.text || e.message)); return; }
-  s.meta = Object.assign({}, s.meta, { correo: to, correoEnviado: to, fechaEnvio: new Date().toLocaleString('es-CO'), respuesta: txt });
+  catch (e) {
+    const det = String(e && (e.text || e.message) || 'Error desconocido'), st = e && e.status;
+    const rechazado = [400, 412, 422].includes(st) && /recipient|address|invalid|rejected|bounce|destinat/i.test(det) || /rejected|bounce|mailbox|does not exist|invalid (e-?mail|address)/i.test(det);
+    s.meta = Object.assign({}, s.meta, { correoEstado: rechazado ? 'rechazado' : 'error', correoError: det.slice(0, 200), fechaEnvio: ahora() });
+    saveSoportes(); renderSoportes();
+    if (bt) { bt.disabled = false; bt.textContent = bt.dataset.t || 'Enviar'; }
+    try { $('editSopRespInfo').textContent = (rechazado ? '⛔ Correo rechazado: ' : '❌ Error al enviar: ') + det; } catch (x) {}
+    toast((rechazado ? '⛔ Correo rechazado: ' : '❌ Error al enviar: ') + det); return;
+  }
+  if (bt) { bt.disabled = false; bt.textContent = bt.dataset.t || 'Enviar'; }
+  s.meta = Object.assign({}, s.meta, { correo: to, correoEnviado: to, correoEstado: 'enviado', correoError: '', fechaEnvio: ahora(), respuesta: txt });
   if ($('editSopResolver').checked) s.solucionado = true;
   if (!s.gestor && SESSION) s.gestor = SESSION.nombre || SESSION.username || '';
   saveSoportes(); renderSoportes(); try { dlgEditSoporte.close(); } catch (e) {}
@@ -9715,7 +9755,7 @@ function editarSoporte(id) {
   $('editSopCel').value = m.celular || '';
   $('editSopObs').value = s.observaciones || '';
   $('editSopResp').value = ''; $('editSopResolver').checked = true;
-  $('editSopRespInfo').textContent = m.correoEnviado ? ('✉️ Última respuesta enviada a ' + m.correoEnviado + (m.fechaEnvio ? ' · ' + m.fechaEnvio : '')) : '';
+  $('editSopRespInfo').textContent = m.correoEnviado ? ('✉️ Última respuesta a ' + m.correoEnviado + ' · ' + ((_MAIL_ST[mailEstadoDe(m)] || ['', 'Enviado'])[1]) + (m.fechaEnvio ? ' · ' + m.fechaEnvio : '') + (m.correoError ? ' · ' + m.correoError : '')) : '';
   $('dlgEditSoporte').showModal();
 }
 function guardarEditSoporte() {
@@ -9819,6 +9859,13 @@ function asegurarNroSoportes() {
   return cambio;
 }
 const _ORIGEN_SOP = { 'power-automate': '⚡ Power Automate', forms: 'Forms', 'forms-excel': 'Forms (Excel)', api: 'API', 'api-paste': 'API (JSON)', scrape: 'Web', manual: 'Manual', portal: '🌐 Portal público' };
+const _MAIL_ST = { enviado: ['✔', 'Enviado'], proceso: ['', 'En proceso'], rechazado: ['⛔', 'Rechazado'], error: ['⚠', 'Error al enviar'] };
+function mailEstadoDe(m) { m = m || {}; return m.correoEstado || (m.correoEnviado ? 'enviado' : ''); }
+function mailBadge(m) {
+  const k = mailEstadoDe(m); if (!k || !_MAIL_ST[k]) return '';
+  const t = _MAIL_ST[k];
+  return `<span class="mail-st ${k}" title="${esc((m && m.correoError) || '')}">${k === 'proceso' ? '<i></i>' : t[0]} ${t[1]}</span>${(k === 'rechazado' || k === 'error') && m.correoError ? `<small style="display:block;color:#b03a2e;max-width:190px;white-space:normal">${esc(m.correoError)}</small>` : ''}`;
+}
 function renderSoportes() {
   if (asegurarNroSoportes() && (esAdm() || puedeEditar('vSoporte') || SESSION?.rol === 'agente_mesa')) saveSoportes();
   renderSoporteDash();
@@ -9837,7 +9884,7 @@ function renderSoportes() {
     const m = x.meta || {};
     const detalle = x.observaciones || m.detalle || '';
     const acad = [m.programa, m.semestre ? 'Sem. ' + m.semestre : '', m.modalidad].filter(Boolean).join(' · ');
-    const resp = (m.correoEnviado || m.fechaEnvio) ? `${m.correoEnviado ? `<b style="font-weight:700">${esc(m.correoEnviado)}</b>` : ''}${m.fechaEnvio ? `<small style="display:block;color:var(--mut)">${esc(String(m.fechaEnvio))}</small>` : ''}` : vacio;
+    const resp = (m.correoEnviado || m.fechaEnvio) ? `${m.correoEnviado ? `<b style="font-weight:700">${esc(m.correoEnviado)}</b>` : ''}${m.fechaEnvio ? `<small style="display:block;color:var(--mut)">${esc(String(m.fechaEnvio))}</small>` : ''}<div>${mailBadge(m)}</div>` : vacio;
     return `<tr class="${SOP_SEL.has(x.id) ? 'sel-row' : ''}">
       <td class="c">${puedeBorrar ? `<input type="checkbox" ${SOP_SEL.has(x.id) ? 'checked' : ''} onchange="toggleSopSel('${x.id}',this.checked)">` : ''}</td>
       <td style="white-space:nowrap"><b style="color:var(--oscuro)">${_nroCaso(x.nro)}</b>${m.formsId ? `<small style="display:block;color:var(--mut)">Forms #${esc(m.formsId)}</small>` : ''}${x.origen && _ORIGEN_SOP[x.origen] ? `<small style="display:block;color:var(--mut)">${esc(_ORIGEN_SOP[x.origen])}</small>` : ''}</td>
@@ -9866,7 +9913,7 @@ function expSoporteXL() {
     'Rol': m.rol || '', 'Facultad': m.facultad || '', 'Programa': m.programa || '', 'Semestre': m.semestre || '', 'Modalidad': m.modalidad || '',
     'Celular': m.celular || '', 'Correo': m.correo || '', 'Motivo': x.motivo, 'Canales': (x.canales || []).join(', '), 'Gestionado por': x.gestor || '',
     'Estado': x.solucionado ? 'Solucionado' : 'Pendiente', 'Observaciones': x.observaciones || m.detalle || '',
-    'Correo enviado': m.correoEnviado || '', 'Fecha envío respuesta': m.fechaEnvio || '', 'Origen': _ORIGEN_SOP[x.origen] || x.origen || 'Manual' }; });
+    'Correo enviado': m.correoEnviado || '', 'Estado del correo': (_MAIL_ST[mailEstadoDe(m)] || ['', ''])[1], 'Detalle error correo': m.correoError || '', 'Fecha envío respuesta': m.fechaEnvio || '', 'Origen': _ORIGEN_SOP[x.origen] || x.origen || 'Manual' }; });
   const ws = XLSX.utils.json_to_sheet(rows);
   ws['!cols'] = [10, 10, 20, 28, 14, 12, 24, 28, 9, 12, 14, 30, 34, 24, 24, 14, 40, 16, 20, 16].map(w => ({ wch: w }));
   const wb = XLSX.utils.book_new();
@@ -11388,6 +11435,22 @@ function _guardar(nombre, modulo) {
 
 
 <script id="mejoras-fx">
+/* Escala automática: el sistema se adapta al ancho real de la pantalla */
+(function(){
+  var TARGET = 2200, MIN = .6, MAX = 1;
+  function load(){ try { return parseFloat(localStorage.getItem('ui_scale_adj')) || 0; } catch(e){ return 0; } }
+  window.uiScaleApply = function(){
+    var w = window.innerWidth, adj = load(), z = 1;
+    if (w > 860) z = Math.max(MIN, Math.min(MAX, w / TARGET));
+    z = Math.max(.5, Math.min(1.15, z + adj));
+    z = Math.round(z * 100) / 100;
+    document.documentElement.style.setProperty('--ui-zoom', w > 860 ? z : 1);
+    var v = document.getElementById('uiScaleVal'); if (v) v.textContent = adj ? Math.round(z * 100) + '%' : 'Auto';
+  };
+  window.uiScaleStep = function(d){ var a = Math.round((load() + d * .05) * 100) / 100; a = Math.max(-.3, Math.min(.3, a)); try { if (Math.abs(a) < .01) localStorage.removeItem('ui_scale_adj'); else localStorage.setItem('ui_scale_adj', String(a)); } catch(e){} uiScaleApply(); };
+  addEventListener('resize', uiScaleApply); document.addEventListener('DOMContentLoaded', uiScaleApply); uiScaleApply();
+})();
+
 (function(){
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* Confeti */
