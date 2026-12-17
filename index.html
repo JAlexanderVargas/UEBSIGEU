@@ -2647,6 +2647,7 @@ document.addEventListener('DOMContentLoaded', function(){
      <div style="display:flex;flex-wrap:wrap;gap:6px">
        <button type="button" class="btn p sm" onclick="piezasGenerarPDFPorOrgano()" title="Un PDF por órgano con imágenes clasificadas">📄 PDF por órgano</button>
        <button type="button" class="btn sm" onclick="piezasAgregarDesdeOneDrive()" title="Usar enlaces de OneDrive sin ocupar BD">☁ OneDrive / URL</button>
+       <button type="button" class="btn sm" onclick="piezasRepararEnlacesOneDrive()" title="Reconvertir enlaces OneDrive que no cargan">🔧 Reparar enlaces</button>
      </div>
      <select class="in" id="pz_filtro_org" onchange="renderPiezasAdmin()" style="width:180px">
        <option value="">Todos los órganos</option>
@@ -4779,7 +4780,7 @@ function renderPortalPublicaciones() {
     const delay = Math.min(n++, 12) * 55;
     return `<article class="portal-card${extra ? ' has-folder' : ''}${hayGan ? (p.ganador ? ' gan' : (p.candidato_id ? ' nogan' : '')) : ''}" style="animation-delay:${delay}ms" ${i >= 0 ? `onclick="portalLightboxAbrir(${i})"` : ''}>
       <div class="portal-card-img">
-        ${src ? `<img src="${th.startsWith('data:') ? th : esc(th)}" alt="${esc(nombre)}" loading="lazy" decoding="async" onerror="this.style.opacity=.25"><span class="pc-zoom">🔍</span>${extra ? `<span class="pc-folder">📣 ${imgs.length}</span>` : ''}`
+        ${src ? `<img src="${th.startsWith('data:') ? th : esc(th)}" data-src-orig="${esc(src)}" alt="${esc(nombre)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="pzImgOnError(this)"><span class="pc-zoom">🔍</span>${extra ? `<span class="pc-folder">📣 ${imgs.length}</span>` : ''}`
           : `<div class="pc-noimg">👤</div>`}
       </div>
       <div class="portal-card-body">
@@ -5540,9 +5541,100 @@ async function piezasGenerarPDFPorOrgano() {
 }
 
 /** Agrega piezas desde URLs de OneDrive / enlaces externos (sin almacenar binario en BD). */
+/** Convierte un enlace de OneDrive / SharePoint (compartido) en URL directa de contenido para <img>. */
+function oneDriveToDirectUrl(url) {
+  if (!url || typeof url !== 'string') return url;
+  let u = url.trim();
+  // Ya es endpoint de contenido de la API
+  if (/api\.onedrive\.com\/v1\.0\/shares\//i.test(u) && /\/root\/content/i.test(u)) return u;
+  // URL que ya parece archivo de imagen directa
+  if (/\.(jpe?g|png|webp|gif|bmp)(\?|#|$)/i.test(u) && !/1drv\.ms|onedrive\.live\.com|sharepoint\.com/i.test(u)) return u;
+
+  // SharePoint / OneDrive empresarial
+  if (/sharepoint\.com/i.test(u)) {
+    try {
+      // Formato típico: .../Documents/foto.jpg?web=1  → forzar descarga
+      u = u.replace(/[?&]web=1/i, '').replace(/[?&]csf=1/i, '');
+      if (!/[?&]download=1/i.test(u)) u += (u.includes('?') ? '&' : '?') + 'download=1';
+      return u;
+    } catch (e) { return url; }
+  }
+
+  // OneDrive personal (1drv.ms o onedrive.live.com): usar API de shares
+  // https://docs.microsoft.com/en-us/onedrive/developer/rest-api/api/shares_get
+  if (/1drv\.ms|onedrive\.live\.com|onedrive\.com/i.test(u)) {
+    try {
+      // Algunos enlaces viejos: redir → download
+      if (/redir\?/i.test(u)) {
+        const alt = u.replace(/redir\?/i, 'download?');
+        // también exponemos la vía API (más fiable para <img>)
+        const b64 = btoa(unescape(encodeURIComponent(u)))
+          .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+        return 'https://api.onedrive.com/v1.0/shares/u!' + b64 + '/root/content';
+      }
+      // Enlace de embed / resid
+      if (/[?&]resid=/i.test(u) && /[?&]authkey=/i.test(u)) {
+        const b64 = btoa(unescape(encodeURIComponent(u)))
+          .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+        return 'https://api.onedrive.com/v1.0/shares/u!' + b64 + '/root/content';
+      }
+      // Caso general: codificar la URL de compartición
+      const b64 = btoa(unescape(encodeURIComponent(u)))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+      return 'https://api.onedrive.com/v1.0/shares/u!' + b64 + '/root/content';
+    } catch (e) {
+      return url;
+    }
+  }
+  return u;
+}
+
+/** Si la imagen externa falla, intenta variantes de conversión OneDrive. */
+function pzImgOnError(img) {
+  try {
+    const tried = Number(img.dataset.try || 0);
+    const original = img.dataset.original || img.getAttribute('data-src-orig') || img.src;
+    if (!img.dataset.original) img.dataset.original = original;
+    if (tried === 0 && /1drv\.ms|onedrive|sharepoint|api\.onedrive/i.test(original)) {
+      img.dataset.try = '1';
+      // Reintentar con conversión API
+      const direct = oneDriveToDirectUrl(original.replace(/\/root\/content.*/i, '').replace(/^https:\/\/api\.onedrive\.com\/v1\.0\/shares\/u!/, '') || original);
+      // si original ya era API, probar sin content → thumbnails
+      if (/api\.onedrive\.com/i.test(original)) {
+        img.src = original.replace(/\/root\/content.*/i, '/root/thumbnails/0/large/content');
+      } else {
+        img.src = oneDriveToDirectUrl(original);
+      }
+      return;
+    }
+    if (tried === 1 && /api\.onedrive\.com/i.test(img.src)) {
+      img.dataset.try = '2';
+      img.src = img.src.replace(/\/root\/content.*/i, '/root/thumbnails/0/large/content');
+      return;
+    }
+    img.dataset.try = String(tried + 1);
+    img.style.opacity = '.2';
+    img.alt = 'No se pudo cargar la imagen';
+    const wrap = img.closest('.pz-card-img, .portal-card-img');
+    if (wrap && !wrap.querySelector('.pz-img-fail')) {
+      const tip = document.createElement('div');
+      tip.className = 'pz-img-fail';
+      tip.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-size:11px;font-weight:700;color:#fff;background:rgba(10,40,30,.72);line-height:1.35';
+      tip.innerHTML = '⚠ Enlace OneDrive no cargó.<br>Usa «Cualquiera con el vínculo» y vuelve a pegar el link.';
+      wrap.appendChild(tip);
+    }
+  } catch (e) { img.style.opacity = '.25'; }
+}
+
 async function piezasAgregarDesdeOneDrive() {
   if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
-  const raw = prompt('Pega una o varias URLs de imagen (OneDrive, SharePoint u otras), una por línea.\nTip: en OneDrive usa «Copiar vínculo» y, si es posible, el enlace directo de la imagen.');
+  const raw = prompt(
+    'Pega una o varias URLs de OneDrive / SharePoint / imagen, una por línea.\\n\\n' +
+    'Importante en OneDrive:\\n' +
+    '1) Clic derecho en la imagen → «Compartir» → «Cualquiera con el vínculo puede ver»\\n' +
+    '2) Copia el vínculo y pégalo aquí.\\n' +
+    'El sistema lo convierte a URL directa para mostrarla sin guardar el archivo en la BD.'
+  );
   if (!raw || !raw.trim()) return;
   const urls = raw.split(/[\n,;]+/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s));
   if (!urls.length) { toast('No se detectaron URLs válidas'); return; }
@@ -5551,37 +5643,65 @@ async function piezasAgregarDesdeOneDrive() {
   const facultad = ($('pz_fac') && $('pz_fac').value) || '';
   let n = 0;
   for (const url of urls) {
-    // Convert common OneDrive share links to embed-friendly when possible
-    let imgUrl = url;
-    try {
-      if (/1drv\.ms|onedrive\.live\.com|sharepoint\.com/i.test(url)) {
-        // keep as-is; browser will load if public. Prefer direct download param if present.
-        if (!/[?&]download=1/i.test(imgUrl) && /sharepoint\.com/i.test(imgUrl)) {
-          imgUrl = imgUrl + (imgUrl.includes('?') ? '&' : '?') + 'download=1';
-        }
-      }
-    } catch (e) {}
+    const imgUrl = oneDriveToDirectUrl(url);
+    const esOd = /1drv\.ms|onedrive|sharepoint|api\.onedrive/i.test(url);
     PORTAL_PUBS.push({
       id: uid(),
-      titulo: 'Pieza externa ' + (n + 1),
-      descripcion: rol ? ('Rol: ' + rol) : 'Fuente externa / OneDrive',
+      titulo: (esOd ? 'Pieza OneDrive ' : 'Pieza externa ') + (n + 1),
+      descripcion: rol ? ('Rol: ' + rol) : (esOd ? 'OneDrive (solo enlace)' : 'Fuente externa'),
       imagen_url: imgUrl,
+      url_original: url,
       mini: '',
       organo, rol, facultad,
       orden: (PORTAL_PUBS.length || 0) + 1,
       activo: true,
       externo: true,
-      fuente: 'onedrive'
+      fuente: esOd ? 'onedrive' : 'url'
     });
     n++;
   }
   try { await portalGuardarPubsPersistencia(); } catch (e) { console.error(e); }
   renderPiezasAdmin();
   renderPortalPublicaciones();
-  toast('✅ ' + n + ' enlace(s) agregados. Solo se guarda la URL (sin peso en la BD).');
+  toast('✅ ' + n + ' enlace(s) agregados (sin peso en BD). Si no se ve, revisa que el vínculo sea «Cualquiera puede ver».');
 }
 
+/** Reconvertir enlaces OneDrive ya guardados que aún no cargan. */
+async function piezasRepararEnlacesOneDrive() {
+  let n = 0;
+  (PORTAL_PUBS || []).forEach(p => {
+    if (!p || !p.imagen_url) return;
+    const orig = p.url_original || p.imagen_url;
+    if (!/1drv\.ms|onedrive|sharepoint|api\.onedrive/i.test(orig) && !p.externo) return;
+    const fixed = oneDriveToDirectUrl(orig);
+    if (fixed && fixed !== p.imagen_url) { p.imagen_url = fixed; n++; }
+    // si url_original falta, guardarla
+    if (!p.url_original && p.externo) p.url_original = orig;
+  });
+  if (n) {
+    try { await portalGuardarPubsPersistencia(); } catch (e) {}
+    renderPiezasAdmin();
+    renderPortalPublicaciones();
+    toast('🔧 ' + n + ' enlace(s) reconvertidos');
+  } else {
+    toast('No había enlaces que reconvertir. Si aún no se ven, el permiso del vínculo no es público.');
+  }
+}
+
+
 function renderPiezasAdmin() {
+  try {
+    // Autoreparar enlaces externos OneDrive que no pasaron por el convertidor
+    (PORTAL_PUBS || []).forEach(p => {
+      if (!p || !p.externo) return;
+      const orig = p.url_original || p.imagen_url || '';
+      if (!orig) return;
+      if (/1drv\.ms|onedrive\.live\.com|sharepoint\.com/i.test(orig) && !/api\.onedrive\.com\/v1\.0\/shares\//i.test(p.imagen_url || '')) {
+        p.imagen_url = oneDriveToDirectUrl(orig);
+        if (!p.url_original) p.url_original = orig;
+      }
+    });
+  } catch (e) {}
   try { pzBackfillMinis(); } catch (e) {}
   try { renderCierreEstadoActa(); renderPopupsAdmin(); } catch (e) {}
   const tb = $('tablaPiezas');
@@ -5606,7 +5726,7 @@ function renderPiezasAdmin() {
     return `<article class="pz-card">
       <div class="pz-card-img">
         <span class="pz-badge ${p.activo === false ? 'off' : ''}">${p.activo === false ? 'Oculta' : 'Publicada'}</span>
-        ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" onerror="this.style.opacity=.25">` : ''}
+        ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" data-src-orig="${esc(p.url_original || p.imagen_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="pzImgOnError(this)">` : ''}
         ${pzImgs(p).length > 1 ? `<span class="pz-fold">📁 ${pzImgs(p).length}</span><div class="pz-minis">${pzImgs(p).slice(1, 4).map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}
       </div>
       <div class="pz-card-body">
