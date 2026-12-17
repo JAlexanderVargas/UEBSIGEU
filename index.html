@@ -20,6 +20,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
 <style>
 :root{
@@ -1718,6 +1719,30 @@ body.pp-open{overflow:hidden}
 @keyframes fxSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.fx-reveal{opacity:1;transform:none}}
 </style>
+<style id="mejoras-v22">
+/* Seguimiento: Cargo y Rol/Órgano en vertical (más espacio para el candidato) */
+#tbl th.th-cargo{width:44px;padding-left:4px;padding-right:4px;text-align:center}
+#tbl th.th-rolv{width:74px;padding-left:4px;padding-right:4px;text-align:center}
+#tbl td.td-cargo{width:44px;padding:6px 4px;text-align:center;vertical-align:middle}
+#tbl td.td-cargo .cg{writing-mode:vertical-rl;transform:rotate(180deg);display:inline-block;white-space:nowrap;padding:10px 5px;line-height:1.1;letter-spacing:.04em}
+#tbl td.rol-v{width:74px;padding:8px 4px;text-align:center;vertical-align:middle}
+#tbl td.rol-v .rv{writing-mode:vertical-rl;transform:rotate(180deg);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#tbl td.rol-v .rv .chip{margin:0;white-space:nowrap}
+#tbl td.rol-v .rv small{display:block;white-space:nowrap;line-height:1.2}
+/* Portal: botón único «Piezas de campaña» */
+.pc-acts button.f{width:100%}
+/* Visor: se nota el cambio de candidato */
+#portalLightboxImg.lb-in-r{animation:lbInR .4s cubic-bezier(.2,.8,.2,1) both}
+#portalLightboxImg.lb-in-l{animation:lbInL .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lbInR{from{opacity:0;transform:translateX(90px) scale(.95);box-shadow:0 0 0 6px rgba(198,237,110,.9)}to{opacity:1;transform:none;box-shadow:0 20px 60px rgba(0,0,0,.5)}}
+@keyframes lbInL{from{opacity:0;transform:translateX(-90px) scale(.95);box-shadow:0 0 0 6px rgba(198,237,110,.9)}to{opacity:1;transform:none;box-shadow:0 20px 60px rgba(0,0,0,.5)}}
+#portalLbInfo{position:absolute;top:16px;left:50%;transform:translateX(-50%);max-width:min(78vw,640px);text-align:center;color:#fff;background:rgba(11,59,44,.88);border:1px solid rgba(198,237,110,.45);border-radius:16px;padding:9px 20px;backdrop-filter:blur(6px);pointer-events:none}
+#portalLbInfo b{display:block;font-size:17px;font-weight:800;line-height:1.25}
+#portalLbInfo span{display:block;font-size:12.5px;font-weight:700;color:#c6ed6e}
+#portalLbInfo small{display:block;font-size:11.5px;color:#cfe6d9}
+#portalLbInfo.flash{animation:lbInfo .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lbInfo{from{opacity:0;transform:translateX(-50%) translateY(-14px)}to{opacity:1;transform:translateX(-50%)}}
+</style>
 </head>
 <body class="logged-out">
 
@@ -1836,6 +1861,7 @@ document.addEventListener('DOMContentLoaded', function(){
   <button type="button" class="lb-btn lb-prev" onclick="event.stopPropagation();portalLightboxNav(-1)" aria-label="Anterior">‹</button>
   <img id="portalLightboxImg" src="" alt="Publicación" onclick="event.stopPropagation()">
   <button type="button" class="lb-btn lb-next" onclick="event.stopPropagation();portalLightboxNav(1)" aria-label="Siguiente">›</button>
+  <div id="portalLbInfo"></div>
   <div class="lb-counter" id="portalLightboxCounter"></div>
   <div id="portalLbBar" onclick="event.stopPropagation()"><button type="button" class="lb-mode" id="portalLbMode"></button><div id="portalLbThumbs"></div></div>
 </div>
@@ -2129,7 +2155,7 @@ document.addEventListener('DOMContentLoaded', function(){
  </div>
  <div class="wrap">
    <table id="tbl">
-     <thead><tr><th class="c" style="width:36px"><input type="checkbox" id="candSelAllHead" title="Seleccionar todos los visibles" onchange="toggleCandSelAll(this.checked)"></th><th>Cargo</th><th>Candidato / Contacto</th><th>Rol y órgano</th><th>Facultad y programa</th><th class="c" title="Semestre actual / total del programa">Sem. act/tot</th><th class="c">TH</th><th class="c">Egresados</th><th class="c">Sec. General</th><th class="c">Fac./Prog.</th><th class="c" title="Aprobado en SILVIA">SILVIA</th><th>Novedad</th><th>Estado</th><th></th></tr></thead>
+     <thead><tr><th class="c" style="width:36px"><input type="checkbox" id="candSelAllHead" title="Seleccionar todos los visibles" onchange="toggleCandSelAll(this.checked)"></th><th class="th-cargo">Cargo</th><th>Candidato / Contacto</th><th class="th-rolv">Rol / Órgano</th><th>Facultad y programa</th><th class="c" title="Semestre actual / total del programa">Sem. act/tot</th><th class="c">TH</th><th class="c">Egresados</th><th class="c">Sec. General</th><th class="c">Fac./Prog.</th><th class="c" title="Aprobado en SILVIA">SILVIA</th><th>Novedad</th><th>Estado</th><th></th></tr></thead>
      <tbody id="tblBody"></tbody>
    </table>
    <div id="vacio" class="empty hide" style="border-top:1px solid var(--line)">Aún no hay candidatos.<br>Puedes agregar uno a mano o cargar un Excel con el botón <b>Cargar Excel</b>.</div>
@@ -2550,9 +2576,9 @@ document.addEventListener('DOMContentLoaded', function(){
       <select class="in" id="pz_activo"><option value="true">Publicada</option><option value="false">Borrador / oculta</option></select>
     </div>
     <div>
-      <label>Imágenes JPG / PNG (una o varias)</label>
-      <input class="in" id="pz_file" type="file" accept="image/jpeg,image/png,image/jpg,image/webp" multiple onchange="piezasCargaMasiva(this)">
-      <p class="help" style="margin:6px 0 0">Selecciona varios archivos y se publicarán juntos en el órgano y rol elegidos.</p>
+      <label>Imágenes JPG / PNG o un ZIP (una o varias)</label>
+      <input class="in" id="pz_file" type="file" accept="image/jpeg,image/png,image/jpg,image/webp,.zip,application/zip,application/x-zip-compressed" multiple onchange="piezasCargaMasiva(this)">
+      <p class="help" style="margin:6px 0 0">Sube imágenes sueltas o un <b>ZIP</b>: se descomprime aquí y cada imagen se optimiza (formato WebP, ≈450 KB máx.) más una miniatura para la galería. En el ZIP, cada <b>subcarpeta = un candidato</b> con varias piezas de campaña; si el nombre de la carpeta o del archivo coincide con el nombre o documento de una fórmula del seguimiento, se vincula sola (órgano, rol y facultad incluidos).</p>
       <label class="pz-folder-opt"><input type="checkbox" id="pz_carpeta"><span>📁 Agrupar todas en <b>una sola carpeta</b>: la 1.ª es la principal y las demás se ven al abrir la carpeta.</span></label>
       <input class="in" id="pz_carpeta_titulo" placeholder="Título de la carpeta (opcional)" style="margin-top:6px">
     </div>
@@ -4311,19 +4337,35 @@ function pzImgs(p) {
 function pzSup(p) { if (p && p.suplente) return String(p.suplente); const m = /Suplente:\s*([^·]+)/i.exec((p && p.descripcion) || ''); return m ? m[1].trim() : ''; }
 function pzMergePrincipal(old, nuevo) { return [nuevo, ...pzImgs(old).filter(u => u !== old.imagen_url && u !== nuevo)].filter(Boolean); }
 const _lbList = () => window._lbFolder ? window._lbFolder.imgs : (window._portalLbList || []);
-function portalLightboxPintar() {
+function portalLightboxPintar(dir) {
   const list = _lbList(); if (!list.length) return;
   const f = window._lbFolder, i = window._portalLbIdx = Math.max(0, Math.min(window._portalLbIdx, list.length - 1));
-  document.getElementById('portalLightboxImg').src = list[i];
-  document.getElementById('portalLightboxCounter').textContent = (f ? '📁 ' + f.nombre + ' · ' : '') + (i + 1) + ' / ' + list.length;
+  const img = document.getElementById('portalLightboxImg');
+  img.classList.remove('lb-in-l', 'lb-in-r'); void img.offsetWidth;
+  img.src = list[i];
+  if (dir) img.classList.add(dir > 0 ? 'lb-in-r' : 'lb-in-l');
   const pub = (PORTAL_PUBS || []).find(x => String(x.id) === String(f ? f.id : window._portalLbPubs[i]));
-  if (pub) { const sp = pzSup(pub); document.getElementById('portalLightboxCounter').textContent += ' · ' + String(pub.titulo || '').split(' · ')[0] + (sp ? ' · Suplente: ' + sp : ''); }
+  document.getElementById('portalLightboxCounter').textContent = f
+    ? ('📣 Piezas de campaña · ' + (i + 1) + ' / ' + list.length)
+    : ('Candidatura ' + (i + 1) + ' de ' + list.length);
+  const inf = document.getElementById('portalLbInfo');
+  if (inf) {
+    if (pub) {
+      const partes = String(pub.titulo || '').split(' · '), nom = (partes.length > 1 ? partes.slice(0, -1).join(' · ') : partes[0]).trim();
+      const sp = pzSup(pub), meta = [pub.rol, pub.organo, pub.facultad].filter(Boolean).join(' · ');
+      inf.innerHTML = `<b>${esc(nom || 'Candidatura')}</b>${sp ? `<span>Suplente: ${esc(sp)}</span>` : ''}${meta ? `<small>${esc(meta)}</small>` : ''}`;
+      inf.style.display = '';
+    } else inf.style.display = 'none';
+    inf.classList.remove('flash'); void inf.offsetWidth; if (dir) inf.classList.add('flash');
+  }
   const n = pub ? pzImgs(pub).length : 1, btn = document.getElementById('portalLbMode'), th = document.getElementById('portalLbThumbs');
   btn.style.display = (f || n > 1) ? 'block' : 'none';
-  btn.textContent = f ? '🖼 Ver solo la principal' : '📁 Ver carpeta completa (' + n + ')';
+  btn.textContent = f ? '↩ Volver a las candidaturas' : '📣 Piezas de campaña (' + n + ')';
   btn.onclick = f ? portalLightboxSoloPrincipal : () => portalLightboxCarpeta(String(pub.id));
-  th.innerHTML = f ? f.imgs.map((u, k) => `<img src="${u.startsWith('data:') ? u : esc(u)}" class="${k === i ? 'on' : ''}" onclick="window._portalLbIdx=${k};portalLightboxPintar()">`).join('') : '';
+  th.innerHTML = f ? f.imgs.map((u, k) => `<img src="${u.startsWith('data:') ? u : esc(u)}" class="${k === i ? 'on' : ''}" onclick="portalLightboxIr(${k})">`).join('') : '';
+  [i - 1, i + 1].forEach(k => { const u = list[(k + list.length) % list.length]; if (u && u !== list[i]) { const im = new Image(); im.src = u; } });
 }
+function portalLightboxIr(k) { const d = k > window._portalLbIdx ? 1 : -1; window._portalLbIdx = k; portalLightboxPintar(d); }
 function portalLightboxAbrir(idx) {
   if (!(window._portalLbList || []).length) return;
   window._lbFolder = null; window._portalLbIdx = idx;
@@ -4348,7 +4390,7 @@ function portalLightboxCerrar() {
 }
 function portalLightboxNav(dir) {
   const list = _lbList(); if (!list.length) return;
-  window._portalLbIdx = (window._portalLbIdx + dir + list.length) % list.length; portalLightboxPintar();
+  window._portalLbIdx = (window._portalLbIdx + dir + list.length) % list.length; portalLightboxPintar(dir);
 }
 document.addEventListener('keydown', function (e) {
   const box = document.getElementById('portalLightbox');
@@ -4357,6 +4399,16 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'ArrowLeft') portalLightboxNav(-1);
   if (e.key === 'ArrowRight') portalLightboxNav(1);
 });
+
+document.addEventListener('touchstart', e => {
+  const b = document.getElementById('portalLightbox');
+  window._lbX0 = (b && b.classList.contains('on') && e.touches[0] && !(e.target.closest && e.target.closest('#portalLbThumbs'))) ? e.touches[0].clientX : null;
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (window._lbX0 == null) return;
+  const dx = e.changedTouches[0].clientX - window._lbX0; window._lbX0 = null;
+  if (Math.abs(dx) > 50) portalLightboxNav(dx < 0 ? 1 : -1);
+}, { passive: true });
 
 function portalIrAlSistema() {
   const p = document.getElementById('portalPublico');
@@ -4419,6 +4471,7 @@ async function portalSlim(data) {
   for (const p of (data || [])) {
     const q = Object.assign({}, p);
     if (q.imagen_url) q.imagen_url = await _imgToRef(q.imagen_url);
+    if (q.mini) q.mini = await _imgToRef(q.mini);
     if (Array.isArray(q.imagenes)) { const arr = []; for (const u of q.imagenes) arr.push(await _imgToRef(u)); q.imagenes = arr; }
     out.push(q);
   }
@@ -4428,6 +4481,7 @@ async function portalSlim(data) {
 async function portalHydrate(list) {
   for (const p of (list || [])) {
     if (p.imagen_url) p.imagen_url = await _refToImg(p.imagen_url);
+    if (p.mini) p.mini = await _refToImg(p.mini);
     if (Array.isArray(p.imagenes)) { for (let i = 0; i < p.imagenes.length; i++) p.imagenes[i] = await _refToImg(p.imagenes[i]); p.imagenes = p.imagenes.filter(Boolean); }
   }
   return list;
@@ -4616,6 +4670,7 @@ function renderPortalPublicaciones() {
     let i = -1;
     if (src) { window._portalLbList.push(src); i = window._portalLbList.length - 1; window._portalLbPubs[i] = String(p.id); }
     const imgs = pzImgs(p), extra = imgs.length > 1;
+    const th = p.mini || src;
     const partes = String(p.titulo || '').split(' · ');
     const nombre = (partes.length > 1 ? partes.slice(0, -1).join(' · ') : partes[0]).trim();
     const cargo = ((partes.length > 1 ? partes[partes.length - 1] : '') || p.rol || '').trim();
@@ -4623,7 +4678,7 @@ function renderPortalPublicaciones() {
     const delay = Math.min(n++, 12) * 55;
     return `<article class="portal-card${extra ? ' has-folder' : ''}${hayGan ? (p.ganador ? ' gan' : (p.candidato_id ? ' nogan' : '')) : ''}" style="animation-delay:${delay}ms" ${i >= 0 ? `onclick="portalLightboxAbrir(${i})"` : ''}>
       <div class="portal-card-img">
-        ${src ? `<img src="${src.startsWith('data:') ? src : esc(src)}" alt="${esc(nombre)}" loading="lazy" onerror="this.style.opacity=.25"><span class="pc-zoom">🔍</span>${extra ? `<span class="pc-folder">📁 ${imgs.length}</span>` : ''}`
+        ${src ? `<img src="${th.startsWith('data:') ? th : esc(th)}" alt="${esc(nombre)}" loading="lazy" decoding="async" onerror="this.style.opacity=.25"><span class="pc-zoom">🔍</span>${extra ? `<span class="pc-folder">📣 ${imgs.length}</span>` : ''}`
           : `<div class="pc-noimg">👤</div>`}
       </div>
       <div class="portal-card-body">
@@ -4631,7 +4686,7 @@ function renderPortalPublicaciones() {
         ${sup ? `<span class="pc-sup">Suplente: ${esc(sup)}</span>` : ''}
         ${cargo ? `<span class="pc-role">${esc(cargo)}</span>` : ''}
         ${hayGan && p.ganador ? '<span class="pc-wchip">🏆 Ganador/a</span>' : ''}
-        ${extra ? `<div class="pc-acts"><button type="button" onclick="event.stopPropagation();portalLightboxAbrir(${i})">🖼 Principal</button><button type="button" class="f" onclick="event.stopPropagation();portalLightboxCarpeta('${esc(String(p.id))}')">📁 Carpeta · ${imgs.length}</button></div>` : ''}
+        ${extra ? `<div class="pc-acts"><button type="button" class="f" onclick="event.stopPropagation();portalLightboxCarpeta('${esc(String(p.id))}')">📣 Piezas de campaña · ${imgs.length}</button></div>` : ''}
       </div>
     </article>`;
   };
@@ -4872,9 +4927,9 @@ async function piezasGuardar() {
 /** Limpia metadatos y optimiza SIN perder calidad visible:
  *  - respeta la resolución (hasta 1800 px de ancho) y solo reduce si hace falta
  *  - usa WebP cuando el navegador lo soporta (mejor calidad por KB) y si no, JPEG
- *  - busca por bisección la MAYOR calidad que quepa en el peso objetivo (~700 KB)
+ *  - busca por bisección la MAYOR calidad que quepa en el peso objetivo (~450 KB)
  *  - si la imagen ya es liviana, la conserva tal cual (sin recomprimir) */
-const IMG_OPT = { maxW: 1800, targetBytes: 700 * 1024, qMax: 0.93, qMin: 0.62 };
+const IMG_OPT = { maxW: 1600, targetBytes: 450 * 1024, qMax: 0.92, qMin: 0.68 };
 function _dataUrlBytes(u) { const i = u.indexOf(','); return Math.floor((u.length - i - 1) * 3 / 4); }
 function _canvasEncode(canvas, mime, q) { try { return canvas.toDataURL(mime, q); } catch (e) { return canvas.toDataURL('image/jpeg', q); } }
 function piezasFileToDataUrl(file, maxW, quality) {
@@ -4923,46 +4978,118 @@ async function piezasCargarArchivo(input) {
   return piezasCargaMasiva(input);
 }
 window._pzLote = [];
+const pzNorm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/** Busca la fórmula del seguimiento a la que corresponde un nombre de archivo/carpeta (por documento o por nombre). */
+function pzMatchCandidato(titulo) {
+  const t = pzNorm(titulo); if (!t) return null;
+  const list = (typeof D !== 'undefined' && Array.isArray(D)) ? D : [];
+  const dig = (String(titulo).match(/\d{5,}/) || [])[0];
+  if (dig) { const c = list.find(c => [c.pri, c.sup].some(p => p && String(p.doc || '').replace(/\D/g, '') === dig)); if (c) return c; }
+  const tw = t.split(' ').filter(w => w.length > 1);
+  if (tw.length < 2) return null;
+  let best = null, bs = 0;
+  for (const c of list) for (const p of [c.pri, c.sup]) {
+    if (!p || !p.nombre) continue;
+    const n = ' ' + pzNorm(p.nombre) + ' ';
+    const sc = tw.filter(w => n.includes(' ' + w + ' ')).length / tw.length;
+    if (sc > bs) { bs = sc; best = c; }
+  }
+  return bs >= 0.8 ? best : null;
+}
+/** Miniatura liviana (≈420 px) para la grilla del portal: la imagen completa solo se abre en el visor. */
+function pzMakeMini(src, maxW) {
+  maxW = maxW || 420;
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, maxW / img.width), w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, w, h);
+        let out = c.toDataURL('image/webp', 0.8); if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', 0.8);
+        resolve(out);
+      } catch (e) { resolve(''); }
+    };
+    img.onerror = () => resolve('');
+    img.src = src;
+  });
+}
+window._pzMiniFail = new Set();
+async function pzBackfillMinis() {
+  if (window._pzBackfillBusy) return;
+  if (typeof SESSION === 'undefined' || !SESSION || !(esAdm() || puedeEditar('vPiezas'))) return;
+  const falt = (PORTAL_PUBS || []).filter(p => !p.mini && typeof p.imagen_url === 'string' && p.imagen_url.startsWith('data:') && !window._pzMiniFail.has(String(p.id)));
+  if (!falt.length) return;
+  window._pzBackfillBusy = true;
+  try {
+    let n = 0;
+    for (const p of falt) { const m = await pzMakeMini(p.imagen_url); if (m) { p.mini = m; n++; } else window._pzMiniFail.add(String(p.id)); }
+    if (n) { await portalGuardarPubsPersistencia(); renderPortalPublicaciones(); }
+  } finally { window._pzBackfillBusy = false; }
+}
+/** Admite imágenes sueltas y archivos ZIP (cada subcarpeta del ZIP = un candidato con varias piezas). */
+async function pzExpandirArchivos(files) {
+  const items = []; let invalid = 0;
+  for (const f of files) {
+    const nm = f.name || '';
+    if (/\.zip$/i.test(nm) || /zip/i.test(f.type || '')) {
+      if (!window.JSZip) { toast('⚠️ No cargó la librería ZIP; revisa tu conexión'); invalid++; continue; }
+      const zip = await JSZip.loadAsync(f);
+      const entries = Object.values(zip.files).filter(e => !e.dir && /\.(jpe?g|png|webp)$/i.test(e.name) && !e.name.includes('__MACOSX/') && !e.name.split('/').pop().startsWith('.'));
+      entries.sort((p, q) => p.name.localeCompare(q.name, 'es', { numeric: true }));
+      for (const e of entries) {
+        const parts = e.name.split('/'), base = parts.pop(), grupo = parts.length ? parts[parts.length - 1] : '';
+        const ext = (base.match(/\.(\w+)$/) || [, 'jpg'])[1].toLowerCase();
+        const blob = await e.async('blob');
+        items.push({ file: new File([blob], base, { type: ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg' }), grupo });
+      }
+    } else if (/image\/(jpeg|jpg|png|webp)/i.test(f.type) || /\.(jpe?g|png|webp)$/i.test(nm)) items.push({ file: f, grupo: '' });
+    else invalid++;
+  }
+  return { items, invalid };
+}
 async function piezasCargaMasiva(input) {
   const files = input && input.files ? [...input.files] : [];
   if (!files.length) return;
-  const box = $('pzBatchPreview');
-  const btn = $('pzBtnGuardarLote');
-  if (box) box.innerHTML = '<div style="grid-column:1/-1;font-size:13px;color:var(--mut)">Procesando ' + files.length + ' imagen(es)…</div>';
+  const box = $('pzBatchPreview'), btn = $('pzBtnGuardarLote');
+  const msg = t => { if (box) box.innerHTML = '<div style="grid-column:1/-1;font-size:13px;color:var(--mut)">' + t + '</div>'; };
   if (btn) btn.disabled = true;
+  msg('Leyendo archivos…');
   window._pzLote = [];
-  let ok = 0, fail = 0;
-  for (const file of files) {
-    const okType = /image\/(jpeg|jpg|png|webp)/i.test(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name || '');
-    if (!okType) { fail++; continue; }
-    try {
-      const dataUrl = await piezasFileToDataUrl(file);
-      const name = (file.name || 'pieza').replace(/\.[^.]+$/, '');
-      window._pzLote.push({
-        titulo: name,
-        imagen_url: dataUrl,
-        nombreArchivo: file.name
-      });
-      ok++;
-    } catch (e) {
-      console.error(e);
-      fail++;
+  let exp = { items: [], invalid: 0 };
+  try { exp = await pzExpandirArchivos(files); } catch (e) { console.error(e); toast('⚠️ No se pudo leer el ZIP'); }
+  let ok = 0, fail = exp.invalid, vinc = 0, hecho = 0;
+  const unidades = [], grupos = new Map();
+  for (const it of exp.items) {
+    if (!it.grupo) unidades.push({ titulo: (it.file.name || 'pieza').replace(/\.[^.]+$/, ''), files: [it.file], nombreArchivo: it.file.name });
+    else {
+      if (!grupos.has(it.grupo)) { const u = { titulo: it.grupo, files: [], nombreArchivo: it.grupo }; grupos.set(it.grupo, u); unidades.push(u); }
+      grupos.get(it.grupo).files.push(it.file);
     }
+  }
+  for (const u of unidades) {
+    const urls = [];
+    for (const f of u.files) {
+      msg('Optimizando imágenes… ' + (++hecho) + ' / ' + exp.items.length);
+      try { urls.push(await piezasFileToDataUrl(f)); ok++; } catch (e) { console.error(e); fail++; }
+    }
+    if (!urls.length) continue;
+    const mini = await pzMakeMini(urls[0]);
+    const cand = pzMatchCandidato(u.titulo);
+    if (cand) vinc++;
+    window._pzLote.push({ titulo: u.titulo, imagen_url: urls[0], imagenes: urls.length > 1 ? urls : null, mini, cand_id: cand ? String(cand.id) : '', cand_nombre: cand ? ((cand.pri || {}).nombre || '') : '', nombreArchivo: u.nombreArchivo });
   }
   if (box) {
-    if (!window._pzLote.length) {
-      box.innerHTML = '<div style="grid-column:1/-1;color:#c0392b;font-size:13px">No se pudo procesar ninguna imagen</div>';
-    } else {
-      box.innerHTML = window._pzLote.map((p, i) =>
-        `<div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff">
-          <img src="${p.imagen_url}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
-          <div style="padding:4px 6px;font-size:10px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.titulo)}</div>
-        </div>`
-      ).join('');
-    }
+    if (!window._pzLote.length) msg('<span style="color:#c0392b">No se pudo procesar ninguna imagen</span>');
+    else box.innerHTML = window._pzLote.map(p =>
+      `<div style="border:1px solid ${p.cand_id ? '#7ccb36' : 'var(--line)'};border-radius:10px;overflow:hidden;background:#fff">
+        <img src="${p.mini || p.imagen_url}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
+        <div style="padding:4px 6px 0;font-size:10px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.cand_nombre || p.titulo)}</div>
+        <div style="padding:0 6px 4px;font-size:9.5px;color:${p.cand_id ? '#0B7A4B' : '#8a6d00'}">${p.cand_id ? '✓ vinculada' : 'sin vincular'}${p.imagenes ? ' · 📣 ' + p.imagenes.length : ''}</div>
+      </div>`).join('');
   }
   if (btn) btn.disabled = !window._pzLote.length;
-  toast((ok ? '✅ ' + ok + ' imagen(es) listas' : '') + (fail ? ' · ' + fail + ' no válidas' : ''));
+  toast((ok ? '✅ ' + ok + ' imagen(es) listas' + (vinc ? ' · ' + vinc + ' vinculadas a candidatos' : '') : '') + (fail ? ' · ' + fail + ' no válidas' : ''));
 }
 async function piezasGuardarLote() {
   if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
@@ -4974,22 +5101,34 @@ async function piezasGuardarLote() {
   const activo = $('pz_activo')?.value !== 'false';
   if (!Array.isArray(PORTAL_PUBS)) PORTAL_PUBS = [];
   const baseOrden = PORTAL_PUBS.length;
-  if ($('pz_carpeta') && $('pz_carpeta').checked && lote.length > 1) {
-    PORTAL_PUBS.push({ id: uid(), titulo: ($('pz_carpeta_titulo').value || '').trim() || lote[0].titulo, descripcion: rol ? ('Rol: ' + rol) : '', imagen_url: lote[0].imagen_url, imagenes: lote.map(x => x.imagen_url), organo, rol, facultad, orden: baseOrden + 1, activo });
-  } else
-  lote.forEach((p, i) => {
-    PORTAL_PUBS.push({
-      id: uid(),
-      titulo: p.titulo || ('Pieza ' + (i + 1)),
-      descripcion: rol ? ('Rol: ' + rol) : '',
-      imagen_url: p.imagen_url,
-      organo,
-      rol,
-      facultad,
-      orden: baseOrden + i + 1,
-      activo
+  const unaCarpeta = $('pz_carpeta') && $('pz_carpeta').checked && lote.length > 1;
+  let total = 0;
+  if (unaCarpeta) {
+    const todas = lote.flatMap(x => x.imagenes || [x.imagen_url]);
+    PORTAL_PUBS.push({ id: uid(), titulo: ($('pz_carpeta_titulo').value || '').trim() || lote[0].titulo, descripcion: rol ? ('Rol: ' + rol) : '', imagen_url: lote[0].imagen_url, imagenes: todas, mini: lote[0].mini || '', organo, rol, facultad, orden: baseOrden + 1, activo });
+    total = todas.length;
+  } else {
+    lote.forEach((p, i) => {
+      const imgs = p.imagenes || [p.imagen_url];
+      const c = p.cand_id ? (D || []).find(x => String(x.id) === p.cand_id) : null;
+      let datos;
+      if (c) {
+        const pr = c.pri || {};
+        datos = { candidato_id: String(c.id), titulo: `${pr.nombre || p.titulo} · ${c.rol || ''}`, descripcion: [c.org, c.fac, c.prog, c.sup && c.sup.nombre ? 'Suplente: ' + c.sup.nombre : ''].filter(Boolean).join(' · '), organo: c.org || organo, rol: c.rol || rol, facultad: c.fac || facultad };
+      } else datos = { titulo: p.titulo || ('Pieza ' + (i + 1)), descripcion: rol ? ('Rol: ' + rol) : '', organo, rol, facultad };
+      const ex = c ? PORTAL_PUBS.findIndex(x => String(x.candidato_id) === String(c.id)) : -1;
+      if (ex >= 0) {
+        const old = PORTAL_PUBS[ex];
+        const resto = pzImgs(old).filter(u => u !== old.imagen_url && !imgs.includes(u));
+        PORTAL_PUBS[ex] = Object.assign({}, old, datos, { imagen_url: imgs[0], imagenes: [...imgs, ...resto], mini: p.mini || '', activo });
+      } else {
+        const row = Object.assign({ id: uid(), imagen_url: imgs[0], mini: p.mini || '', orden: baseOrden + i + 1, activo }, datos);
+        if (imgs.length > 1) row.imagenes = imgs;
+        PORTAL_PUBS.push(row);
+      }
+      total += imgs.length;
     });
-  });
+  }
   try {
     await portalGuardarPubsPersistencia();
   } catch (e) {
@@ -5002,7 +5141,7 @@ async function piezasGuardarLote() {
   if ($('pzBtnGuardarLote')) $('pzBtnGuardarLote').disabled = true;
   renderPiezasAdmin();
   renderPortalPublicaciones();
-  toast('✅ ' + lote.length + ' pieza(s) publicadas en «' + organo + '»' + (rol ? ' · ' + rol : ''));
+  toast('✅ ' + total + ' imagen(es) publicadas' + (unaCarpeta ? ' en una carpeta' : '') + ' · «' + organo + '»');
 }
 function piezasPreviewUrl() {
   /* compat */
@@ -5124,6 +5263,7 @@ async function piezasPublicarCandidato(id) {
     orden: existing >= 0 ? PORTAL_PUBS[existing].orden : (PORTAL_PUBS.length + 1),
     activo: true
   };
+  row.mini = (existing >= 0 && PORTAL_PUBS[existing].imagen_url === row.imagen_url) ? (PORTAL_PUBS[existing].mini || '') : '';
   if (existing >= 0) { const old = PORTAL_PUBS[existing]; row.imagenes = pzMergePrincipal(old, row.imagen_url); PORTAL_PUBS[existing] = Object.assign({}, old, row); } else PORTAL_PUBS.push(row);
   await portalGuardarPubsPersistencia();
   renderPiezasAdmin();
@@ -5152,7 +5292,8 @@ async function piezasGenerarDesdeHabilitados() {
       orden: existing >= 0 ? PORTAL_PUBS[existing].orden : (PORTAL_PUBS.length + 1 + n),
       activo: true
     };
-    if (existing >= 0) { const old = PORTAL_PUBS[existing]; row.imagenes = pzMergePrincipal(old, row.imagen_url); PORTAL_PUBS[existing] = Object.assign({}, old, row); } else { PORTAL_PUBS.push(row); n++; }
+    row.mini = (existing >= 0 && PORTAL_PUBS[existing].imagen_url === row.imagen_url) ? (PORTAL_PUBS[existing].mini || '') : '';
+  if (existing >= 0) { const old = PORTAL_PUBS[existing]; row.imagenes = pzMergePrincipal(old, row.imagen_url); PORTAL_PUBS[existing] = Object.assign({}, old, row); } else { PORTAL_PUBS.push(row); n++; }
   });
   await portalGuardarPubsPersistencia();
   renderPiezasAdmin();
@@ -5198,6 +5339,7 @@ function exportarDirectorioExcel() {
 }
 
 function renderPiezasAdmin() {
+  try { pzBackfillMinis(); } catch (e) {}
   try { renderCierreEstadoActa(); renderPopupsAdmin(); } catch (e) {}
   const tb = $('tablaPiezas');
   if (!tb) return;
@@ -6854,9 +6996,9 @@ function rowP(c, w, lab, p, first, n, duplaColor) {
   const selTd = first
     ? `<td class="c rs cand-sel-td" rowspan="${n}" style="vertical-align:middle"><input type="checkbox" class="cand-sel" data-cid="${c.id}" ${window._candSel && _candSel.has(c.id) ? 'checked' : ''} onchange="toggleCandSel('${c.id}', this.checked)" title="Seleccionar fórmula"></td>`
     : '';
-  return `<tr class="${hasAlert ? 'alert-row' : ''}${svLock ? ' fila-bloq' : ''}${first && _nuevosIds.has(c.id) ? ' row-new' : ''}" data-cid="${c.id}">${selTd}<td style="border-left:5px solid ${duplaColor}"><span class="cg ${w}">${lab}</span></td>
+  return `<tr class="${hasAlert ? 'alert-row' : ''}${svLock ? ' fila-bloq' : ''}${first && _nuevosIds.has(c.id) ? ' row-new' : ''}" data-cid="${c.id}">${selTd}<td class="td-cargo" style="border-left:5px solid ${duplaColor}"><span class="cg ${w}">${lab}</span></td>
  <td><div class="pn"><i class="av">${esc(ini(p.nombre))}</i><div><b>${hasAlert ? '<span class="alert-icon">⚠</span>' : ''}${esc(p.nombre)}</b><small>${esc(p.doc)} · ${esc(p.tel || 'Sin cel')}</small><small>${esc(p.email || 'Sin correo')}</small></div></div></td>
- ${first ? `<td class="rs" rowspan="${n}"><span class="chip ${c.rol}">${c.rol}</span><small>${esc(c.org)}</small></td><td class="rs" rowspan="${n}">${(function(){
+ ${first ? `<td class="rs rol-v" rowspan="${n}"><div class="rv"><span class="chip ${c.rol}">${c.rol}</span><small>${esc(c.org)}</small></div></td><td class="rs" rowspan="${n}">${(function(){
    const priL = (c.pri && c.pri.carreras && c.pri.carreras.length) ? c.pri.carreras : ((c.carreras && c.carreras.length) ? c.carreras : [{ fac: c.fac, prog: c.prog, sem: (c.pri&&c.pri.sem)||'' }]);
    const supL = (c.sup && c.sup.carreras && c.sup.carreras.length) ? c.sup.carreras : [];
    const facs = [...new Set([...priL, ...supL].map(x => normFacultad(x.fac||c.fac||'')).filter(Boolean))];
