@@ -4982,7 +4982,7 @@ function renderPortalPublicaciones() {
     const delay = Math.min(n++, 12) * 55;
     return `<article class="portal-card${extra ? ' has-folder' : ''}${hayGan ? (p.ganador ? ' gan' : (p.candidato_id ? ' nogan' : '')) : ''}" style="animation-delay:${delay}ms" ${i >= 0 ? `onclick="portalLightboxAbrir(${i})"` : ''}>
       <div class="portal-card-img">
-        ${src ? `<img src="${th.startsWith('data:') ? th : esc(th)}" data-src-orig="${esc(src)}" alt="${esc(nombre)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="pzImgOnError(this)"><span class="pc-zoom">🔍</span>${extra ? `<span class="pc-folder">📣 ${imgs.length}</span>` : ''}`
+        ${src ? `<img src="${th.startsWith('data:') ? th : esc(th)}" data-src-orig="${esc(p.url_original || (src.startsWith('data:') ? '' : src) || '')}" data-mini="${esc((p.mini && String(p.mini).startsWith('data:')) ? p.mini : '')}" alt="${esc(nombre)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="pzImgOnLoad(this)" onerror="pzImgOnError(this)"><span class="pc-zoom">🔍</span>${extra ? `<span class="pc-folder">📣 ${imgs.length}</span>` : ''}`
           : `<div class="pc-noimg">👤</div>`}
       </div>
       <div class="portal-card-body">
@@ -5004,14 +5004,24 @@ function renderPortalPublicaciones() {
     </div>`).join('');
   };
   const facultadDe = p => {
-    if (p.facultad) return String(p.facultad).trim();
+    if (p.facultad && String(p.facultad).trim()) return String(p.facultad).trim();
     try {
-      const c = (typeof D !== 'undefined' ? D : []).find(x => p.candidato_id && String(x.id) === String(p.candidato_id));
+      const list = (typeof D !== 'undefined' ? D : []) || [];
+      let c = p.candidato_id ? list.find(x => String(x.id) === String(p.candidato_id)) : null;
+      if (!c && p.titulo) {
+        const t = String(p.titulo).toLowerCase();
+        c = list.find(x => {
+          const n = ((x.pri || {}).nombre || '').toLowerCase();
+          return n && t.includes(n.split(' ')[0]) && t.includes((n.split(' ').slice(-1)[0] || ''));
+        });
+      }
       if (c && c.fac) return String(c.fac).trim();
     } catch (e) {}
     const parts = String(p.descripcion || '').split(' · ').map(x => x.trim()).filter(Boolean);
     if (parts.length > 1 && parts[0] === (p.organo || '')) return parts[1];
-    return 'Facultad sin especificar';
+    const m = /Facultad[^·,]*/i.exec(String(p.descripcion || p.titulo || ''));
+    if (m) return m[0].trim();
+    return 'General';
   };
   const gansHtml = hayGan ? (() => { const g = visibles.filter(p => p.ganador), por = {}; g.forEach(p => { const k = p.organo || 'General'; (por[k] = por[k] || []).push(p); });
     return `<div class="org-block gan-top"><h4 class="org-title">🏆 Ganadores del proceso <span class="cnt">${g.length}</span></h4><p class="gan-msg">¡Felicitaciones! Gracias a todas las personas que participaron.</p>${Object.keys(por).map(k => `<div class="rol-label">${esc(k)}</div><div class="portal-grid">${por[k].map(tarjeta).join('')}</div>`).join('')}</div>`; })() : '';
@@ -6030,26 +6040,69 @@ async function oneDriveFetchAsDataUrl(shareUrl) {
 /** Si la imagen externa falla, intenta variantes de conversión OneDrive. */
 function pzImgOnError(img) {
   try {
+    if (!img || img.dataset.dead === '1') return;
     const tried = Number(img.dataset.try || 0);
-    const original = img.dataset.original || img.getAttribute('data-src-orig') || img.src;
-    if (!img.dataset.original) img.dataset.original = original;
-    const vars = oneDriveUrlVariants(img.getAttribute('data-src-orig') || original);
-    if (tried < vars.length) {
-      img.dataset.try = String(tried + 1);
-      img.src = vars[tried];
+    const orig = img.getAttribute('data-src-orig') || img.dataset.original || '';
+    const mini = img.getAttribute('data-mini') || '';
+    if (!img.dataset.original && orig) img.dataset.original = orig;
+
+    // 1) Intentar miniatura embebida (data:) si aún no se usó
+    if (tried === 0 && mini && mini.startsWith('data:image') && img.src !== mini) {
+      img.dataset.try = '1';
+      img.style.opacity = '1';
+      img.src = mini;
       return;
     }
-    img.style.opacity = '.2';
-    img.alt = 'No se pudo cargar la imagen';
+    // 2) Variantes OneDrive / SharePoint
+    const base = orig || img.dataset.original || '';
+    const vars = (typeof oneDriveUrlVariants === 'function' && base) ? oneDriveUrlVariants(base) : [];
+    const offset = mini && mini.startsWith('data:image') ? 1 : 0;
+    const idx = tried - offset;
+    if (idx >= 0 && idx < vars.length) {
+      const next = vars[idx];
+      if (next && next !== img.src) {
+        img.dataset.try = String(tried + 1);
+        img.style.opacity = '1';
+        img.src = next;
+        return;
+      }
+      img.dataset.try = String(tried + 1);
+      return pzImgOnError(img);
+    }
+    // 3) Fallo final: placeholder limpio (sin mensaje técnico largo)
+    img.dataset.dead = '1';
+    img.style.opacity = '0';
+    img.style.position = 'absolute';
     const wrap = img.closest('.pz-card-img, .portal-card-img');
-    if (wrap && !wrap.querySelector('.pz-img-fail')) {
+    if (wrap) {
+      const old = wrap.querySelector('.pz-img-fail');
+      if (old) old.remove();
+      // Si ya hay contenido visual, no tapar
+      const hasOkImg = [...wrap.querySelectorAll('img')].some(i => i !== img && i.naturalWidth > 0);
+      if (hasOkImg) return;
       const tip = document.createElement('div');
-      tip.className = 'pz-img-fail';
-      tip.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-size:11px;font-weight:700;color:#fff;background:rgba(10,40,30,.72);line-height:1.35';
-      tip.innerHTML = '⚠ No se pudo mostrar el enlace.<br><small style="font-weight:600;opacity:.95">Si el permiso es público y aún falla, vuelve a pegarlo: el sistema intentará descargarla y guardarla optimizada.</small>';
+      tip.className = 'pz-img-fail pc-noimg';
+      tip.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(160deg,#0d4a35,#082e21);color:rgba(255,255,255,.45);font-size:42px;z-index:1';
+      tip.innerHTML = '👤';
+      tip.title = 'Imagen no disponible';
       wrap.appendChild(tip);
     }
-  } catch (e) { img.style.opacity = '.25'; }
+  } catch (e) {
+    try { img.style.opacity = '.2'; } catch (e2) {}
+  }
+}
+/** Al cargar bien, limpia overlays de error. */
+function pzImgOnLoad(img) {
+  try {
+    if (!img || !img.naturalWidth) return;
+    img.style.opacity = '1';
+    img.dataset.dead = '0';
+    const wrap = img.closest('.pz-card-img, .portal-card-img');
+    if (wrap) {
+      const fail = wrap.querySelector('.pz-img-fail');
+      if (fail) fail.remove();
+    }
+  } catch (e) {}
 }
 
 async function piezasAgregarDesdeOneDrive() {
@@ -6292,7 +6345,7 @@ function renderPiezasAdmin() {
     return `<article class="pz-card">
       <div class="pz-card-img">
         <span class="pz-badge ${p.activo === false ? 'off' : ''}">${p.activo === false ? 'Oculta' : 'Publicada'}</span>
-        ${(portalResolveImg(p)||p.imagen_url) ? `<img src="${esc(portalResolveImg(p)||p.imagen_url)}" data-src-orig="${esc(p.url_original || p.imagen_url || '')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="pzImgOnError(this)">` : ''}
+        ${(portalResolveImg(p)||p.imagen_url) ? `<img src="${esc(portalResolveImg(p)||p.imagen_url)}" data-src-orig="${esc(p.url_original || '')}" data-mini="${esc((p.mini && String(p.mini).startsWith('data:')) ? p.mini : '')}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="pzImgOnLoad(this)" onerror="pzImgOnError(this)">` : ''}
         ${pzImgs(p).length > 1 ? `<span class="pz-fold">📁 ${pzImgs(p).length}</span><div class="pz-minis">${pzImgs(p).slice(1, 4).map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}
       </div>
       <div class="pz-card-body">
