@@ -2662,7 +2662,7 @@ document.addEventListener('DOMContentLoaded', function(){
    <div class="bar" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
      <h3 style="margin:0">Galería de piezas publicadas</h3>
      <div style="display:flex;flex-wrap:wrap;gap:6px">
-       <button type="button" class="btn p sm" onclick="piezasGenerarPDFPorOrgano()" title="Un PDF por órgano con imágenes clasificadas">📄 PDF por órgano</button>
+       <div id="pzPdfBtns" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"></div>
        <button type="button" class="btn sm" onclick="piezasAgregarDesdeOneDrive()" title="Usar enlaces de OneDrive sin ocupar BD">☁ OneDrive / URL</button>
        <button type="button" class="btn sm" onclick="piezasRepararEnlacesOneDrive()" title="Reconvertir enlaces OneDrive que no cargan">🔧 Reparar enlaces</button>
      </div>
@@ -3777,6 +3777,9 @@ function registrarActividad() {
 ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(evt => {
   document.addEventListener(evt, registrarActividad, { passive: true, capture: true });
 });
+['pagehide', 'beforeunload', 'visibilitychange'].forEach(evt => {
+  window.addEventListener(evt, () => { try { if (SESSION) registrarActividad(); } catch (e) {} });
+});
 
 function iniciarTimerSesion() {
   if (_sessionCheckInterval) clearInterval(_sessionCheckInterval);
@@ -4579,9 +4582,28 @@ async function portalSlim(data) {
 /** Inversa: reemplaza «idb:…» por la imagen real. */
 async function portalHydrate(list) {
   for (const p of (list || [])) {
-    if (p.imagen_url) p.imagen_url = await _refToImg(p.imagen_url);
-    if (p.mini) p.mini = await _refToImg(p.mini);
-    if (Array.isArray(p.imagenes)) { for (let i = 0; i < p.imagenes.length; i++) p.imagenes[i] = await _refToImg(p.imagenes[i]); p.imagenes = p.imagenes.filter(Boolean); }
+    if (p.imagen_url) {
+      const resolved = await _refToImg(p.imagen_url);
+      // Si idb falló o quedó vacío, usar URL original / http
+      if (resolved) p.imagen_url = resolved;
+      else if (p.url_original) p.imagen_url = p.url_original;
+      else if (typeof p.imagen_url === 'string' && p.imagen_url.startsWith('idb:')) p.imagen_url = p.url_original || '';
+    }
+    if (p.mini) {
+      const m = await _refToImg(p.mini);
+      p.mini = m || '';
+    }
+    if (Array.isArray(p.imagenes)) {
+      for (let i = 0; i < p.imagenes.length; i++) {
+        const u = p.imagenes[i];
+        const r = await _refToImg(u);
+        p.imagenes[i] = r || (typeof u === 'string' && u.startsWith('http') ? u : '');
+      }
+      p.imagenes = p.imagenes.filter(Boolean);
+    }
+    // Normalizar activo
+    if (p.activo === 'false' || p.activo === 0) p.activo = false;
+    else if (p.activo === 'true' || p.activo === 1) p.activo = true;
   }
   return list;
 }
@@ -4689,20 +4711,31 @@ async function portalVerificarActa() {
 
 async function portalGuardarPubsPersistencia() {
   const data = Array.isArray(PORTAL_PUBS) ? PORTAL_PUBS : [];
-  // 1) Siempre local: referencias en localStorage + imágenes en IndexedDB (sin tope de 4,5 MB)
+  // 1) Siempre local: referencias en localStorage + imágenes en IndexedDB
   if (!(await portalCacheLocal(data))) toast('⚠️ No se pudo guardar la copia local; se intentará solo en el servidor');
-  // 2) sis_config (si hay sesión / permisos)
+  // 2) sis_config: versión “pública” (URLs http + metadatos; data: se intentan si no son enormes)
   if (supabaseClient) {
     try {
-      const payload = {
-        [CONFIG.col_config_clave]: PORTAL_CFG_KEY,
-        [CONFIG.col_config_valor]: data
-      };
-      // valor como JSON string si la columna es text
+      const paraServidor = (data || []).map(p => {
+        const q = Object.assign({}, p);
+        // Preferir URL pública original si la imagen es data: muy pesada
+        const isData = typeof q.imagen_url === 'string' && q.imagen_url.startsWith('data:');
+        if (isData && q.imagen_url.length > 200000 && q.url_original) {
+          q.imagen_url = q.url_original;
+        }
+        if (Array.isArray(q.imagenes)) {
+          q.imagenes = q.imagenes.map(u => (typeof u === 'string' && u.startsWith('data:') && u.length > 200000 && q.url_original) ? q.url_original : u);
+        }
+        // No mandar refs idb al servidor
+        if (typeof q.imagen_url === 'string' && q.imagen_url.startsWith('idb:')) q.imagen_url = q.url_original || '';
+        if (typeof q.mini === 'string' && q.mini.startsWith('idb:')) q.mini = '';
+        if (Array.isArray(q.imagenes)) q.imagenes = q.imagenes.map(u => (typeof u === 'string' && u.startsWith('idb:') ? '' : u)).filter(Boolean);
+        return q;
+      });
       const { error } = await supabaseClient.from(CONFIG.tabla_config).upsert({
         [CONFIG.col_config_clave]: PORTAL_CFG_KEY,
-        [CONFIG.col_config_valor]: JSON.stringify(data)
-      });
+        [CONFIG.col_config_valor]: JSON.stringify(paraServidor)
+      }, { onConflict: CONFIG.col_config_clave });
       if (error) console.warn('sis_config portal', error.message || error);
     } catch (e) {
       console.warn('sis_config portal', e);
@@ -4711,36 +4744,40 @@ async function portalGuardarPubsPersistencia() {
 }
 
 async function cargarPortalPublicaciones() {
-  PORTAL_PUBS = [];
-  // 1) localStorage primero (funciona en portal público sin login)
+  let localPubs = [];
+  let serverPubs = [];
+  // 1) localStorage (mismo navegador)
   try {
     const local = JSON.parse(localStorage.getItem(PORTAL_CFG_KEY) || '[]');
-    if (Array.isArray(local) && local.length) PORTAL_PUBS = await portalHydrate(local);
+    if (Array.isArray(local) && local.length) localPubs = await portalHydrate(local);
   } catch (e) {}
 
   // 2) Tabla opcional portal_publicaciones
-  if (supabaseClient && !PORTAL_PUBS.length) {
+  if (supabaseClient) {
     try {
       const { data, error } = await supabaseClient
         .from('portal_publicaciones')
         .select('*')
         .order('orden', { ascending: true });
       if (!error && Array.isArray(data) && data.length) {
-        PORTAL_PUBS = data.map(r => ({
+        serverPubs = data.map(r => ({
           id: r.id || uid(),
           titulo: r.titulo || '',
           descripcion: r.descripcion || '',
           imagen_url: r.imagen_url || r.url || '',
+          url_original: r.url_original || '',
           organo: r.organo || r.org || 'General',
           rol: r.rol || '',
           orden: Number(r.orden) || 0,
-          activo: r.activo !== false
+          activo: r.activo !== false,
+          ganador: !!r.ganador,
+          candidato_id: r.candidato_id || ''
         }));
       }
     } catch (e) { /* tabla aún no existe: ok */ }
   }
-  // 3) sis_config
-  if (supabaseClient && !PORTAL_PUBS.length) {
+  // 3) sis_config (siempre intentar, no solo si local vacío)
+  if (supabaseClient && !serverPubs.length) {
     try {
       const { data } = await supabaseClient.from(CONFIG.tabla_config)
         .select(CONFIG.col_config_valor)
@@ -4749,13 +4786,34 @@ async function cargarPortalPublicaciones() {
       const raw = data && data[CONFIG.col_config_valor];
       if (raw) {
         const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        if (Array.isArray(parsed) && parsed.length) {
-          PORTAL_PUBS = parsed;
-          portalCacheLocal(parsed);
-        }
+        if (Array.isArray(parsed) && parsed.length) serverPubs = parsed;
       }
     } catch (e) {}
   }
+  // Merge: preferir local si tiene imagen resuelta (data:/http), si no usar servidor
+  const byId = new Map();
+  const put = (p, preferLocalImg) => {
+    if (!p || !p.id) { p = Object.assign({ id: uid() }, p || {}); }
+    const id = String(p.id);
+    const prev = byId.get(id);
+    if (!prev) { byId.set(id, p); return; }
+    const img = (preferLocalImg ? (p.imagen_url || prev.imagen_url) : (prev.imagen_url || p.imagen_url)) || '';
+    byId.set(id, Object.assign({}, prev, p, {
+      imagen_url: img || p.url_original || prev.url_original || '',
+      mini: p.mini || prev.mini || '',
+      url_original: p.url_original || prev.url_original || ''
+    }));
+  };
+  serverPubs.forEach(p => put(p, false));
+  localPubs.forEach(p => put(p, true));
+  PORTAL_PUBS = [...byId.values()];
+  // Re-hydrate por si el servidor trajo idb: o data
+  try { PORTAL_PUBS = await portalHydrate(PORTAL_PUBS); } catch (e) {}
+  // Fallback imagen vacía → url_original
+  PORTAL_PUBS.forEach(p => {
+    if (!p.imagen_url && p.url_original) p.imagen_url = p.url_original;
+  });
+  try { await portalCacheLocal(PORTAL_PUBS); } catch (e) {}
   try { await portalCargarEstadoActa(); } catch (e) {}
   renderPortalPublicaciones();
   try { portalPopupsInit(); } catch (e) {}
@@ -4810,7 +4868,7 @@ function renderPortalPublicaciones() {
     let i = -1;
     if (src) { window._portalLbList.push(src); i = window._portalLbList.length - 1; window._portalLbPubs[i] = String(p.id); }
     const imgs = pzImgs(p), extra = imgs.length > 1;
-    const th = p.mini || src;
+    const th = (p.mini && !String(p.mini).startsWith('idb:')) ? p.mini : src;
     const partes = String(p.titulo || '').split(' · ');
     const nombre = (partes.length > 1 ? partes.slice(0, -1).join(' · ') : partes[0]).trim();
     const cargo = ((partes.length > 1 ? partes[partes.length - 1] : '') || p.rol || '').trim();
@@ -5484,98 +5542,217 @@ function exportarDirectorioExcel() {
 }
 
 /** Genera un PDF por cada órgano con las imágenes de candidatos clasificadas y organizadas. */
-async function piezasGenerarPDFPorOrgano() {
-  if (!window.jspdf || !window.jspdf.jsPDF) { toast('⚠️ jsPDF no está disponible'); return; }
+/** Actualiza botones: un PDF por cada órgano + PDF ganadores. */
+function renderPiezasPdfBotones() {
+  const host = $('pzPdfBtns');
+  if (!host) return;
   const pubs = (PORTAL_PUBS || []).filter(p => p && p.activo !== false && (p.imagen_url || (p.imagenes && p.imagenes.length)));
-  if (!pubs.length) { toast('No hay piezas publicadas para exportar'); return; }
-  const porOrg = {};
-  pubs.forEach(p => {
-    const org = p.organo || p.org || 'General';
-    (porOrg[org] = porOrg[org] || []).push(p);
+  const orgs = [...new Set(pubs.map(p => p.organo || p.org || 'General'))].sort((a, b) => a.localeCompare(b, 'es'));
+  const hayGan = pubs.some(p => p.ganador) || (typeof D !== 'undefined' && (D || []).some(c => c.gan));
+  let html = orgs.map(o => {
+    const n = pubs.filter(p => (p.organo || p.org || 'General') === o).length;
+    const safe = o.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    return `<button type="button" class="btn p sm" onclick="piezasGenerarPDFOrgano('${safe}')" title="PDF de ${o}">📄 ${o} <small style="opacity:.85">(${n})</small></button>`;
+  }).join('');
+  html += `<button type="button" class="btn sm" onclick="piezasGenerarPDFTodosOrganos()" title="Descargar un PDF por cada órgano">📄 Todos los órganos</button>`;
+  html += `<button type="button" class="btn p sm" onclick="piezasGenerarPDFGanadores()" title="PDF con imágenes de ganadores" style="background:linear-gradient(135deg,#c9a227,#f0d66a);color:#3a2a00;border:none">🏆 PDF ganadores</button>`;
+  host.innerHTML = html || '<span class="help" style="margin:0">Publica piezas para habilitar PDFs</span>';
+}
+
+/** Carga una imagen (data/http) a dataURL para jsPDF. */
+function pzLoadImgForPdf(src) {
+  return new Promise(resolve => {
+    if (!src || typeof src !== 'string') return resolve(null);
+    if (src.startsWith('data:image')) return resolve(src);
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = im.naturalWidth || im.width;
+        c.height = im.naturalHeight || im.height;
+        c.getContext('2d').drawImage(im, 0, 0);
+        let out = c.toDataURL('image/jpeg', 0.85);
+        resolve(out);
+      } catch (e) { resolve(null); }
+    };
+    im.onerror = () => resolve(null);
+    im.src = src;
   });
-  const orgs = Object.keys(porOrg).sort((a, b) => a.localeCompare(b, 'es'));
+}
+
+async function piezasGenerarPDFOrgano(organo) {
+  if (!window.jspdf || !window.jspdf.jsPDF) { toast('⚠️ jsPDF no está disponible'); return; }
+  const org = organo || 'General';
+  const lista = (PORTAL_PUBS || []).filter(p => p && p.activo !== false && (p.organo || p.org || 'General') === org && (p.imagen_url || (p.imagenes && p.imagenes.length)));
+  if (!lista.length) { toast('No hay piezas publicadas en «' + org + '»'); return; }
+  await _piezasBuildPdf(lista, 'Piezas publicitarias · ' + org, 'piezas_' + org.replace(/[^\wáéíóúñÁÉÍÓÚÑ\- ]+/gi, '').trim().replace(/\s+/g, '_') + '.pdf');
+}
+
+async function piezasGenerarPDFTodosOrganos() {
+  const pubs = (PORTAL_PUBS || []).filter(p => p && p.activo !== false && (p.imagen_url || (p.imagenes && p.imagenes.length)));
+  const orgs = [...new Set(pubs.map(p => p.organo || p.org || 'General'))];
+  if (!orgs.length) { toast('No hay piezas publicadas'); return; }
   toast('📄 Generando ' + orgs.length + ' PDF(s)…');
-  const { jsPDF } = window.jspdf;
-  for (const org of orgs) {
-    const lista = porOrg[org].slice().sort((a, b) => {
-      const ra = (a.rol || '').localeCompare(b.rol || '', 'es');
-      if (ra) return ra;
-      return String(a.titulo || '').localeCompare(String(b.titulo || ''), 'es');
-    });
-    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-    const W = doc.internal.pageSize.getWidth();
-    const H = doc.internal.pageSize.getHeight();
-    const margin = 12;
-    let y = margin;
-    // Header
-    doc.setFillColor(11, 59, 44);
-    doc.rect(0, 0, W, 22, 'F');
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(13);
-    doc.setFont(undefined, 'bold');
-    doc.text('Piezas publicitarias · ' + org, margin, 14);
-    doc.setFontSize(9);
-    doc.setFont(undefined, 'normal');
-    doc.text(new Date().toLocaleDateString('es-CO') + ' · ' + lista.length + ' pieza(s)', W - margin, 14, { align: 'right' });
-    y = 28;
-    for (const p of lista) {
-      const imgs = [];
-      if (Array.isArray(p.imagenes) && p.imagenes.length) imgs.push(...p.imagenes);
-      else if (p.imagen_url) imgs.push(p.imagen_url);
-      const titulo = (p.titulo || 'Sin título').toString();
-      const meta = [p.rol, p.facultad].filter(Boolean).join(' · ');
-      // espacio estimado
-      const need = 8 + Math.min(imgs.length, 4) * 52;
-      if (y + need > H - margin) { doc.addPage(); y = margin; }
-      doc.setTextColor(11, 59, 44);
-      doc.setFontSize(11);
-      doc.setFont(undefined, 'bold');
-      doc.text(titulo.substring(0, 80), margin, y);
-      y += 5;
-      if (meta) {
-        doc.setTextColor(90, 90, 90);
-        doc.setFontSize(8);
-        doc.setFont(undefined, 'normal');
-        doc.text(meta.substring(0, 90), margin, y);
-        y += 4;
-      }
-      for (let i = 0; i < Math.min(imgs.length, 6); i++) {
-        const src = imgs[i];
-        if (!src || typeof src !== 'string') continue;
-        try {
-          const isData = src.startsWith('data:');
-          const fmt = /image\/png/i.test(src) ? 'PNG' : 'JPEG';
-          // load to get dimensions
-          const dim = await new Promise(res => {
-            const im = new Image();
-            im.onload = () => res({ w: im.width, h: im.height, ok: true });
-            im.onerror = () => res({ ok: false });
-            im.crossOrigin = 'anonymous';
-            im.src = src;
-          });
-          if (!dim.ok) continue;
-          const maxW = (W - margin * 2 - 6) / 2;
-          const maxH = 48;
-          let iw = maxW, ih = maxH;
-          const ratio = dim.w / dim.h;
-          if (ratio > maxW / maxH) { ih = maxW / ratio; } else { iw = maxH * ratio; }
-          if (y + ih + 4 > H - margin) { doc.addPage(); y = margin; }
-          const x = margin + (i % 2) * (maxW + 6);
-          if (i % 2 === 0 && i > 0) y += maxH + 4;
-          doc.addImage(src, fmt, x, y, iw, ih);
-          if (i % 2 === 1) y += maxH + 4;
-        } catch (e) { console.warn('pdf img', e); }
-      }
-      if (imgs.length % 2 === 1) y += 52;
-      y += 8;
-      doc.setDrawColor(220, 230, 224);
-      doc.line(margin, y, W - margin, y);
-      y += 6;
-    }
-    const safe = org.replace(/[^\wáéíóúñÁÉÍÓÚÑ\- ]+/gi, '').trim().replace(/\s+/g, '_') || 'General';
-    doc.save('piezas_' + safe + '.pdf');
+  for (const o of orgs) {
+    try { await piezasGenerarPDFOrgano(o); } catch (e) { console.warn(e); }
   }
-  toast('✅ PDF(s) descargados: ' + orgs.length + ' órgano(s)');
+}
+
+async function piezasGenerarPDFGanadores() {
+  if (!window.jspdf || !window.jspdf.jsPDF) { toast('⚠️ jsPDF no está disponible'); return; }
+  // 1) piezas marcadas ganador
+  let lista = (PORTAL_PUBS || []).filter(p => p && p.activo !== false && p.ganador && (p.imagen_url || (p.imagenes && p.imagenes.length)));
+  // 2) si no hay, cruzar con candidatos ganadores en D
+  if (!lista.length && typeof D !== 'undefined') {
+    const ganIds = new Set((D || []).filter(c => c.gan && !c.enBlanco).map(c => String(c.id)));
+    lista = (PORTAL_PUBS || []).filter(p => p && p.activo !== false && p.candidato_id && ganIds.has(String(p.candidato_id)) && (p.imagen_url || (p.imagenes && p.imagenes.length)));
+  }
+  // 3) fallback: construir desde D con foto
+  if (!lista.length && typeof D !== 'undefined') {
+    lista = (D || []).filter(c => c.gan && !c.enBlanco).map(c => {
+      const pr = c.pri || {};
+      const foto = pr.foto || pr.imagen || '';
+      return {
+        titulo: (pr.nombre || 'Ganador') + (c.rol ? ' · ' + c.rol : ''),
+        descripcion: [c.org, c.fac, c.prog].filter(Boolean).join(' · '),
+        organo: c.org || 'General',
+        rol: c.rol || '',
+        imagen_url: foto,
+        ganador: true
+      };
+    }).filter(p => p.imagen_url);
+  }
+  if (!lista.length) { toast('No hay imágenes de ganadores para exportar. Marca ganadores y publica sus piezas.'); return; }
+  await _piezasBuildPdf(lista, 'Ganadores del proceso electoral', 'piezas_ganadores.pdf', true);
+}
+
+async function _piezasBuildPdf(lista, tituloDoc, filename, esGanadores) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const margin = 14;
+  const gap = 6;
+  // Portada / encabezado
+  doc.setFillColor(11, 59, 44);
+  doc.rect(0, 0, W, 28, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(14);
+  doc.setFont(undefined, 'bold');
+  doc.text(tituloDoc, margin, 12);
+  doc.setFontSize(9);
+  doc.setFont(undefined, 'normal');
+  doc.text(new Date().toLocaleDateString('es-CO', { dateStyle: 'long' }) + ' · ' + lista.length + ' imagen(es)', margin, 20);
+  if (esGanadores) {
+    doc.setFillColor(240, 214, 106);
+    doc.setTextColor(58, 42, 0);
+    doc.roundedRect(W - margin - 36, 8, 36, 10, 2, 2, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'bold');
+    doc.text('GANADORES', W - margin - 18, 14.5, { align: 'center' });
+  }
+  // Ordenar por órgano, rol, título
+  const ordenada = lista.slice().sort((a, b) => {
+    const oa = (a.organo || '').localeCompare(b.organo || '', 'es');
+    if (oa) return oa;
+    const ra = (a.rol || '').localeCompare(b.rol || '', 'es');
+    if (ra) return ra;
+    return String(a.titulo || '').localeCompare(String(b.titulo || ''), 'es');
+  });
+  // Grid 2 columnas
+  const colW = (W - margin * 2 - gap) / 2;
+  const imgH = 62;
+  const cardH = imgH + 22;
+  let x = margin, y = 34;
+  let col = 0;
+  let lastOrg = '';
+  for (const p of ordenada) {
+    const org = p.organo || 'General';
+    if (org !== lastOrg) {
+      if (col === 1) { col = 0; x = margin; y += cardH + gap; }
+      if (y + 12 > H - margin) { doc.addPage(); y = margin; }
+      doc.setFillColor(232, 242, 236);
+      doc.roundedRect(margin, y, W - margin * 2, 8, 1.5, 1.5, 'F');
+      doc.setTextColor(11, 59, 44);
+      doc.setFontSize(9);
+      doc.setFont(undefined, 'bold');
+      doc.text(org, margin + 3, y + 5.5);
+      y += 12;
+      lastOrg = org;
+      col = 0; x = margin;
+    }
+    if (y + cardH > H - margin) { doc.addPage(); y = margin; col = 0; x = margin; }
+    const imgs = [];
+    if (Array.isArray(p.imagenes) && p.imagenes.length) imgs.push(p.imagenes[0]);
+    else if (p.imagen_url) imgs.push(p.imagen_url);
+    const src = imgs[0];
+    const data = await pzLoadImgForPdf(src);
+    // card background
+    doc.setDrawColor(210, 225, 216);
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(x, y, colW, cardH, 2, 2, 'FD');
+    if (data) {
+      try {
+        const fmt = /image\/png/i.test(data) ? 'PNG' : 'JPEG';
+        const dim = await new Promise(res => {
+          const im = new Image();
+          im.onload = () => res({ w: im.width, h: im.height });
+          im.onerror = () => res({ w: 1, h: 1 });
+          im.src = data;
+        });
+        const boxW = colW - 4, boxH = imgH;
+        let iw = boxW, ih = boxH;
+        const ratio = dim.w / dim.h;
+        if (ratio > boxW / boxH) ih = boxW / ratio; else iw = boxH * ratio;
+        const ix = x + 2 + (boxW - iw) / 2;
+        const iy = y + 2 + (boxH - ih) / 2;
+        doc.addImage(data, fmt, ix, iy, iw, ih);
+      } catch (e) { console.warn('pdf img', e); }
+    } else {
+      doc.setFillColor(240, 245, 242);
+      doc.rect(x + 2, y + 2, colW - 4, imgH, 'F');
+      doc.setTextColor(120, 140, 130);
+      doc.setFontSize(8);
+      doc.text('Sin imagen', x + colW / 2, y + imgH / 2 + 2, { align: 'center' });
+    }
+    doc.setTextColor(11, 59, 44);
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'bold');
+    const tit = String(p.titulo || 'Sin título').substring(0, 42);
+    doc.text(tit, x + 3, y + imgH + 8, { maxWidth: colW - 6 });
+    doc.setFont(undefined, 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(90, 110, 100);
+    const meta = [p.rol, p.facultad].filter(Boolean).join(' · ').substring(0, 48);
+    if (meta) doc.text(meta, x + 3, y + imgH + 14, { maxWidth: colW - 6 });
+    if (p.ganador || esGanadores) {
+      doc.setFillColor(247, 201, 72);
+      doc.circle(x + colW - 6, y + 6, 3.2, 'F');
+      doc.setTextColor(60, 40, 0);
+      doc.setFontSize(6);
+      doc.text('★', x + colW - 6, y + 7.2, { align: 'center' });
+    }
+    col = 1 - col;
+    if (col === 0) { x = margin; y += cardH + gap; }
+    else x = margin + colW + gap;
+  }
+  // pie
+  const pages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(7);
+    doc.setTextColor(140, 160, 150);
+    doc.text('Universidad El Bosque · Elecciones', margin, H - 6);
+    doc.text(String(i) + ' / ' + pages, W - margin, H - 6, { align: 'right' });
+  }
+  doc.save(filename);
+  toast('✅ PDF descargado: ' + filename);
+}
+
+/** @deprecated usar botones por órgano */
+async function piezasGenerarPDFPorOrgano() {
+  await piezasGenerarPDFTodosOrganos();
 }
 
 /** Agrega piezas desde URLs de OneDrive / enlaces externos (sin almacenar binario en BD). */
@@ -5949,6 +6126,7 @@ async function piezasRepararEnlacesOneDrive() {
 
 
 function renderPiezasAdmin() {
+  try { renderPiezasPdfBotones(); } catch (e) {}
   try {
     // Autoreparar enlaces externos OneDrive que no pasaron por el convertidor
     (PORTAL_PUBS || []).forEach(p => {
@@ -12173,13 +12351,18 @@ renderSoportes();
   if (SESSION) {
     document.body.classList.add('logged-in');
     document.body.classList.remove('logged-out');
+    // Refrescar actividad de inmediato para que un F5 no dispare timeout
+    _lastActivity = Date.now();
+    try { localStorage.setItem(LAST_ACTIVITY_KEY, String(_lastActivity)); } catch (e) {}
+    saveSession();
     aplicarSesion();
     if (supabaseClient) {
       try {
-        const { data: perfil } = await supabaseClient
+        const { data: perfil, error: perfilErr } = await supabaseClient
           .from(CONFIG.tabla_usuarios).select('*')
           .eq(CONFIG.col_user, SESSION.username).maybeSingle();
-        if (!perfil || perfil[CONFIG.col_activo] === false) {
+        // Solo cerrar si el servidor respondió OK y el usuario está explícitamente inactivo
+        if (!perfilErr && perfil && perfil[CONFIG.col_activo] === false) {
           await supabaseClient.auth.signOut();
           detenerTimerSesion();
           SESSION = null;
@@ -12187,19 +12370,27 @@ renderSoportes();
           location.reload();
           return;
         }
-        let rolFinal = String(perfil[CONFIG.col_rol] || 'lectura').toLowerCase().trim();
-        if (rolFinal === 'leer' || rolFinal === 'readonly') rolFinal = 'lectura';
-        if (rolFinal === 'admin' || rolFinal === 'administrator') rolFinal = 'administrador';
-        SESSION = {
-          ...SESSION, id: perfil.id,
-          nombre: perfil[CONFIG.col_nombre] || perfil[CONFIG.col_user],
-          rol: rolFinal,
-          modulos: Array.isArray(perfil[CONFIG.col_modulos]) ? perfil[CONFIG.col_modulos] : []
-        };
-        saveSession();
+        if (perfil && !perfilErr) {
+          let rolFinal = String(perfil[CONFIG.col_rol] || SESSION.rol || 'lectura').toLowerCase().trim();
+          if (rolFinal === 'leer' || rolFinal === 'readonly') rolFinal = 'lectura';
+          if (rolFinal === 'admin' || rolFinal === 'administrator') rolFinal = 'administrador';
+          SESSION = {
+            ...SESSION, id: perfil.id,
+            nombre: perfil[CONFIG.col_nombre] || perfil[CONFIG.col_user] || SESSION.nombre,
+            rol: rolFinal,
+            modulos: Array.isArray(perfil[CONFIG.col_modulos]) ? perfil[CONFIG.col_modulos] : (SESSION.modulos || [])
+          };
+          saveSession();
+        } else {
+          // Sin perfil (RLS/red): mantener sesión local, no cerrar
+          console.warn('Validación sesión: perfil no disponible, se mantiene sesión local', perfilErr && perfilErr.message);
+        }
         await cargarEstadoElecciones();
         actualizarUserCard(); aplicarPermisosUI(); actualizarBannerCierre();
-      } catch (e) { console.warn('Validación sesión:', e.message); }
+      } catch (e) {
+        console.warn('Validación sesión (se mantiene local):', e.message);
+        try { actualizarUserCard(); aplicarPermisosUI(); } catch (e2) {}
+      }
     }
   } else {
     document.body.classList.add('logged-out');
