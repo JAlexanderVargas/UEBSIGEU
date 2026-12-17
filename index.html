@@ -1658,6 +1658,10 @@ tbody tr:hover{background:rgba(112,190,51,.09)}
 .gan-top .pc-win,.gan-top .pc-zoom,.gan-top .pc-folder{display:none}
 .pc-wchip{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:99px;font-size:9.5px;font-weight:800;background:linear-gradient(135deg,#ffd75e,#f7941d);color:#3a2300}
 #portalLightboxImg{max-width:84vw;max-height:74vh}
+
+#portalLightboxImg{background:rgba(0,0,0,.25);object-fit:contain}
+#portalLightboxImg[data-dead="1"]{opacity:0!important}
+
 #vPiezas .pz-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 .svc-steps li{animation:fadeUp .6s var(--fx-ease) both}.svc-steps li:nth-child(2){animation-delay:.12s}.svc-steps li:nth-child(3){animation-delay:.24s}
 /* Confeti */
@@ -4512,9 +4516,27 @@ function portalLightboxPintar(dir) {
   const f = window._lbFolder, i = window._portalLbIdx = Math.max(0, Math.min(window._portalLbIdx, list.length - 1));
   const img = document.getElementById('portalLightboxImg');
   img.classList.remove('lb-in-l', 'lb-in-r'); void img.offsetWidth;
-  img.src = list[i];
-  if (dir) img.classList.add(dir > 0 ? 'lb-in-r' : 'lb-in-l');
   const pub = (PORTAL_PUBS || []).find(x => String(x.id) === String(f ? f.id : window._portalLbPubs[i]));
+  // Resolver mejor fuente: mini embebida > lista > url original
+  let src = list[i] || '';
+  if (pub) {
+    const best = (typeof portalResolveImg === 'function' ? portalResolveImg(pub) : '') || '';
+    // Preferir data: (mini/optimizada) para el lightbox; si la lista trae http fallido, usar mini
+    if (best && best.startsWith('data:image')) src = best;
+    else if (best) src = best;
+    if ((!src || src.startsWith('idb:')) && pub.url_original) src = pub.url_original;
+  }
+  img.onload = function(){ try { img.style.opacity = '1'; } catch(e){} };
+  img.onerror = function(){ try { pzImgOnError(img); } catch(e){} };
+  img.dataset.try = '0';
+  img.dataset.dead = '0';
+  img.removeAttribute('data-original');
+  img.setAttribute('data-src-orig', (pub && pub.url_original) ? pub.url_original : (src.startsWith('data:') ? '' : src));
+  img.setAttribute('data-mini', (pub && pub.mini && String(pub.mini).startsWith('data:')) ? pub.mini : '');
+  img.style.opacity = '1';
+  img.alt = (pub && pub.titulo) ? String(pub.titulo) : 'Publicación';
+  img.src = src || '';
+  if (dir) img.classList.add(dir > 0 ? 'lb-in-r' : 'lb-in-l');
   document.getElementById('portalLightboxCounter').textContent = f
     ? ('📣 Piezas de campaña · ' + (i + 1) + ' / ' + list.length)
     : ('Candidatura ' + (i + 1) + ' de ' + list.length);
@@ -4544,7 +4566,13 @@ function portalLightboxAbrir(idx) {
 }
 function portalLightboxCarpeta(id) {
   const pub = (PORTAL_PUBS || []).find(x => String(x.id) === String(id)); if (!pub) return;
-  window._lbFolder = { id: String(pub.id), nombre: String(pub.titulo || 'Carpeta').split(' · ')[0], imgs: pzImgs(pub) };
+  let imgs = pzImgs(pub).filter(u => u && !String(u).startsWith('idb:'));
+  // Si no hay imgs usables, usar resolve
+  if (!imgs.length) {
+    const r = typeof portalResolveImg === 'function' ? portalResolveImg(pub) : (pub.imagen_url || pub.url_original || '');
+    if (r) imgs = [r];
+  }
+  window._lbFolder = { id: String(pub.id), nombre: String(pub.titulo || 'Carpeta').split(' · ')[0], imgs, pub };
   window._portalLbIdx = 0;
   document.getElementById('portalLightbox').classList.add('on'); document.body.style.overflow = 'hidden';
   portalLightboxPintar();
@@ -5474,7 +5502,6 @@ async function piezasSubirFotoCandidato(id, input) {
     const dataUrl = await piezasFileToDataUrl(file);
     c.pri.foto = dataUrl;
     if (typeof save === 'function') save();
-    // publicar o actualizar pieza
     await piezasPublicarCandidato(String(id));
     renderPiezasCandidatosHabil();
     toast('✅ Foto del candidato cargada y pieza actualizada');
@@ -5483,6 +5510,64 @@ async function piezasSubirFotoCandidato(id, input) {
     toast('Error al cargar la foto');
   }
 }
+
+/** Cargar foto de candidato habilitado desde enlace OneDrive / SharePoint. */
+async function piezasFotoOneDriveCandidato(id) {
+  if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
+  const c = (D || []).find(x => String(x.id) === String(id));
+  if (!c || !c.pri) { toast('Candidato no encontrado'); return; }
+  const raw = prompt('Pega el enlace de OneDrive / SharePoint de la foto del candidato (o markdown [nombre](url)):');
+  if (!raw || !raw.trim()) return;
+  const items = typeof extraerUrlsPegadas === 'function' ? extraerUrlsPegadas(raw) : [];
+  let url = items.length ? (typeof items[0] === 'string' ? items[0] : items[0].url) : raw.trim();
+  if (!/^https?:\/\//i.test(url)) { toast('URL no válida'); return; }
+  toast('☁ Procesando enlace…');
+  let foto = null;
+  try {
+    if (typeof oneDriveFetchAsDataUrl === 'function') foto = await oneDriveFetchAsDataUrl(url);
+  } catch (e) { console.warn(e); }
+  if (!foto) {
+    // Guardar enlace convertido; el portal usará mini si se puede generar
+    foto = typeof oneDriveToDirectUrl === 'function' ? oneDriveToDirectUrl(url) : url;
+  }
+  c.pri.foto = foto;
+  c.pri.foto_url_original = url;
+  if (typeof save === 'function') save();
+  // Publicar pieza con url_original
+  if (!Array.isArray(PORTAL_PUBS)) PORTAL_PUBS = [];
+  const existing = PORTAL_PUBS.findIndex(x => String(x.candidato_id) === String(c.id));
+  const p = c.pri || {};
+  const row = {
+    id: existing >= 0 ? PORTAL_PUBS[existing].id : uid(),
+    candidato_id: String(c.id),
+    titulo: (p.nombre || 'Candidato') + (c.rol ? ' · ' + c.rol : ''),
+    descripcion: [c.org, c.fac, c.prog, c.sup && c.sup.nombre ? 'Suplente: ' + c.sup.nombre : ''].filter(Boolean).join(' · '),
+    imagen_url: foto,
+    url_original: url,
+    organo: c.org || 'General',
+    rol: c.rol || '',
+    facultad: c.fac || '',
+    orden: existing >= 0 ? PORTAL_PUBS[existing].orden : (PORTAL_PUBS.length + 1),
+    activo: true,
+    externo: !!(foto && String(foto).startsWith('http')),
+    fuente: 'onedrive'
+  };
+  try {
+    const miniSrc = (foto && String(foto).startsWith('data:')) ? foto : url;
+    if (typeof pzMakePublicMini === 'function') {
+      const m = await pzMakePublicMini(foto.startsWith('data:') ? foto : (await oneDriveFetchAsDataUrl(url) || foto), 480);
+      if (m) row.mini = m;
+    }
+  } catch (e) {}
+  if (existing >= 0) PORTAL_PUBS[existing] = Object.assign({}, PORTAL_PUBS[existing], row);
+  else PORTAL_PUBS.push(row);
+  try { await portalGuardarPubsPersistencia(); } catch (e) { console.error(e); }
+  renderPiezasCandidatosHabil();
+  renderPiezasAdmin();
+  renderPortalPublicaciones();
+  toast(row.mini || (foto && String(foto).startsWith('data:')) ? '✅ Foto OneDrive aplicada y publicada' : '✅ Enlace guardado. Si no se ve, el tenant puede bloquear la descarga automática.');
+}
+
 
 function piezasPreviewUrl() {
   const url = ($('pz_url')?.value || '').trim();
@@ -5532,9 +5617,10 @@ function renderPiezasCandidatosHabil() {
           <button class="btn sm p" type="button" onclick="piezasPublicarCandidato('${id}')">${ya ? '↻ Actualizar pieza' : '📢 Publicar'}</button>
           <button class="btn sm" type="button" onclick="piezasCargarDesdeCandidato('${id}')">✎ Formulario</button>
           <label class="btn sm" style="cursor:pointer;margin:0">
-            📁 ${foto ? 'Cambiar foto' : 'Cargar JPG/PNG'}
+            📁 ${foto ? 'Cambiar foto' : 'JPG/PNG'}
             <input type="file" accept="image/jpeg,image/png,image/jpg,image/webp" style="display:none" onchange="piezasSubirFotoCandidato('${id}', this)">
           </label>
+          <button class="btn sm" type="button" onclick="piezasFotoOneDriveCandidato('${id}')" title="Pegar enlace OneDrive / SharePoint">☁ OneDrive</button>
         </div>
       </div>
     </article>`;
