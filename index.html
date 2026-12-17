@@ -1474,8 +1474,8 @@ textarea.sf-in{min-height:110px;resize:vertical}
 }
 #portalLightbox.on{display:flex}
 #portalLightbox img{
-  max-width:min(960px,92vw);max-height:86vh;object-fit:contain;
-  border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5);
+  max-width:min(1400px,96vw);max-height:92vh;object-fit:contain;
+  border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.55);
   user-select:none;
 }
 #portalLightbox .lb-btn{
@@ -1657,10 +1657,24 @@ tbody tr:hover{background:rgba(112,190,51,.09)}
 .gan-top .portal-card-img{width:64px;height:64px;margin:10px auto 0;flex:none}
 .gan-top .pc-win,.gan-top .pc-zoom,.gan-top .pc-folder{display:none}
 .pc-wchip{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:99px;font-size:9.5px;font-weight:800;background:linear-gradient(135deg,#ffd75e,#f7941d);color:#3a2300}
-#portalLightboxImg{max-width:84vw;max-height:74vh}
+#portalLightboxImg{max-width:96vw;max-height:92vh;width:auto;height:auto}
 
 #portalLightboxImg{background:rgba(0,0,0,.25);object-fit:contain}
 #portalLightboxImg[data-dead="1"]{opacity:0!important}
+
+#portalLightbox .lb-dl{
+  top:18px;right:72px;width:46px;height:46px;border-radius:50%;
+  background:rgba(11,122,75,.92);font-size:18px;font-weight:800;
+  display:grid;place-items:center;cursor:pointer;border:0;color:#fff;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .15s,background .15s;
+}
+#portalLightbox .lb-dl:hover{transform:scale(1.06);background:#0d8f58}
+#portalLightbox{padding:12px}
+@media(max-width:640px){
+  #portalLightboxImg{max-width:98vw;max-height:78vh}
+  #portalLightbox .lb-dl{top:12px;right:60px;width:40px;height:40px}
+}
+
 
 #vPiezas .pz-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 .svc-steps li{animation:fadeUp .6s var(--fx-ease) both}.svc-steps li:nth-child(2){animation-delay:.12s}.svc-steps li:nth-child(3){animation-delay:.24s}
@@ -1889,10 +1903,6 @@ document.addEventListener('DOMContentLoaded', function(){
   <div class="portal-admin-bar hide" id="portalAdminBar">
     <div class="card-lite">
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
-        <div>
-          <b>Administración del portal</b>
-          <div style="font-size:12px;opacity:.8;margin-top:2px">Publica imágenes visibles en esta página (no requiere otra base de datos).</div>
-        </div>
         <button type="button" class="portal-btn portal-btn-primary" onclick="portalAbrirGestor()">➕ Gestionar publicaciones</button>
       </div>
     </div>
@@ -1950,6 +1960,7 @@ document.addEventListener('DOMContentLoaded', function(){
   <button type="button" class="lb-btn lb-prev" onclick="event.stopPropagation();portalLightboxNav(-1)" aria-label="Anterior">‹</button>
   <img id="portalLightboxImg" src="" alt="Publicación" onclick="event.stopPropagation()">
   <button type="button" class="lb-btn lb-next" onclick="event.stopPropagation();portalLightboxNav(1)" aria-label="Siguiente">›</button>
+  <button type="button" class="lb-btn lb-dl" id="portalLbDownload" onclick="event.stopPropagation();portalLightboxDescargar()" title="Descargar imagen" aria-label="Descargar">⬇</button>
   <div id="portalLbInfo"></div>
   <div class="lb-counter" id="portalLightboxCounter"></div>
   <div id="portalLbBar" onclick="event.stopPropagation()"><button type="button" class="lb-mode" id="portalLbMode"></button><div id="portalLbThumbs"></div></div>
@@ -4586,6 +4597,49 @@ function portalLightboxCerrar() {
   if (box) box.classList.remove('on');
   window._lbFolder = null; document.body.style.overflow = '';
 }
+async function portalLightboxDescargar() {
+  try {
+    const img = document.getElementById('portalLightboxImg');
+    if (!img || !img.src) { toast('No hay imagen para descargar'); return; }
+    let src = img.src;
+    // Preferir data o blob
+    const pubId = window._lbFolder ? window._lbFolder.id : (window._portalLbPubs || [])[window._portalLbIdx];
+    const pub = (PORTAL_PUBS || []).find(x => String(x.id) === String(pubId));
+    if (pub) {
+      const best = (typeof portalResolveImg === 'function' ? portalResolveImg(pub) : '') || pub.imagen_url || '';
+      if (best && best.startsWith('data:image')) src = best;
+    }
+    let blob;
+    if (src.startsWith('data:')) {
+      const r = await fetch(src); blob = await r.blob();
+    } else {
+      try {
+        const r = await fetch(src, { mode: 'cors' });
+        if (!r.ok) throw new Error('fetch');
+        blob = await r.blob();
+      } catch (e) {
+        // Fallback: canvas from displayed image
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth || img.width; c.height = img.naturalHeight || img.height;
+        c.getContext('2d').drawImage(img, 0, 0);
+        blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
+      }
+    }
+    if (!blob) { toast('No se pudo preparar la descarga'); return; }
+    const nom = (pub && pub.titulo ? String(pub.titulo) : 'candidato')
+      .replace(/[^\wáéíóúñÁÉÍÓÚÑ\- ]+/gi, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'imagen';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nom + '.jpg';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    toast('⬇ Imagen descargada');
+  } catch (e) {
+    console.warn(e);
+    toast('No se pudo descargar la imagen');
+  }
+}
+
 function portalLightboxNav(dir) {
   const list = _lbList(); if (!list.length) return;
   window._portalLbIdx = (window._portalLbIdx + dir + list.length) % list.length; portalLightboxPintar(dir);
@@ -5615,7 +5669,6 @@ function renderPiezasCandidatosHabil() {
         <p>${esc(c.fac || '')}${c.prog ? ' · ' + esc(c.prog) : ''}${c.sup?.nombre ? '<br>Suplente: ' + esc(c.sup.nombre) : ''}</p>
         <div class="pz-card-actions" style="flex-wrap:wrap">
           <button class="btn sm p" type="button" onclick="piezasPublicarCandidato('${id}')">${ya ? '↻ Actualizar pieza' : '📢 Publicar'}</button>
-          <button class="btn sm" type="button" onclick="piezasCargarDesdeCandidato('${id}')">✎ Formulario</button>
           <label class="btn sm" style="cursor:pointer;margin:0">
             📁 ${foto ? 'Cambiar foto' : 'JPG/PNG'}
             <input type="file" accept="image/jpeg,image/png,image/jpg,image/webp" style="display:none" onchange="piezasSubirFotoCandidato('${id}', this)">
