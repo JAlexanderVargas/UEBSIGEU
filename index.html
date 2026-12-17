@@ -1958,7 +1958,7 @@ document.addEventListener('DOMContentLoaded', function(){
 <div id="portalLightbox" onclick="if(event.target===this)portalLightboxCerrar()">
   <button type="button" class="lb-btn lb-close" onclick="portalLightboxCerrar()" aria-label="Cerrar">✕</button>
   <button type="button" class="lb-btn lb-prev" onclick="event.stopPropagation();portalLightboxNav(-1)" aria-label="Anterior">‹</button>
-  <img id="portalLightboxImg" src="" alt="Publicación" onclick="event.stopPropagation()">
+  <img id="portalLightboxImg" src="" alt="Publicación" onclick="event.stopPropagation();portalLightboxZoomToggle(event)">
   <button type="button" class="lb-btn lb-next" onclick="event.stopPropagation();portalLightboxNav(1)" aria-label="Siguiente">›</button>
   <button type="button" class="lb-btn lb-dl" id="portalLbDownload" onclick="event.stopPropagation();portalLightboxDescargar()" title="Descargar imagen" aria-label="Descargar">⬇</button>
   <div id="portalLbInfo"></div>
@@ -4523,6 +4523,7 @@ function pzSup(p) { if (p && p.suplente) return String(p.suplente); const m = /S
 function pzMergePrincipal(old, nuevo) { return [nuevo, ...pzImgs(old).filter(u => u !== old.imagen_url && u !== nuevo)].filter(Boolean); }
 const _lbList = () => window._lbFolder ? window._lbFolder.imgs : (window._portalLbList || []);
 function portalLightboxPintar(dir) {
+  try { portalLightboxZoomReset(); } catch (e) {}
   const list = _lbList(); if (!list.length) return;
   const f = window._lbFolder, i = window._portalLbIdx = Math.max(0, Math.min(window._portalLbIdx, list.length - 1));
   const img = document.getElementById('portalLightboxImg');
@@ -4596,49 +4597,154 @@ function portalLightboxCerrar() {
   const box = document.getElementById('portalLightbox');
   if (box) box.classList.remove('on');
   window._lbFolder = null; document.body.style.overflow = '';
+  try { portalLightboxZoomReset(); } catch (e) {}
 }
+
+function portalLightboxZoomToggle(e) {
+  const img = document.getElementById('portalLightboxImg');
+  if (!img) return;
+  const box = document.getElementById('portalLightbox');
+  if (!box) return;
+  const z = Number(img.dataset.zoom || 1);
+  if (z <= 1) {
+    // zoom in toward click point
+    const rect = img.getBoundingClientRect();
+    const cx = ((e && e.clientX != null) ? e.clientX : rect.left + rect.width / 2) - rect.left;
+    const cy = ((e && e.clientY != null) ? e.clientY : rect.top + rect.height / 2) - rect.top;
+    const ox = (cx / rect.width) * 100;
+    const oy = (cy / rect.height) * 100;
+    img.style.transformOrigin = ox + '% ' + oy + '%';
+    img.dataset.zoom = '2.2';
+    img.style.transform = 'scale(2.2)';
+    img.style.cursor = 'zoom-out';
+    box.classList.add('lb-zoomed');
+  } else {
+    img.dataset.zoom = '1';
+    img.style.transform = 'scale(1)';
+    img.style.cursor = 'zoom-in';
+    box.classList.remove('lb-zoomed');
+  }
+}
+function portalLightboxZoomReset() {
+  const img = document.getElementById('portalLightboxImg');
+  const box = document.getElementById('portalLightbox');
+  if (img) {
+    img.dataset.zoom = '1';
+    img.style.transform = 'scale(1)';
+    img.style.cursor = 'zoom-in';
+  }
+  if (box) box.classList.remove('lb-zoomed');
+}
+
 async function portalLightboxDescargar() {
   try {
     const img = document.getElementById('portalLightboxImg');
     if (!img || !img.src) { toast('No hay imagen para descargar'); return; }
-    let src = img.src;
-    // Preferir data o blob
     const pubId = window._lbFolder ? window._lbFolder.id : (window._portalLbPubs || [])[window._portalLbIdx];
     const pub = (PORTAL_PUBS || []).find(x => String(x.id) === String(pubId));
+    const candidates = [];
     if (pub) {
-      const best = (typeof portalResolveImg === 'function' ? portalResolveImg(pub) : '') || pub.imagen_url || '';
-      if (best && best.startsWith('data:image')) src = best;
+      if (pub.mini && String(pub.mini).startsWith('data:image')) candidates.push(pub.mini);
+      if (pub.imagen_url && String(pub.imagen_url).startsWith('data:image')) candidates.push(pub.imagen_url);
+      const best = typeof portalResolveImg === 'function' ? portalResolveImg(pub) : '';
+      if (best) candidates.push(best);
+      if (pub.url_original) candidates.push(pub.url_original);
+      if (pub.imagen_url) candidates.push(pub.imagen_url);
     }
-    let blob;
-    if (src.startsWith('data:')) {
-      const r = await fetch(src); blob = await r.blob();
-    } else {
-      try {
-        const r = await fetch(src, { mode: 'cors' });
-        if (!r.ok) throw new Error('fetch');
-        blob = await r.blob();
-      } catch (e) {
-        // Fallback: canvas from displayed image
-        const c = document.createElement('canvas');
-        c.width = img.naturalWidth || img.width; c.height = img.naturalHeight || img.height;
-        c.getContext('2d').drawImage(img, 0, 0);
-        blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
+    if (img.src) candidates.push(img.src);
+    const seen = new Set();
+    const list = candidates.filter(u => u && !seen.has(u) && !seen.add(u));
+
+    const nomBase = (pub && pub.titulo ? String(pub.titulo) : 'candidato')
+      .replace(/[^\wáéíóúñÁÉÍÓÚÑ\- ]+/gi, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'imagen';
+
+    function dataUrlToBlob(dataUrl) {
+      const m = /^data:([^;,]+)?(;base64)?,(.*)$/i.exec(dataUrl);
+      if (!m) return null;
+      const mime = m[1] || 'image/jpeg';
+      const b64 = m[2];
+      const data = m[3];
+      if (b64) {
+        const bin = atob(data);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return new Blob([arr], { type: mime });
+      }
+      return new Blob([decodeURIComponent(data)], { type: mime });
+    }
+    function triggerBlob(blob, ext) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = nomBase + (ext || '.jpg');
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    // 1) data: URLs
+    for (const src of list) {
+      if (src.startsWith('data:image')) {
+        const blob = dataUrlToBlob(src);
+        if (blob && blob.size > 100) {
+          const ext = /image\/png/i.test(src) ? '.png' : (/image\/webp/i.test(src) ? '.webp' : '.jpg');
+          triggerBlob(blob, ext);
+          toast('⬇ Imagen descargada');
+          return;
+        }
       }
     }
-    if (!blob) { toast('No se pudo preparar la descarga'); return; }
-    const nom = (pub && pub.titulo ? String(pub.titulo) : 'candidato')
-      .replace(/[^\wáéíóúñÁÉÍÓÚÑ\- ]+/gi, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'imagen';
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = nom + '.jpg';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-    toast('⬇ Imagen descargada');
+
+    // 2) Canvas desde la imagen visible (si no está contaminada por CORS)
+    if (img.naturalWidth > 0) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img, 0, 0);
+        const blob = await new Promise((res, rej) => {
+          try {
+            c.toBlob(b => b ? res(b) : rej(new Error('empty')), 'image/jpeg', 0.92);
+          } catch (e) { rej(e); }
+        });
+        if (blob && blob.size > 100) {
+          triggerBlob(blob, '.jpg');
+          toast('⬇ Imagen descargada');
+          return;
+        }
+      } catch (e) { /* tainted canvas */ }
+    }
+
+    // 3) fetch CORS
+    for (const src of list) {
+      if (!/^https?:\/\//i.test(src)) continue;
+      try {
+        const r = await fetch(src, { mode: 'cors', credentials: 'omit' });
+        if (!r.ok) continue;
+        const blob = await r.blob();
+        if (blob && blob.size > 100) {
+          const ext = (blob.type || '').includes('png') ? '.png' : '.jpg';
+          triggerBlob(blob, ext);
+          toast('⬇ Imagen descargada');
+          return;
+        }
+      } catch (e) { /* next */ }
+    }
+
+    // 4) Abrir en pestaña nueva como último recurso
+    const openSrc = list.find(u => u.startsWith('data:image') || /^https?:\/\//i.test(u)) || img.src;
+    if (openSrc) {
+      window.open(openSrc, '_blank', 'noopener');
+      toast('↗ Imagen abierta en otra pestaña (usa Guardar como…)');
+      return;
+    }
+    toast('No se pudo descargar la imagen');
   } catch (e) {
     console.warn(e);
     toast('No se pudo descargar la imagen');
   }
 }
+
 
 function portalLightboxNav(dir) {
   const list = _lbList(); if (!list.length) return;
