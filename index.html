@@ -1390,6 +1390,265 @@ textarea.sf-in{min-height:110px;resize:vertical}
 .portal-foot .lock{background:none;border:0;color:inherit;opacity:.25;cursor:pointer;font-size:13px;margin-left:8px;padding:4px}
 .portal-foot .lock:hover{opacity:.8}
 
+
+/* =========================================================
+   Transiciones CSS avanzadas · Sistema Integral Elecciones
+   ========================================================= */
+:root{
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --ease-spring: cubic-bezier(.34,1.45,.64,1);
+  --ease-smooth: cubic-bezier(.4,0,.2,1);
+  --dur-fast: .18s;
+  --dur: .32s;
+  --dur-slow: .55s;
+}
+
+/* Base: suavizar cambios de estado globales */
+button, .btn, .nav, .chip, .pill, .tag, .in, select, a, .kpi-card, .card, .nov-card, .vac-card, .cr-item, .pz-card, .portal-card, .firma-item, .lista-row, .user-card{
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-smooth),
+    border-color var(--dur) var(--ease-smooth),
+    color var(--dur-fast) var(--ease-smooth),
+    opacity var(--dur) var(--ease-smooth),
+    filter var(--dur) var(--ease-smooth);
+}
+
+/* Entrada de secciones principales */
+main > section:not(.hide){
+  animation: fxSectionIn var(--dur-slow) var(--ease-out) both;
+}
+@keyframes fxSectionIn{
+  from{opacity:0; transform:translateY(16px) scale(.985); filter:blur(4px)}
+  to{opacity:1; transform:none; filter:none}
+}
+
+/* Navegación lateral */
+.nav{
+  transition: background var(--dur-fast) var(--ease-smooth), color var(--dur-fast), transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur) var(--ease-out);
+}
+.nav:hover{transform:translateX(4px)}
+.nav:active{transform:translateX(2px) scale(.98)}
+.nav.on{
+  animation: fxNavOn .4s var(--ease-spring) both;
+}
+@keyframes fxNavOn{
+  0%{transform:translateX(-6px); opacity:.7}
+  60%{transform:translateX(3px)}
+  100%{transform:none; opacity:1}
+}
+.nav svg{transition: transform var(--dur) var(--ease-spring), color var(--dur-fast)}
+.nav:hover svg{transform:scale(1.15) rotate(-6deg)}
+
+/* Botones con ripple óptico */
+.btn, button.btn{
+  position:relative; overflow:hidden;
+  transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur) var(--ease-out), background var(--dur) var(--ease-smooth), border-color var(--dur), color var(--dur-fast);
+}
+.btn:hover:not(:disabled){transform:translateY(-2px); box-shadow:0 10px 22px -12px rgba(11,59,44,.45)}
+.btn:active:not(:disabled){transform:translateY(0) scale(.97)}
+.btn.p::before{
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,.22) 50%, transparent 70%);
+  transform:translateX(-120%);
+  transition:none;
+}
+.btn.p:hover::before{animation: fxShine .7s var(--ease-smooth)}
+@keyframes fxShine{to{transform:translateX(120%)}}
+
+/* KPI / cards */
+.kpi-card, .card, .nov-card, .vac-card, .cron-panel{
+  transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur);
+}
+.kpi-card:hover, .card:hover, .nov-card:hover, .vac-card:hover{
+  transform:translateY(-4px);
+}
+.kpi-card:active{transform:scale(.985)}
+.kpi-ico{transition: transform var(--dur) var(--ease-spring), background var(--dur)}
+.kpi-card:hover .kpi-ico{transform:scale(1.12) rotate(-8deg)}
+.kpi-bar i{transition: width .9s var(--ease-out)}
+
+/* Tablas */
+.tbl-pro tbody tr, #tblBody tr, tbody.grp{
+  transition: background var(--dur-fast) var(--ease-smooth), transform var(--dur-fast);
+}
+.tbl-pro tbody tr:hover td, tbody.grp:hover td{
+  background:#eef7f1;
+}
+.ck, .ic{
+  transition: transform var(--dur-fast) var(--ease-spring), background var(--dur-fast), border-color var(--dur-fast), box-shadow var(--dur);
+}
+.ck:hover:not(:disabled){transform:scale(1.14)}
+.ck:active:not(:disabled){transform:scale(.88)}
+.ic:hover{transform:scale(1.18) rotate(-4deg)}
+
+/* Pills / chips */
+.pill, .chip, .tag, .tl-status, .cr-chip{
+  transition: transform var(--dur-fast) var(--ease-spring), background var(--dur), color var(--dur), box-shadow var(--dur);
+}
+.pill:hover, .chip:hover, .tag:hover{transform:translateY(-2px) scale(1.04)}
+
+/* Diálogos */
+dialog[open]{
+  animation: fxDialogIn .28s var(--ease-spring) both;
+}
+dialog[open]::backdrop{
+  animation: fadeIn .25s ease both;
+}
+@keyframes fxDialogIn{
+  0%{opacity:0; transform:translateY(18px) scale(.94)}
+  70%{transform:translateY(-2px) scale(1.01)}
+  100%{opacity:1; transform:none}
+}
+dialog.closing{
+  animation: fxDialogOut .2s var(--ease-smooth) forwards;
+}
+@keyframes fxDialogOut{
+  to{opacity:0; transform:translateY(10px) scale(.96)}
+}
+
+/* Inputs focus suave */
+.in, input.in, select.in, textarea.in, .login-in{
+  transition: border-color var(--dur-fast) var(--ease-smooth), box-shadow var(--dur) var(--ease-out), background var(--dur);
+}
+.in:focus, .login-in:focus{
+  border-color:var(--naranja);
+  box-shadow:0 0 0 4px rgba(247,148,29,.18);
+}
+
+/* Piezas / fotos */
+.pz-card, .fd-slot{
+  transition: transform var(--dur) var(--ease-out), box-shadow var(--dur), outline-color var(--dur), opacity var(--dur);
+}
+.pz-card:hover{transform:translateY(-4px) scale(1.01)}
+.fd-slot{
+  transition: transform var(--dur-fast) var(--ease-spring), border-color var(--dur), background var(--dur), box-shadow var(--dur);
+}
+.fd-slot:hover{transform:scale(1.04)}
+.fd-slot.empty:hover{border-color:var(--oscuro); background:#eef7f1}
+.fd-slot img{transition: transform var(--dur-slow) var(--ease-out)}
+.fd-slot:hover img{transform:scale(1.06)}
+
+/* Toast */
+#toast{
+  transition: opacity var(--dur) var(--ease-out), transform .45s var(--ease-spring);
+}
+#toast.on{transform:translate(-50%,0)}
+#toast .t-icon{animation: fxIconPop .5s var(--ease-spring) .05s both}
+@keyframes fxIconPop{
+  0%{transform:scale(0) rotate(-40deg)}
+  60%{transform:scale(1.25) rotate(8deg)}
+  100%{transform:scale(1) rotate(0)}
+}
+
+/* Cronograma */
+.cr-item{
+  transition: transform var(--dur) var(--ease-out), box-shadow var(--dur), border-color var(--dur);
+}
+.cr-item:hover{transform:translateY(-3px) scale(1.01)}
+.cr-item::before{transition: width var(--dur) var(--ease-out)}
+.progress-bar-fill{
+  transition: width .9s var(--ease-out);
+  background-size:200% 100%;
+  animation: fxFlow 3.2s linear infinite;
+}
+@keyframes fxFlow{to{background-position:200% 0}}
+
+/* Login */
+.login-shell{animation: fxDialogIn .5s var(--ease-out) both}
+.login-btn{transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur) !important}
+.login-btn:hover{transform:translateY(-2px)}
+.login-orb{transition: transform 1s var(--ease-smooth)}
+
+/* Portal público — transiciones premium */
+#portalPublico .portal-card{
+  transition:
+    transform .35s var(--ease-out),
+    box-shadow .35s var(--ease-out),
+    border-color .3s var(--ease-smooth),
+    filter .35s var(--ease-smooth);
+}
+#portalPublico .portal-card:hover{
+  transform:translateY(-10px) scale(1.025);
+}
+#portalPublico .portal-card-img img{
+  transition: transform .65s var(--ease-out), filter .4s;
+}
+#portalPublico .portal-card:hover .portal-card-img img{
+  transform:scale(1.1);
+}
+#portalPublico .org-block{
+  transition: transform var(--dur) var(--ease-out), box-shadow var(--dur), border-color var(--dur);
+}
+#portalPublico .org-block:hover{
+  border-color:rgba(198,237,110,.28);
+  box-shadow:0 28px 56px -28px rgba(0,0,0,.6);
+}
+#portalPublico .pf-chip{
+  transition: transform var(--dur-fast) var(--ease-spring), background var(--dur), box-shadow var(--dur), color var(--dur-fast);
+}
+#portalPublico .pf-chip:hover{transform:translateY(-3px) scale(1.04)}
+#portalPublico .pc-role, #portalPublico .pc-wchip{
+  transition: transform var(--dur-fast) var(--ease-spring), background var(--dur);
+}
+#portalPublico .portal-card:hover .pc-role{transform:scale(1.05)}
+#portalPublico .portal-top{
+  transition: background .3s, box-shadow .3s, backdrop-filter .3s;
+}
+#portalPublico .portal-chip-link, #portalPublico .portal-btn{
+  transition: transform var(--dur-fast) var(--ease-spring), background var(--dur), box-shadow var(--dur);
+}
+#portalPublico .portal-chip-link:hover, #portalPublico .portal-btn:hover{
+  transform:translateY(-2px) scale(1.03);
+}
+
+/* Stagger suave en grids */
+.portal-grid .portal-card:nth-child(1){animation-delay:.03s}
+.portal-grid .portal-card:nth-child(2){animation-delay:.06s}
+.portal-grid .portal-card:nth-child(3){animation-delay:.09s}
+.portal-grid .portal-card:nth-child(4){animation-delay:.12s}
+.portal-grid .portal-card:nth-child(5){animation-delay:.15s}
+.portal-grid .portal-card:nth-child(6){animation-delay:.18s}
+.portal-grid .portal-card:nth-child(7){animation-delay:.21s}
+.portal-grid .portal-card:nth-child(8){animation-delay:.24s}
+.kpis .kpi-card:nth-child(1){animation-delay:.02s}
+.kpis .kpi-card:nth-child(2){animation-delay:.07s}
+.kpis .kpi-card:nth-child(3){animation-delay:.12s}
+.kpis .kpi-card:nth-child(4){animation-delay:.17s}
+.kpis .kpi-card:nth-child(5){animation-delay:.22s}
+.kpis .kpi-card:nth-child(6){animation-delay:.27s}
+
+/* Skeleton / loading pulse */
+@keyframes fxPulseSoft{
+  0%,100%{opacity:1}
+  50%{opacity:.55}
+}
+.sync .dot, .tl-status.in-progress, .tl-status.pending{
+  animation: fxPulseSoft 1.6s ease-in-out infinite;
+}
+
+/* Scroll reveal helper (clases usadas por JS existente) */
+.fx-reveal{
+  opacity:0; transform:translateY(22px) scale(.98);
+  transition: opacity .6s var(--ease-out), transform .6s var(--ease-out), filter .6s;
+  filter:blur(6px);
+}
+.fx-reveal.fx-in{
+  opacity:1; transform:none; filter:none;
+}
+
+/* Respeto a reducción de movimiento */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration:.001ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;
+    scroll-behavior:auto !important;
+  }
+  .fx-reveal{opacity:1; transform:none; filter:none}
+}
+
 /* ===== Portal público v2: organización + animaciones ===== */
 #portalPublico .portal-wrap{max-width:1180px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 48px}
 #portalPublico .org-block{
