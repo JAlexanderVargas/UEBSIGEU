@@ -1322,6 +1322,7 @@ dialog:not([open]){display:none!important}
 .portal-card-body{padding:16px 16px 18px;display:flex;flex-direction:column;gap:7px;flex:1;
   background:linear-gradient(180deg,rgba(4,34,24,.0),rgba(4,34,24,.35))}
 .pc-name{margin:0;font-size:16px;font-weight:800;line-height:1.25;color:#fff}
+.pc-sup{margin:0;font-size:16px;font-weight:800;line-height:1.25;color:#fff;display:block;opacity:.95}
 .pc-role{align-self:flex-start;padding:4px 11px;border-radius:99px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
   background:linear-gradient(135deg,rgba(247,148,29,.95),#e0790a);color:#fff;box-shadow:0 8px 16px -8px rgba(247,148,29,.8)}
 .pc-desc{margin:2px 0 0;font-size:12.5px;line-height:1.5;color:var(--p-mut)}
@@ -1543,7 +1544,7 @@ textarea.sf-in{min-height:110px;resize:vertical}
 .gan-top .portal-card-img img{object-fit:cover;object-position:center top}
 .gan-top .pc-noimg{font-size:32px;opacity:.55;color:#3a2500}
 .gan-top .portal-card-body{padding:8px 10px 12px;align-items:center;text-align:center}
-.gan-top .pc-name{font-size:12.5px;line-height:1.3}
+.gan-top .pc-name{font-size:12.5px;line-height:1.3}.gan-top .pc-sup{font-size:12.5px;font-weight:800;color:inherit;opacity:.95}
 .gan-top .pc-role{font-size:10px;padding:3px 8px}
 .gan-top .pc-win{left:50%;right:auto;top:6px;transform:translateX(-50%);padding:3px 8px;font-size:10px}
 #vPiezas .pz-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -1650,7 +1651,7 @@ tbody tr:hover{background:rgba(112,190,51,.09)}
 .portal-grid{grid-template-columns:repeat(auto-fill,minmax(118px,150px));justify-content:start;gap:12px}
 .portal-card-img{aspect-ratio:1/1}
 .pc-name{font-size:12.5px;line-height:1.25}.portal-card-body{padding:8px 9px 10px}
-.pc-sup{display:block;font-size:11px;color:#9fcbb0;margin-top:2px;line-height:1.25}
+.pc-sup{display:block;font-size:12.5px;font-weight:800;color:#fff;margin-top:4px;line-height:1.25}
 .pc-role{font-size:10px;padding:3px 8px}.pc-folder{font-size:10px;padding:3px 7px}.pc-acts button{font-size:10px;padding:5px 4px}
 .gan-top .portal-grid{grid-template-columns:repeat(auto-fill,minmax(110px,132px))}
 .gan-top .portal-card{max-width:132px}
@@ -2718,11 +2719,13 @@ document.addEventListener('DOMContentLoaded', function(){
  <div class="kpis" id="pzKpis"></div>
  <div class="card" id="pzCierre" style="margin-bottom:16px">
   <h3>🎉 Cierre del proceso</h3>
-  <p class="help" style="margin-top:0">Cuando haya ganadores, sincronízalos: en el portal público se mostrarán primero y los demás pasarán a gris suave. Aquí también generas las piezas y cartas de agradecimiento y felicitación.</p>
+  <p class="help" style="margin-top:0">Marca los ganadores, sincronízalos y <b>publícalos</b> con el botón correspondiente (ya no hay espera de 3 horas). En el portal saldrán primero y el resto en gris suave.</p>
   <div id="cierreEstadoActa" class="cierre-estado"></div>
   <div class="bar" style="flex-wrap:wrap;gap:8px">
    <button class="btn sm" type="button" onclick="portalVerificarActa()">🔍 Verificar firmas del acta</button>
-   <button class="btn sm" type="button" onclick="portalSyncGanadores()">🏆 Sincronizar ganadores con el portal</button>
+   <button class="btn sm" type="button" onclick="portalSyncGanadores()">🔄 Sincronizar ganadores (marcar piezas)</button>
+   <button class="btn p sm" type="button" onclick="portalPublicarGanadores(true)">🏆 Publicar ganadores en el portal</button>
+   <button class="btn sm" type="button" style="border-color:#d1433a;color:#d1433a" onclick="portalPublicarGanadores(false)">🙈 Ocultar ganadores del portal</button>
   </div>
   <h4 class="cierre-sub">🖼 Pósters del proceso</h4>
   <div class="bar" style="flex-wrap:wrap;gap:8px">
@@ -3394,7 +3397,7 @@ function facultadDeLista(arr) {
   return t ? t.slice(FAC_TOK.length) : '';
 }
 function facultadSesion() { return SESSION ? facultadDeLista(SESSION.modulos) : ''; }
-const SESSION_TIMEOUT_MS = 12 * 60 * 60 * 1000; // 12 horas de inactividad (F5 no cierra la sesión)
+const SESSION_TIMEOUT_MS = 7 * 24 * 60 * 60 * 1000; // 7 días: F5 y reabrir pestaña NO cierran sesión
 
 const CARGOS_TITULAR = ['Vicerrector(a) Académico', 'Secretaría General', 'Director (a) de Tecnología', 'Director (a) Registro y Control Académico', 'Director (a) de Auditoría Interna'];
 const CARGOS_DELEGADO = ['Delegado (a) de la Vicerrectoría Académica', 'Delegado (a) de la Secretaría General', 'Delegado (a) de la Dirección de Tecnología', 'Delegado (a) de la Dirección de Registro y Control Académico', 'Delegado (a) de la Dirección de Auditoría Interna'];
@@ -3914,6 +3917,16 @@ function registrarActividad() {
 });
 ['pagehide', 'beforeunload', 'visibilitychange'].forEach(evt => {
   window.addEventListener(evt, () => { try { if (SESSION) registrarActividad(); } catch (e) {} });
+});
+// F5 / bfcache: forzar restauración de actividad para no cerrar sesión
+window.addEventListener('pageshow', () => {
+  try {
+    if (!SESSION) {
+      const s = typeof cargarSesionGuardada === 'function' ? cargarSesionGuardada() : null;
+      if (s && !SESSION) { /* initAuth se encargará */ }
+    }
+    if (SESSION) { _lastActivity = Date.now(); localStorage.setItem(LAST_ACTIVITY_KEY, String(_lastActivity)); saveSession(); }
+  } catch (e) {}
 });
 
 function iniciarTimerSesion() {
@@ -4976,41 +4989,49 @@ async function portalCacheLocal(data) {
 }
 
 /* ===== Acta firmada → ganadores visibles en el portal público =====
-   El portal muestra a los ganadores 3 horas DESPUÉS de que TODAS las firmas del acta estén registradas.
+   Los ganadores se muestran solo cuando un admin pulsa «Publicar ganadores» (sin espera de 3 h).
    El estado se publica en sis_config (clave portal_acta_estado_v1) para que lo lea cualquier visitante. */
 const PORTAL_ACTA_KEY = 'portal_acta_estado_v1';
-const PORTAL_GANADORES_DELAY_MS = 3 * 60 * 60 * 1000; // 3 horas
-let PORTAL_ACTA = { completa: false, actaId: '', firmas: 0, total: 0, fecha: '' };
-/** true cuando el acta está completa Y ya pasaron 3 horas desde la firma completa */
+let PORTAL_ACTA = { completa: false, actaId: '', firmas: 0, total: 0, fecha: '', ganadoresPublicados: false, publicadoEn: '' };
+/** true cuando un admin publicó explícitamente los ganadores en el portal */
 function portalGanadoresVisibles() {
   const a = PORTAL_ACTA || {};
-  if (!a.completa || !a.fecha) return false;
-  const t = new Date(a.fecha).getTime();
-  if (!Number.isFinite(t)) return false;
-  return (Date.now() - t) >= PORTAL_GANADORES_DELAY_MS;
+  return !!(a.ganadoresPublicados || a.publicado);
 }
-function portalGanadoresRestanteMs() {
-  const a = PORTAL_ACTA || {};
-  if (!a.completa || !a.fecha) return null;
-  const t = new Date(a.fecha).getTime();
-  if (!Number.isFinite(t)) return null;
-  return Math.max(0, t + PORTAL_GANADORES_DELAY_MS - Date.now());
-}
-/** Programa un refresco del portal cuando venza el plazo de 3 h. */
+function portalGanadoresRestanteMs() { return null; }
 function portalProgramarRevelacionGanadores() {
+  try { if (window._portalGanTimer) { clearTimeout(window._portalGanTimer); window._portalGanTimer = null; } } catch (e) {}
+}
+/** Publicar / ocultar ganadores en el portal público (sin espera de 3 horas). */
+async function portalPublicarGanadores(publicar) {
+  if (SESSION && !esAdm() && !puedeEditar('vPiezas') && !puedeEditar('vGanadores')) {
+    toast('⛔ Solo administrador o editor de piezas/ganadores'); return;
+  }
+  publicar = publicar !== false;
   try {
-    if (window._portalGanTimer) { clearTimeout(window._portalGanTimer); window._portalGanTimer = null; }
-    const rest = portalGanadoresRestanteMs();
-    if (rest == null || rest <= 0) return;
-    // máximo 6 h de espera por timer (si es más, se recalcula al cargar)
-    const wait = Math.min(rest + 1500, 6 * 60 * 60 * 1000);
-    window._portalGanTimer = setTimeout(() => {
-      try {
-        if (typeof renderPortalPublicaciones === 'function') renderPortalPublicaciones();
-        if (typeof renderCierreEstadoActa === 'function') renderCierreEstadoActa();
-      } catch (e) {}
-    }, wait);
-  } catch (e) {}
+    await portalSyncGanadores(true);
+  } catch (e) { console.warn(e); }
+  PORTAL_ACTA = Object.assign({}, PORTAL_ACTA || {}, {
+    ganadoresPublicados: !!publicar,
+    publicado: !!publicar,
+    publicadoEn: publicar ? new Date().toISOString() : '',
+    por: SESSION ? (SESSION.nombre || SESSION.username) : 'sistema'
+  });
+  try { localStorage.setItem(PORTAL_ACTA_KEY, JSON.stringify(PORTAL_ACTA)); } catch (e) {}
+  if (supabaseClient) {
+    try {
+      await supabaseClient.from(CONFIG.tabla_config).upsert({
+        [CONFIG.col_config_clave]: PORTAL_ACTA_KEY,
+        [CONFIG.col_config_valor]: JSON.stringify(PORTAL_ACTA)
+      }, { onConflict: CONFIG.col_config_clave });
+    } catch (e) { console.warn('portal publicar ganadores', e); }
+  }
+  try { renderPortalPublicaciones(); } catch (e) {}
+  try { renderCierreEstadoActa(); } catch (e) {}
+  toast(publicar
+    ? '🏆 Ganadores publicados en el portal público'
+    : 'Los ganadores se ocultaron del portal público');
+  try { registrarLog(publicar ? 'Publicar ganadores portal' : 'Ocultar ganadores portal', 'Portal', ''); } catch (e) {}
 }
 function actaFirmasCompletas(data) {
   let cfg = []; try { cfg = firmasConfiguradas(); } catch (e) {}
@@ -5038,29 +5059,32 @@ async function portalActualizarEstadoActa(data) {
   const r = actaFirmasCompletas(data), actaId = getActaId();
   const cambio = r.completa !== !!PORTAL_ACTA.completa || PORTAL_ACTA.actaId !== actaId || PORTAL_ACTA.firmas !== r.firmas || PORTAL_ACTA.total !== r.total;
   if (!cambio) return;
-  PORTAL_ACTA = { completa: r.completa, actaId, firmas: r.firmas, total: r.total, fecha: r.completa ? (PORTAL_ACTA.fecha || new Date().toISOString()) : '' };
+  PORTAL_ACTA = {
+    completa: r.completa, actaId, firmas: r.firmas, total: r.total,
+    fecha: r.completa ? (PORTAL_ACTA.fecha || new Date().toISOString()) : '',
+    ganadoresPublicados: !!(PORTAL_ACTA && (PORTAL_ACTA.ganadoresPublicados || PORTAL_ACTA.publicado)),
+    publicado: !!(PORTAL_ACTA && (PORTAL_ACTA.ganadoresPublicados || PORTAL_ACTA.publicado)),
+    publicadoEn: (PORTAL_ACTA && PORTAL_ACTA.publicadoEn) || ''
+  };
   try { localStorage.setItem(PORTAL_ACTA_KEY, JSON.stringify(PORTAL_ACTA)); } catch (e) {}
   if (supabaseClient && typeof SESSION !== 'undefined' && SESSION) {
     try { await supabaseClient.from(CONFIG.tabla_config).upsert({ [CONFIG.col_config_clave]: PORTAL_ACTA_KEY, [CONFIG.col_config_valor]: JSON.stringify(PORTAL_ACTA) }, { onConflict: CONFIG.col_config_clave }); }
     catch (e) { console.warn('estado acta', e); }
   }
-  if (r.completa) { try { await portalSyncGanadores(true); } catch (e) {} toast('🏆 Acta con todas las firmas: los ganadores se mostrarán en el portal público en 3 horas'); }
+  if (r.completa) { try { await portalSyncGanadores(true); } catch (e) {} toast('🏆 Acta con todas las firmas. Usa el botón «Publicar ganadores» para mostrarlos en el portal.'); }
   else if (typeof renderPortalPublicaciones === 'function') renderPortalPublicaciones();
   try { renderCierreEstadoActa(); } catch (e) {}
 }
 function renderCierreEstadoActa() {
   const el = $('cierreEstadoActa'); if (!el) return;
   const a = PORTAL_ACTA || {};
-  if (a.completa) {
-    const rest = typeof portalGanadoresRestanteMs === 'function' ? portalGanadoresRestanteMs() : 0;
-    if (rest != null && rest > 0) {
-      const h = Math.floor(rest / 3600000), m = Math.floor((rest % 3600000) / 60000);
-      el.innerHTML = `<span class="ce-badge ok">✅ Acta firmada por todos (${a.firmas}/${a.total})</span> <small>Los ganadores se publicarán en el portal en ${h}h ${m}m (3 h después de la firma completa).</small>`;
-    } else {
-      el.innerHTML = `<span class="ce-badge ok">✅ Acta firmada por todos (${a.firmas}/${a.total})</span> <small>Los ganadores ya se muestran en el portal público.</small>`;
-    }
+  const pub = !!(a.ganadoresPublicados || a.publicado);
+  if (pub) {
+    el.innerHTML = `<span class="ce-badge ok">🏆 Ganadores publicados en el portal</span> <small>${a.publicadoEn ? ('Desde ' + new Date(a.publicadoEn).toLocaleString('es-CO')) : ''}${a.completa ? ' · Acta firmada (' + (a.firmas || 0) + '/' + (a.total || 0) + ')' : ''}</small>`;
+  } else if (a.completa) {
+    el.innerHTML = `<span class="ce-badge ok">✅ Acta firmada por todos (${a.firmas}/${a.total})</span> <small>Los ganadores están listos. Usa el botón <b>Publicar ganadores</b> para mostrarlos en el portal.</small>`;
   } else {
-    el.innerHTML = `<span class="ce-badge wait">⏳ Acta en firma${a.total ? ' (' + a.firmas + '/' + a.total + ')' : ''}</span> <small>Los ganadores se publicarán 3 horas después de que el acta tenga todas las firmas.</small>`;
+    el.innerHTML = `<span class="ce-badge wait">⏳ Acta en firma${a.total ? ' (' + a.firmas + '/' + a.total + ')' : ''}</span> <small>Cuando marques los ganadores, publícalos con el botón <b>Publicar ganadores</b> (sin espera automática).</small>`;
   }
 }
 async function portalVerificarActa() {
@@ -5282,7 +5306,7 @@ function renderPortalPublicaciones() {
       </div>
       <div class="portal-card-body">
         <h5 class="pc-name">${esc(nombre || 'Candidatura')}</h5>
-        ${sup ? `<span class="pc-sup">Suplente: ${esc(sup)}</span>` : ''}
+        ${sup ? `<span class="pc-sup pc-name" style="font-size:inherit;font-weight:800;color:inherit;opacity:.95">Suplente: ${esc(sup)}</span>` : ''}
         ${cargo ? `<span class="pc-role">${esc(cargo)}</span>` : ''}
         ${hayGan && p.ganador ? '<span class="pc-wchip">🏆 Ganador/a</span>' : ''}
         ${extra ? `<div class="pc-acts"><button type="button" class="f" onclick="event.stopPropagation();portalLightboxCarpeta('${esc(String(p.id))}')">📣 Piezas de campaña · ${imgs.length}</button></div>` : ''}
@@ -13663,7 +13687,7 @@ function _guardar(nombre, modulo) {
 (function () {
   'use strict';
   const q = id => document.getElementById(id);
-  const MAXF = 5; /* máximo 5 fotos en total por dupla (principal + suplente) */
+  const MAXF = 6; /* máximo 6 fotos en total por dupla (principal + suplente, no por persona) */
   const safe = fn => { try { return fn(); } catch (e) { console.warn('[ux-v3]', e); } };
   const sinPermiso = () => (typeof SESSION !== 'undefined' && SESSION && !puedeEditar('vPiezas') && !esAdm());
 
@@ -13999,10 +14023,10 @@ function _guardar(nombre, modulo) {
         <div style="font-size:11px;font-weight:800;color:#0B7A4B">${esc(c.org || '')} · ${esc(c.rol || '')}</div>
         <h4>${esc(p.nombre || '—')}</h4>
         <p>${esc(c.fac || '')}${c.prog ? ' · ' + esc(c.prog) : ''}${supN ? '<br>Suplente: ' + esc(supN) : ''}</p>
-        <div class="pz-photo-count"><span>👤 ${f.pri.length}</span>${supN ? `<span>🤝 ${f.sup.length}</span>` : ''}<span title="Máximo 5 en total para la dupla">· ${f.pri.length + f.sup.length}/${MAXF}</span></div>
+        <div class="pz-photo-count"><span>👤 ${f.pri.length}</span>${supN ? `<span>🤝 ${f.sup.length}</span>` : ''}<span title="Máximo 6 en total para la dupla">· ${f.pri.length + f.sup.length}/${MAXF}</span></div>
         <div class="pz-card-actions" style="flex-wrap:wrap">
           <button class="btn sm p" type="button" onclick="piezasPublicarCandidato('${id}')">${ya ? '↻ Actualizar pieza' : '📢 Publicar'}</button>
-          <button class="btn sm" type="button" onclick="piezasFotosCandidato('${id}')" title="Hasta 5 fotos en total para la dupla (principal + suplente)">📸 Fotos</button>
+          <button class="btn sm" type="button" onclick="piezasFotosCandidato('${id}')" title="Hasta 6 fotos en total para la dupla (principal + suplente)">📸 Fotos</button>
           <label class="btn sm" style="cursor:pointer;margin:0">
             📁 ${foto ? 'Cambiar foto' : 'JPG/PNG'}
             <input type="file" accept="image/jpeg,image/png,image/jpg,image/webp" style="display:none" onchange="piezasSubirFotoCandidato('${id}', this)">
