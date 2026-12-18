@@ -2796,7 +2796,10 @@ document.addEventListener('DOMContentLoaded', function(){
   <div class="card pz-list-card">
    <div class="bar" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
      <h3 style="margin:0">✅ Candidatos habilitados → publicar</h3>
-     <button type="button" class="btn p sm" onclick="piezasGenerarDesdeHabilitados()">📢 Publicar todos los habilitados con foto</button>
+     <div style="display:flex;flex-wrap:wrap;gap:6px">
+       <button type="button" class="btn p sm" onclick="piezasGenerarDesdeHabilitados()">📢 Publicar todos (con o sin foto)</button>
+       <button type="button" class="btn sm" style="border-color:#d1433a;color:#d1433a" onclick="piezasBorrarFotosTodosHabilitados()">🗑 Borrar fotos de candidatos</button>
+     </div>
    </div>
    <div id="pzCandsHabil" class="pz-grid" style="margin-bottom:16px"></div>
    <div class="bar" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -5920,7 +5923,9 @@ function renderPiezasCandidatosHabil() {
             📁 ${foto ? 'Cambiar foto' : 'JPG/PNG'}
             <input type="file" accept="image/jpeg,image/png,image/jpg,image/webp" style="display:none" onchange="piezasSubirFotoCandidato('${id}', this)">
           </label>
+          <button class="btn sm" type="button" onclick="piezasFotosCandidato('${id}')" title="Hasta 5 fotos en total para la dupla">📸 Fotos</button>
           <button class="btn sm" type="button" onclick="piezasFotoOneDriveCandidato('${id}')" title="Pegar enlace OneDrive / SharePoint">☁ OneDrive</button>
+          <button class="btn sm" type="button" style="border-color:#d1433a;color:#d1433a" onclick="piezasBorrarFotosCandidato('${id}')" title="Borrar imágenes cargadas">🗑 Fotos</button>
         </div>
       </div>
     </article>`;
@@ -5952,9 +5957,7 @@ async function piezasPublicarCandidato(id) {
   const c = (D || []).find(x => String(x.id) === String(id));
   if (!c) return;
   const p = c.pri || {};
-  if (!p.foto) {
-    toast('⚠️ Este candidato no tiene foto URL en seguimiento');
-  }
+  // Se permite publicar sin foto (pieza con nombre / datos)
   if (!Array.isArray(PORTAL_PUBS)) PORTAL_PUBS = [];
   const existing = PORTAL_PUBS.findIndex(x => String(x.candidato_id) === String(c.id));
   const row = {
@@ -5962,9 +5965,11 @@ async function piezasPublicarCandidato(id) {
     candidato_id: String(c.id),
     titulo: `${p.nombre || 'Candidato'} · ${c.rol || ''}`,
     descripcion: [c.org, c.fac, c.prog, c.sup?.nombre ? 'Suplente: ' + c.sup.nombre : ''].filter(Boolean).join(' · '),
-    imagen_url: p.foto || '',
+    imagen_url: p.foto || (Array.isArray(p.fotos) && p.fotos[0]) || '',
     organo: c.org || 'General',
     facultad: c.fac || '',
+    rol: c.rol || '',
+    suplente: (c.sup && c.sup.nombre) || '',
     orden: existing >= 0 ? PORTAL_PUBS[existing].orden : (PORTAL_PUBS.length + 1),
     activo: true
   };
@@ -5978,9 +5983,12 @@ async function piezasPublicarCandidato(id) {
 }
 async function piezasGenerarDesdeHabilitados() {
   if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
-  const list = candidatosHabilitados().filter(c => (c.pri && c.pri.foto));
-  if (!list.length) { toast('No hay habilitados con foto para publicar'); return; }
-  if (!(await uiConfirm(`Se publicarán o actualizarán ${list.length} pieza(s) de candidatos habilitados con foto.`, { titulo: 'Publicar habilitados', ok: 'Publicar' }))) return;
+  // Publicación masiva: TODOS los habilitados, con o sin foto
+  const list = candidatosHabilitados();
+  if (!list.length) { toast('No hay candidatos habilitados para publicar'); return; }
+  const conFoto = list.filter(c => c.pri && c.pri.foto).length;
+  const sinFoto = list.length - conFoto;
+  if (!(await uiConfirm(`Se publicarán o actualizarán ${list.length} pieza(s) de candidatos habilitados (${conFoto} con foto, ${sinFoto} sin foto).`, { titulo: 'Publicar todos los habilitados', ok: 'Publicar todos' }))) return;
   if (!Array.isArray(PORTAL_PUBS)) PORTAL_PUBS = [];
   let n = 0;
   list.forEach(c => {
@@ -5991,9 +5999,11 @@ async function piezasGenerarDesdeHabilitados() {
       candidato_id: String(c.id),
       titulo: `${p.nombre || 'Candidato'} · ${c.rol || ''}`,
       descripcion: [c.org, c.fac, c.prog, c.sup?.nombre ? 'Suplente: ' + c.sup.nombre : ''].filter(Boolean).join(' · '),
-      imagen_url: p.foto || '',
+      imagen_url: p.foto || (Array.isArray(p.fotos) && p.fotos[0]) || '',
       organo: c.org || 'General',
       facultad: c.fac || '',
+      rol: c.rol || '',
+      suplente: (c.sup && c.sup.nombre) || '',
       orden: existing >= 0 ? PORTAL_PUBS[existing].orden : (PORTAL_PUBS.length + 1 + n),
       activo: true
     };
@@ -7223,12 +7233,85 @@ function piezasEditar(id) {
   toast('Pieza cargada en el formulario');
 }
 async function piezasEliminar(id) {
+  if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
   if (!(await uiConfirm('¿Eliminar esta pieza publicitaria?', { titulo: 'Eliminar pieza', ok: 'Eliminar' }))) return;
   PORTAL_PUBS = (PORTAL_PUBS || []).filter(x => String(x.id) !== String(id));
   await portalGuardarPubsPersistencia();
   renderPiezasAdmin();
+  try { renderPiezasCandidatosHabil(); } catch (e) {}
   renderPortalPublicaciones();
   toast('Pieza eliminada');
+}
+async function piezasEliminarSeleccionadas(ids) {
+  if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
+  ids = (ids || []).map(String).filter(Boolean);
+  if (!ids.length) { toast('No hay piezas seleccionadas'); return; }
+  if (!(await uiConfirm('Se eliminarán ' + ids.length + ' pieza(s) de forma permanente.', { titulo: '¿Borrar piezas seleccionadas?', ok: 'Eliminar', peligro: true }))) return;
+  const set = new Set(ids);
+  PORTAL_PUBS = (PORTAL_PUBS || []).filter(p => !set.has(String(p.id)));
+  try { if (window._pzSel) window._pzSel.clear(); } catch (e) {}
+  await portalGuardarPubsPersistencia();
+  renderPiezasAdmin();
+  try { renderPiezasCandidatosHabil(); } catch (e) {}
+  renderPortalPublicaciones();
+  toast('🗑 ' + ids.length + ' pieza(s) eliminada(s)');
+}
+async function piezasEliminarTodas() {
+  if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
+  const n = (PORTAL_PUBS || []).length;
+  if (!n) { toast('No hay piezas para borrar'); return; }
+  if (!(await uiConfirm('Se eliminarán TODAS las piezas publicadas (' + n + '). Esta acción no se puede deshacer.', { titulo: '¿Borrar todas las piezas?', ok: 'Eliminar todas', peligro: true }))) return;
+  PORTAL_PUBS = [];
+  try { if (window._pzSel) window._pzSel.clear(); } catch (e) {}
+  await portalGuardarPubsPersistencia();
+  renderPiezasAdmin();
+  try { renderPiezasCandidatosHabil(); } catch (e) {}
+  renderPortalPublicaciones();
+  toast('🗑 Todas las piezas fueron eliminadas');
+}
+/** Borra las fotos cargadas de un candidato (principal y suplente). */
+async function piezasBorrarFotosCandidato(id) {
+  if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
+  const c = (D || []).find(x => String(x.id) === String(id));
+  if (!c) { toast('Candidato no encontrado'); return; }
+  if (!(await uiConfirm('Se borrarán todas las fotos de esta fórmula (principal y suplente).', { titulo: '¿Borrar fotos del candidato?', ok: 'Borrar fotos', peligro: true }))) return;
+  if (c.pri) { c.pri.foto = ''; c.pri.fotos = []; c.pri.foto_url_original = ''; }
+  if (c.sup) { c.sup.foto = ''; c.sup.fotos = []; c.sup.foto_url_original = ''; }
+  try { if (typeof save === 'function') save(); } catch (e) {}
+  // Quitar fotos de la pieza publicada vinculada (conservar la pieza/datos)
+  (PORTAL_PUBS || []).forEach(p => {
+    if (String(p.candidato_id) !== String(c.id)) return;
+    p.imagen_url = ''; p.mini = ''; p.imagenes = []; p.sup_foto = ''; p.url_original = '';
+  });
+  try { await portalGuardarPubsPersistencia(); } catch (e) {}
+  try { renderPiezasCandidatosHabil(); } catch (e) {}
+  try { renderPiezasAdmin(); } catch (e) {}
+  try { renderPortalPublicaciones(); } catch (e) {}
+  toast('🗑 Fotos del candidato eliminadas');
+}
+/** Borra las fotos de todos los candidatos habilitados. */
+async function piezasBorrarFotosTodosHabilitados() {
+  if (SESSION && !puedeEditar('vPiezas') && !esAdm()) { toast('⛔ Sin permiso'); return; }
+  const list = typeof candidatosHabilitados === 'function' ? candidatosHabilitados() : [];
+  if (!list.length) { toast('No hay candidatos habilitados'); return; }
+  if (!(await uiConfirm('Se borrarán las fotos de ' + list.length + ' fórmula(s) habilitada(s).', { titulo: '¿Borrar fotos de todos?', ok: 'Borrar fotos', peligro: true }))) return;
+  let n = 0;
+  list.forEach(c => {
+    if (c.pri && (c.pri.foto || (c.pri.fotos && c.pri.fotos.length))) n++;
+    if (c.pri) { c.pri.foto = ''; c.pri.fotos = []; c.pri.foto_url_original = ''; }
+    if (c.sup) { c.sup.foto = ''; c.sup.fotos = []; c.sup.foto_url_original = ''; }
+  });
+  try { if (typeof save === 'function') save(); } catch (e) {}
+  const ids = new Set(list.map(c => String(c.id)));
+  (PORTAL_PUBS || []).forEach(p => {
+    if (!ids.has(String(p.candidato_id))) return;
+    p.imagen_url = ''; p.mini = ''; p.imagenes = []; p.sup_foto = ''; p.url_original = '';
+  });
+  try { await portalGuardarPubsPersistencia(); } catch (e) {}
+  try { renderPiezasCandidatosHabil(); } catch (e) {}
+  try { renderPiezasAdmin(); } catch (e) {}
+  try { renderPortalPublicaciones(); } catch (e) {}
+  toast('🗑 Fotos borradas en ' + n + ' candidato(s)');
 }
 function renderDirectorioCandidatos() {
   const host = $('tablaDirCand');
@@ -13687,7 +13770,7 @@ function _guardar(nombre, modulo) {
 (function () {
   'use strict';
   const q = id => document.getElementById(id);
-  const MAXF = 6; /* máximo 6 fotos en total por dupla (principal + suplente, no por persona) */
+  const MAXF = 5; /* máximo 5 fotos en total por dupla (principal + suplente, no por persona) */
   const safe = fn => { try { return fn(); } catch (e) { console.warn('[ux-v3]', e); } };
   const sinPermiso = () => (typeof SESSION !== 'undefined' && SESSION && !puedeEditar('vPiezas') && !esAdm());
 
@@ -14023,15 +14106,16 @@ function _guardar(nombre, modulo) {
         <div style="font-size:11px;font-weight:800;color:#0B7A4B">${esc(c.org || '')} · ${esc(c.rol || '')}</div>
         <h4>${esc(p.nombre || '—')}</h4>
         <p>${esc(c.fac || '')}${c.prog ? ' · ' + esc(c.prog) : ''}${supN ? '<br>Suplente: ' + esc(supN) : ''}</p>
-        <div class="pz-photo-count"><span>👤 ${f.pri.length}</span>${supN ? `<span>🤝 ${f.sup.length}</span>` : ''}<span title="Máximo 6 en total para la dupla">· ${f.pri.length + f.sup.length}/${MAXF}</span></div>
+        <div class="pz-photo-count"><span>👤 ${f.pri.length}</span>${supN ? `<span>🤝 ${f.sup.length}</span>` : ''}<span title="Máximo 5 en total para la dupla">· ${f.pri.length + f.sup.length}/${MAXF}</span></div>
         <div class="pz-card-actions" style="flex-wrap:wrap">
           <button class="btn sm p" type="button" onclick="piezasPublicarCandidato('${id}')">${ya ? '↻ Actualizar pieza' : '📢 Publicar'}</button>
-          <button class="btn sm" type="button" onclick="piezasFotosCandidato('${id}')" title="Hasta 6 fotos en total para la dupla (principal + suplente)">📸 Fotos</button>
+          <button class="btn sm" type="button" onclick="piezasFotosCandidato('${id}')" title="Hasta 5 fotos en total para la dupla (principal + suplente)">📸 Fotos</button>
           <label class="btn sm" style="cursor:pointer;margin:0">
             📁 ${foto ? 'Cambiar foto' : 'JPG/PNG'}
             <input type="file" accept="image/jpeg,image/png,image/jpg,image/webp" style="display:none" onchange="piezasSubirFotoCandidato('${id}', this)">
           </label>
           <button class="btn sm" type="button" onclick="piezasFotosCandidato('${id}')" title="Pegar enlaces OneDrive / SharePoint">☁ OneDrive</button>
+          <button class="btn sm" type="button" style="border-color:#d1433a;color:#d1433a" onclick="piezasBorrarFotosCandidato('${id}')" title="Borrar imágenes cargadas">🗑 Fotos</button>
         </div>
       </div>
     </article>`;
@@ -14078,7 +14162,9 @@ function _guardar(nombre, modulo) {
       <button type="button" class="btn sm p" data-a="pub-sel" data-sel-only="1">📢 Publicar seleccionadas</button>
       <button type="button" class="btn sm pzb-hide" data-a="hide-sel" data-sel-only="1">🙈 Ocultar seleccionadas</button>
       <button type="button" class="btn sm p" data-a="pub-all">📢 Publicar todas</button>
-      <button type="button" class="btn sm pzb-hide" data-a="hide-all">🙈 Ocultar todas</button>`;
+      <button type="button" class="btn sm pzb-hide" data-a="hide-all">🙈 Ocultar todas</button>
+      <button type="button" class="btn sm" data-a="del-sel" data-sel-only="1" style="border-color:#d1433a;color:#d1433a">🗑 Borrar seleccionadas</button>
+      <button type="button" class="btn sm" data-a="del-all" style="border-color:#d1433a;color:#d1433a">🗑 Borrar todas</button>`;
     tb.parentNode.insertBefore(bar, tb);
     bar.addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
@@ -14089,6 +14175,8 @@ function _guardar(nombre, modulo) {
       else if (a === 'hide-sel') aplicarActivo([...window._pzSel], false, 'seleccionadas');
       else if (a === 'pub-all') aplicarActivo(idsVisibles(), true, 'todas las visibles con el filtro actual');
       else if (a === 'hide-all') aplicarActivo(idsVisibles(), false, 'todas las visibles con el filtro actual');
+      else if (a === 'del-sel') { if (typeof piezasEliminarSeleccionadas === 'function') piezasEliminarSeleccionadas([...window._pzSel]); }
+      else if (a === 'del-all') { if (typeof piezasEliminarTodas === 'function') piezasEliminarTodas(); }
     });
   }
   function decorarPiezas() {
