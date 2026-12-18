@@ -1389,6 +1389,105 @@ textarea.sf-in{min-height:110px;resize:vertical}
   background:linear-gradient(180deg,transparent,rgba(0,0,0,.25))}
 .portal-foot .lock{background:none;border:0;color:inherit;opacity:.25;cursor:pointer;font-size:13px;margin-left:8px;padding:4px}
 .portal-foot .lock:hover{opacity:.8}
+
+/* ===== Portal público v2: organización + animaciones ===== */
+#portalPublico .portal-wrap{max-width:1180px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 48px}
+#portalPublico .org-block{
+  margin-bottom:42px;padding:22px 20px 18px;border-radius:28px;
+  background:linear-gradient(165deg,rgba(255,255,255,.07),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 24px 50px -28px rgba(0,0,0,.55);
+  animation:pRise .55s cubic-bezier(.2,.8,.2,1) both;
+}
+#portalPublico .org-title{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  margin:0 0 14px;font-size:clamp(18px,2.4vw,24px);font-weight:900;letter-spacing:-.02em;
+}
+#portalPublico .org-title .cnt{
+  font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;
+  background:linear-gradient(135deg,#70BE33,#0B7A4B);color:#fff;
+  box-shadow:0 8px 18px -10px rgba(112,190,51,.8);
+}
+#portalPublico .rol-label{
+  display:inline-flex;align-items:center;gap:6px;margin:14px 0 10px;
+  padding:5px 14px;border-radius:99px;font-size:11.5px;font-weight:800;
+  letter-spacing:.06em;text-transform:uppercase;
+  background:rgba(198,237,110,.14);color:#C6ED6E;border:1px solid rgba(198,237,110,.28);
+}
+#portalPublico .portal-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));
+  gap:16px;margin-bottom:6px;
+}
+#portalPublico .portal-card{
+  border-radius:20px;overflow:hidden;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 16px 32px -20px rgba(0,0,0,.55);
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s,border-color .28s;
+  animation:pRise .5s cubic-bezier(.2,.8,.2,1) both;
+}
+#portalPublico .portal-card:nth-child(1){animation-delay:.02s}
+#portalPublico .portal-card:nth-child(2){animation-delay:.05s}
+#portalPublico .portal-card:nth-child(3){animation-delay:.08s}
+#portalPublico .portal-card:nth-child(4){animation-delay:.11s}
+#portalPublico .portal-card:nth-child(5){animation-delay:.14s}
+#portalPublico .portal-card:nth-child(6){animation-delay:.17s}
+#portalPublico .portal-card:hover{
+  transform:translateY(-8px) scale(1.02);
+  border-color:rgba(198,237,110,.55);
+  box-shadow:0 28px 48px -18px rgba(0,0,0,.65),0 0 0 1px rgba(198,237,110,.25);
+}
+#portalPublico .portal-card-img{
+  aspect-ratio:1/1;background:linear-gradient(160deg,#0d4a35,#06251b);
+  position:relative;overflow:hidden;
+}
+#portalPublico .portal-card-img img{
+  width:100%;height:100%;object-fit:cover;object-position:center top;
+  transition:transform .55s cubic-bezier(.2,.8,.2,1);
+}
+#portalPublico .portal-card:hover .portal-card-img img{transform:scale(1.08)}
+#portalPublico .portal-card-body{
+  padding:12px 12px 14px;display:flex;flex-direction:column;gap:5px;
+  background:linear-gradient(180deg,rgba(4,26,18,.2),rgba(4,26,18,.55));
+}
+#portalPublico .pc-name,#portalPublico .pc-sup{
+  margin:0;font-size:13.5px;font-weight:800;line-height:1.3;color:#fff;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+#portalPublico .pc-sup{opacity:.92;margin-top:2px}
+#portalPublico .pc-role{
+  display:inline-flex;align-self:flex-start;margin-top:2px;
+  padding:3px 10px;border-radius:99px;font-size:10.5px;font-weight:800;
+  background:rgba(112,190,51,.2);color:#C6ED6E;border:1px solid rgba(112,190,51,.35);
+}
+#portalPublico .fac-block{
+  margin:12px 0 8px;padding:14px 12px 8px;border-radius:18px;
+  background:rgba(0,0,0,.18);border:1px dashed rgba(255,255,255,.1);
+}
+#portalPublico .gan-top{
+  background:linear-gradient(145deg,rgba(247,148,29,.18),rgba(255,215,80,.08));
+  border:1px solid rgba(247,201,72,.4);
+  box-shadow:0 0 40px -12px rgba(247,148,29,.45);
+}
+#portalPublico .gan-top .org-title{color:#ffe08a}
+#portalPublico .gan-msg{
+  margin:0 0 16px;font-size:14px;color:rgba(255,240,200,.9);line-height:1.45;
+}
+#portalPublico .pf-chip{
+  transition:transform .18s,background .18s,box-shadow .18s;
+}
+#portalPublico .pf-chip:hover{transform:translateY(-2px)}
+#portalPublico .pf-chip.on{
+  background:linear-gradient(135deg,#70BE33,#0B7A4B);color:#fff;
+  box-shadow:0 10px 22px -12px rgba(112,190,51,.85);
+}
+#portalPublico .hero-panel{
+  animation:pRise .7s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes pRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  #portalPublico .org-block,#portalPublico .portal-card,#portalPublico .hero-panel{animation:none!important}
+}
+
 @media(prefers-reduced-motion:reduce){#portalPublico *{animation:none!important;transition:none!important}}
 
 
@@ -3400,7 +3499,7 @@ function facultadDeLista(arr) {
   return t ? t.slice(FAC_TOK.length) : '';
 }
 function facultadSesion() { return SESSION ? facultadDeLista(SESSION.modulos) : ''; }
-const SESSION_TIMEOUT_MS = 7 * 24 * 60 * 60 * 1000; // 7 días: F5 y reabrir pestaña NO cierran sesión
+const SESSION_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutos de inactividad; F5 reinicia el cronómetro y NO cierra sesión
 
 const CARGOS_TITULAR = ['Vicerrector(a) Académico', 'Secretaría General', 'Director (a) de Tecnología', 'Director (a) Registro y Control Académico', 'Director (a) de Auditoría Interna'];
 const CARGOS_DELEGADO = ['Delegado (a) de la Vicerrectoría Académica', 'Delegado (a) de la Secretaría General', 'Delegado (a) de la Dirección de Tecnología', 'Delegado (a) de la Dirección de Registro y Control Académico', 'Delegado (a) de la Dirección de Auditoría Interna'];
@@ -3935,7 +4034,9 @@ window.addEventListener('pageshow', () => {
 function iniciarTimerSesion() {
   if (_sessionCheckInterval) clearInterval(_sessionCheckInterval);
   if (!SESSION) return;
-  if (!_lastActivity || (Date.now() - _lastActivity) > SESSION_TIMEOUT_MS) { _lastActivity = Date.now(); }
+  // Al iniciar (login o F5), reiniciar siempre el cronómetro de 15 min
+  _lastActivity = Date.now();
+  try { localStorage.setItem(LAST_ACTIVITY_KEY, String(_lastActivity)); } catch (e) {}
   _sessionCheckInterval = setInterval(() => {
     if (!SESSION) return;
     const restante = SESSION_TIMEOUT_MS - (Date.now() - _lastActivity);
@@ -13991,30 +14092,35 @@ function _guardar(nombre, modulo) {
 
     const col = (k, titulo) => {
       const arr = st[k];
-      const resto = Math.max(0, MAXF - (st.pri.length + st.sup.length));
+      const total = st.pri.length + st.sup.length;
+      const resto = Math.max(0, MAXF - total);
+      // Cupos vacíos SOLO en una columna (no duplicar 5+5=10). Compartido para la dupla.
+      const emptyN = (k === 'pri') ? resto : 0;
       const slots = arr.map((u, i) => `<div class="fd-slot"><img src="${esc(u)}" alt="" referrerpolicy="no-referrer">
           ${i === 0 ? '<span class="tag">Principal</span>' : `<button type="button" class="st" data-first="${k}:${i}" title="Usar como foto principal">★</button>`}
           <button type="button" class="rm" data-rm="${k}:${i}" title="Quitar">✕</button></div>`).join('')
-        + Array.from({ length: resto }, () => '<div class="fd-slot empty">＋</div>').join('');
+        + Array.from({ length: emptyN }, () => '<div class="fd-slot empty" title="Cupo disponible de la dupla (máx. 5 en total)">＋</div>').join('');
       return `<section class="fd-col" data-k="${k}">
-        <h4><span>${titulo}</span><span class="fd-cnt">${arr.length} · dupla ${st.pri.length + st.sup.length}/${MAXF}</span></h4>
-        <div class="fd-slots">${slots}</div>
+        <h4><span>${titulo}</span><span class="fd-cnt">${arr.length} foto(s)</span></h4>
+        <div class="fd-slots">${slots || '<div class="fd-slot empty" style="opacity:.5;pointer-events:none" title="Sin fotos aún">—</div>'}</div>
         <textarea class="in" data-ta="${k}" placeholder="Pega enlaces de OneDrive / SharePoint (uno por línea)&#10;o en formato [nombre](url)"></textarea>
         <div class="fd-row">
-          <button type="button" class="btn sm p" data-links="${k}">☁ Agregar enlaces</button>
-          <label class="btn sm" style="cursor:pointer;margin:0">📁 Subir archivos<input type="file" multiple accept="image/jpeg,image/png,image/webp" style="display:none" data-up="${k}"></label>
+          <button type="button" class="btn sm p" data-links="${k}" ${total >= MAXF ? 'disabled' : ''}>☁ Agregar enlaces</button>
+          <label class="btn sm" style="cursor:pointer;margin:0;${total >= MAXF ? 'opacity:.5;pointer-events:none' : ''}">📁 Subir archivos<input type="file" multiple accept="image/jpeg,image/png,image/webp" style="display:none" data-up="${k}"></label>
         </div>
       </section>`;
     };
     const paint = () => {
       const p = c.pri || {};
-      dlg.innerHTML = `<div class="fd-head"><div><h3>📸 Fotos de la fórmula</h3><p>${esc(p.nombre || 'Candidato')} · ${esc(c.rol || '')}${hasSup ? ' · Suplente: ' + esc(c.sup.nombre) : ''}</p></div><button type="button" data-close title="Cerrar">✕</button></div>
+      const total = st.pri.length + st.sup.length;
+      dlg.innerHTML = `<div class="fd-head"><div><h3>📸 Fotos de la fórmula</h3><p>${esc(p.nombre || 'Candidato')} · ${esc(c.rol || '')}${hasSup ? ' · Suplente: ' + esc(c.sup.nombre) : ''}</p>
+        <div style="margin-top:8px;display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.15);font-size:12.5px;font-weight:800">Dupla: ${total} / ${MAXF} fotos</div></div><button type="button" data-close title="Cerrar">✕</button></div>
         <div class="fd-body">
           ${col('pri', '👤 Principal')}
           ${hasSup ? col('sup', '🤝 Suplente') : '<section class="fd-col fd-off"><div><b>Sin suplente registrado</b><br>Agrégalo en «Editar candidato» para poder cargar sus fotos.</div></section>'}
         </div>
         <div class="fd-foot">
-          <div><p class="fd-help">Hasta <b>${MAXF}</b> fotos en total para la dupla (principal + suplente). La ★ marca la foto principal. Se guardan en alta calidad.</p><div class="fd-status"></div></div>
+          <div><p class="fd-help"><b>Máximo ${MAXF} fotos entre los dos</b> (no ${MAXF} por cada uno). Cupos libres solo en Principal. La ★ marca la foto principal.</p><div class="fd-status"></div></div>
           <div class="fd-row"><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn p" data-save>💾 Guardar y publicar</button></div>
         </div>`;
       wire();
