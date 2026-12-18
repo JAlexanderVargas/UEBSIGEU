@@ -1649,6 +1649,21 @@ dialog.closing{
   .fx-reveal{opacity:1; transform:none; filter:none}
 }
 
+
+/* Nombres: principal vs suplente diferenciados (sin texto redundante) */
+#portalPublico .pc-names{display:flex;flex-direction:column;gap:3px}
+#portalPublico .pc-pri{
+  margin:0;font-size:13.5px;font-weight:800;line-height:1.3;
+  color:#C6ED6E; /* lima · principal */
+}
+#portalPublico .pc-sup{
+  margin:0;font-size:13.5px;font-weight:800;line-height:1.3;
+  color:#F7B267; /* naranja suave · suplente */
+}
+#portalPublico .pc-sup::before{
+  content:""; /* sin etiqueta "Suplente:" — el color ya diferencia */
+}
+
 /* ===== Portal público v2: organización + animaciones ===== */
 #portalPublico .portal-wrap{max-width:1180px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 48px}
 #portalPublico .org-block{
@@ -1708,11 +1723,8 @@ dialog.closing{
   padding:12px 12px 14px;display:flex;flex-direction:column;gap:5px;
   background:linear-gradient(180deg,rgba(4,26,18,.2),rgba(4,26,18,.55));
 }
-#portalPublico .pc-name,#portalPublico .pc-sup{
-  margin:0;font-size:13.5px;font-weight:800;line-height:1.3;color:#fff;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-}
-#portalPublico .pc-sup{opacity:.92;margin-top:2px}
+#portalPublico .pc-name{margin:0;font-size:13.5px;font-weight:800;line-height:1.3;color:#C6ED6E;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#portalPublico .pc-pri,#portalPublico .pc-sup{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #portalPublico .pc-role{
   display:inline-flex;align-self:flex-start;margin-top:2px;
   padding:3px 10px;border-radius:99px;font-size:10.5px;font-weight:800;
@@ -4240,9 +4252,8 @@ function saveSession() {
 
 function cargarSesionGuardada() {
   try {
-    // Preferir localStorage; migrar desde sessionStorage si existía
-    let raw = localStorage.getItem(SESSION_KEY);
-    let lastRaw = localStorage.getItem(LAST_ACTIVITY_KEY);
+    let raw = null, lastRaw = null;
+    try { raw = localStorage.getItem(SESSION_KEY); lastRaw = localStorage.getItem(LAST_ACTIVITY_KEY); } catch (e) {}
     if (!raw) {
       try {
         raw = sessionStorage.getItem(SESSION_KEY);
@@ -4258,14 +4269,12 @@ function cargarSesionGuardada() {
     if (!raw) return null;
     const s = JSON.parse(raw);
     if (!s || !s.username) return null;
-    const lastAct = Number(lastRaw) || Date.now();
-    // F5 / recarga: SIEMPRE restaurar la sesión guardada. El timeout solo aplica
-    // por inactividad mientras la pestaña está abierta (timer), no al refrescar.
+    // F5: SIEMPRE restaurar. Nunca cerrar por el lastActivity guardado.
+    // El cronómetro de 15 min solo corre con la pestaña abierta.
     _lastActivity = Date.now();
     try { localStorage.setItem(LAST_ACTIVITY_KEY, String(_lastActivity)); } catch (e3) {}
-    // Si había estado mucho tiempo inactivo, el timer de sesión arrancará limpio.
     return s;
-  } catch (e) { return null; }
+  } catch (e) { console.warn('cargarSesion', e); return null; }
 }
 
 function registrarActividad() {
@@ -4284,9 +4293,46 @@ window.addEventListener('pageshow', () => {
   try {
     if (!SESSION) {
       const s = typeof cargarSesionGuardada === 'function' ? cargarSesionGuardada() : null;
-      if (s && !SESSION) { /* initAuth se encargará */ }
+      if (s) {
+        SESSION = s;
+        if (SESSION.rol === 'leer') SESSION.rol = 'lectura';
+        if (SESSION.rol === 'admin' || SESSION.rol === 'administrator') SESSION.rol = 'administrador';
+        document.body.classList.add('logged-in');
+        document.body.classList.remove('logged-out');
+        try { if (typeof aplicarSesion === 'function') aplicarSesion(); } catch (e) {}
+      }
     }
-    if (SESSION) { _lastActivity = Date.now(); localStorage.setItem(LAST_ACTIVITY_KEY, String(_lastActivity)); saveSession(); }
+    if (SESSION) {
+      _lastActivity = Date.now();
+      try { localStorage.setItem(LAST_ACTIVITY_KEY, String(_lastActivity)); } catch (e) {}
+      try { saveSession(); } catch (e) {}
+      try { if (typeof iniciarTimerSesion === 'function') iniciarTimerSesion(); } catch (e) {}
+    }
+  } catch (e) {}
+});
+// Restaurar sesión lo antes posible (antes de que el login se pinte)
+(function _restoreSessionEarly() {
+  try {
+    if (SESSION) return;
+    const s = typeof cargarSesionGuardada === 'function' ? cargarSesionGuardada() : null;
+    if (s) {
+      SESSION = s;
+      if (SESSION.rol === 'leer') SESSION.rol = 'lectura';
+      if (SESSION.rol === 'admin' || SESSION.rol === 'administrator') SESSION.rol = 'administrador';
+      document.body.classList.add('logged-in');
+      document.body.classList.remove('logged-out');
+    }
+  } catch (e) {}
+})();
+
+
+document.addEventListener('visibilitychange', () => {
+  try {
+    if (document.visibilityState === 'visible' && SESSION) {
+      _lastActivity = Date.now();
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(_lastActivity));
+      if (typeof iniciarTimerSesion === 'function') iniciarTimerSesion();
+    }
   } catch (e) {}
 });
 
@@ -4308,10 +4354,11 @@ function iniciarTimerSesion() {
         el.style.color = restante < 60000 ? '#F7941D' : '#9ac0b0';
       } else { el.textContent = 'Sesión expirada'; el.style.color = '#e74c3c'; }
     }
-    if (restante <= 0) {
+    // Solo cierra por inactividad real CON la pestaña abierta (nunca por un F5)
+    if (restante <= 0 && document.visibilityState === 'visible') {
       clearInterval(_sessionCheckInterval); _sessionCheckInterval = null;
       toast('⏱️ Sesión expirada por inactividad. Cerrando...');
-      registrarLog('Cierre automático por inactividad', '-', 'Timeout de inactividad');
+      try { registrarLog('Cierre automático por inactividad', '-', 'Timeout de inactividad'); } catch (e) {}
       SESSION = null;
       saveSession();
       if (supabaseClient) supabaseClient.auth.signOut().finally(() => window.location.reload());
@@ -5668,8 +5715,10 @@ function renderPortalPublicaciones() {
           : `<div class="pc-noimg">👤</div>`}
       </div>
       <div class="portal-card-body">
-        <h5 class="pc-name">${esc(nombre || 'Candidatura')}</h5>
-        ${sup ? `<span class="pc-sup pc-name" style="font-size:inherit;font-weight:800;color:inherit;opacity:.95">Suplente: ${esc(sup)}</span>` : ''}
+        <div class="pc-names">
+          <span class="pc-pri">${esc(nombre || 'Candidatura')}</span>
+          ${sup ? `<span class="pc-sup">${esc(sup)}</span>` : ''}
+        </div>
         ${cargo ? `<span class="pc-role">${esc(cargo)}</span>` : ''}
         ${hayGan && p.ganador ? '<span class="pc-wchip">🏆 Ganador/a</span>' : ''}
         ${extra ? `<div class="pc-acts"><button type="button" class="f" onclick="event.stopPropagation();portalLightboxCarpeta('${esc(String(p.id))}')">📣 Piezas de campaña · ${imgs.length}</button></div>` : ''}
@@ -14349,37 +14398,37 @@ function _guardar(nombre, modulo) {
     let busy = false;
     const setStatus = t => { const s = dlg.querySelector('.fd-status'); if (s) s.textContent = t || ''; };
 
-    const col = (k, titulo) => {
-      const arr = st[k];
-      const total = st.pri.length + st.sup.length;
-      const resto = Math.max(0, MAXF - total);
-      // Cupos vacíos SOLO en una columna (no duplicar 5+5=10). Compartido para la dupla.
-      const emptyN = (k === 'pri') ? resto : 0;
-      const slots = arr.map((u, i) => `<div class="fd-slot"><img src="${esc(u)}" alt="" referrerpolicy="no-referrer">
-          ${i === 0 ? '<span class="tag">Principal</span>' : `<button type="button" class="st" data-first="${k}:${i}" title="Usar como foto principal">★</button>`}
-          <button type="button" class="rm" data-rm="${k}:${i}" title="Quitar">✕</button></div>`).join('')
-        + Array.from({ length: emptyN }, () => '<div class="fd-slot empty" title="Cupo disponible de la dupla (máx. 5 en total)">＋</div>').join('');
-      return `<section class="fd-col" data-k="${k}">
-        <h4><span>${titulo}</span><span class="fd-cnt">${arr.length} foto(s)</span></h4>
-        <div class="fd-slots">${slots || '<div class="fd-slot empty" style="opacity:.5;pointer-events:none" title="Sin fotos aún">—</div>'}</div>
-        <textarea class="in" data-ta="${k}" placeholder="Pega enlaces de OneDrive / SharePoint (uno por línea)&#10;o en formato [nombre](url)"></textarea>
-        <div class="fd-row">
-          <button type="button" class="btn sm p" data-links="${k}" ${total >= MAXF ? 'disabled' : ''}>☁ Agregar enlaces</button>
-          <label class="btn sm" style="cursor:pointer;margin:0;${total >= MAXF ? 'opacity:.5;pointer-events:none' : ''}">📁 Subir archivos<input type="file" multiple accept="image/jpeg,image/png,image/webp" style="display:none" data-up="${k}"></label>
-        </div>
-      </section>`;
-    };
+    const allFotos = () => st.pri.concat(st.sup);
     const paint = () => {
       const p = c.pri || {};
-      const total = st.pri.length + st.sup.length;
-      dlg.innerHTML = `<div class="fd-head"><div><h3>📸 Fotos de la fórmula</h3><p>${esc(p.nombre || 'Candidato')} · ${esc(c.rol || '')}${hasSup ? ' · Suplente: ' + esc(c.sup.nombre) : ''}</p>
-        <div style="margin-top:8px;display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.15);font-size:12.5px;font-weight:800">Dupla: ${total} / ${MAXF} fotos</div></div><button type="button" data-close title="Cerrar">✕</button></div>
-        <div class="fd-body">
-          ${col('pri', '👤 Principal')}
-          ${hasSup ? col('sup', '🤝 Suplente') : '<section class="fd-col fd-off"><div><b>Sin suplente registrado</b><br>Agrégalo en «Editar candidato» para poder cargar sus fotos.</div></section>'}
+      const total = allFotos().length;
+      const resto = Math.max(0, MAXF - total);
+      const slots = allFotos().map((u, i) => {
+        const isPri = i < st.pri.length;
+        const idx = isPri ? i : i - st.pri.length;
+        const k = isPri ? 'pri' : 'sup';
+        return `<div class="fd-slot"><img src="${esc(u)}" alt="" referrerpolicy="no-referrer">
+          ${i === 0 ? '<span class="tag">Portada</span>' : `<button type="button" class="st" data-first="${k}:${idx}" title="Usar como portada">★</button>`}
+          <button type="button" class="rm" data-rm="${k}:${idx}" title="Quitar">✕</button></div>`;
+      }).join('') + Array.from({ length: resto }, () => '<div class="fd-slot empty" title="Cupo libre (máx. 5 piezas de la dupla)">＋</div>').join('');
+      dlg.innerHTML = `<div class="fd-head"><div><h3>📸 Piezas de la fórmula</h3>
+        <p>${esc(p.nombre || 'Candidato')}${hasSup ? ' · ' + esc(c.sup.nombre) : ''} · ${esc(c.rol || '')}</p>
+        <div style="margin-top:8px;display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.15);font-size:12.5px;font-weight:800">${total} / ${MAXF} piezas (ambas caras en la misma imagen)</div>
+        </div><button type="button" data-close title="Cerrar">✕</button></div>
+        <div class="fd-body" style="grid-template-columns:1fr">
+          <section class="fd-col" data-k="pri">
+            <h4><span>Piezas publicitarias de la dupla</span><span class="fd-cnt">${total}/${MAXF}</span></h4>
+            <div class="fd-slots">${slots || '<div class="fd-slot empty">＋</div>'}</div>
+            <textarea class="in" data-ta="pri" placeholder="Pega enlaces OneDrive / SharePoint (uno por línea)"></textarea>
+            <div class="fd-row">
+              <button type="button" class="btn sm p" data-links="pri" ${total >= MAXF ? 'disabled' : ''}>☁ Agregar enlaces</button>
+              <label class="btn sm" style="cursor:pointer;margin:0;${total >= MAXF ? 'opacity:.5;pointer-events:none' : ''}">📁 Subir archivos<input type="file" multiple accept="image/jpeg,image/png,image/webp" style="display:none" data-up="pri"></label>
+            </div>
+            <p class="fd-help" style="margin-top:10px">Máximo <b>${MAXF}</b> imágenes. Cada una es una pieza de la fórmula (principal + suplente juntos). No se separan por persona.</p>
+          </section>
         </div>
         <div class="fd-foot">
-          <div><p class="fd-help"><b>Máximo ${MAXF} fotos entre los dos</b> (no ${MAXF} por cada uno). Cupos libres solo en Principal. La ★ marca la foto principal.</p><div class="fd-status"></div></div>
+          <div><div class="fd-status"></div></div>
           <div class="fd-row"><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn p" data-save>💾 Guardar y publicar</button></div>
         </div>`;
       wire();
